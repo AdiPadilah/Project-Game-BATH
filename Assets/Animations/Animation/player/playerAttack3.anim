@@ -20,20 +20,22 @@ AnimationClip:
   m_PPtrCurves:
   - serializedVersion: 2
     curve:
-    - time: 0
-      value: {fileID: -281747840, guid: f2cbc1bf954f5614680a112baa79026f, type: 3}
-    - time: 0.1
-      value: {fileID: 687475230, guid: f2cbc1bf954f5614680a112baa79026f, type: 3}
-    - time: 0.2
-      value: {fileID: 2027008526, guid: f2cbc1bf954f5614680a112baa79026f, type: 3}
-    - time: 0.3
-      value: {fileID: -364529435, guid: f2cbc1bf954f5614680a112baa79026f, type: 3}
+    - time: 0.0
+      value: {fileID: 21300000, guid: 741aadd982ce548b8f33197fd2828a16, type: 3}
+    - time: 0.083333
+      value: {fileID: 21300000, guid: 420da5b6a7415c0eb5dca793b5e203ad, type: 3}
+    - time: 0.166667
+      value: {fileID: 21300000, guid: 0001709bb1015068b175a05528ee4617, type: 3}
+    - time: 0.25
+      value: {fileID: 21300000, guid: 7767d048ce0b5c099b8a99b283757a15, type: 3}
+    - time: 0.333333
+      value: {fileID: 21300000, guid: 3fcf41fbf7945281b7b9f535ad3756d0, type: 3}
     attribute: m_Sprite
     path: 
     classID: 212
     script: {fileID: 0}
     flags: 2
-  m_SampleRate: 10
+  m_SampleRate: 12
   m_WrapMode: 0
   m_Bounds:
     m_Center: {x: 0, y: 0, z: 0}
@@ -50,16 +52,17 @@ AnimationClip:
       isIntCurve: 0
       isSerializeReferenceCurve: 0
     pptrCurveMapping:
-    - {fileID: -281747840, guid: f2cbc1bf954f5614680a112baa79026f, type: 3}
-    - {fileID: 687475230, guid: f2cbc1bf954f5614680a112baa79026f, type: 3}
-    - {fileID: 2027008526, guid: f2cbc1bf954f5614680a112baa79026f, type: 3}
-    - {fileID: -364529435, guid: f2cbc1bf954f5614680a112baa79026f, type: 3}
+    - {fileID: 21300000, guid: 741aadd982ce548b8f33197fd2828a16, type: 3}
+    - {fileID: 21300000, guid: 420da5b6a7415c0eb5dca793b5e203ad, type: 3}
+    - {fileID: 21300000, guid: 0001709bb1015068b175a05528ee4617, type: 3}
+    - {fileID: 21300000, guid: 7767d048ce0b5c099b8a99b283757a15, type: 3}
+    - {fileID: 21300000, guid: 3fcf41fbf7945281b7b9f535ad3756d0, type: 3}
   m_AnimationClipSettings:
     serializedVersion: 2
     m_AdditiveReferencePoseClip: {fileID: 0}
     m_AdditiveReferencePoseTime: 0
     m_StartTime: 0
-    m_StopTime: 0.4
+    m_StopTime: 0.416667
     m_OrientationOffsetY: 0
     m_Level: 0
     m_CycleOffset: 0
@@ -75,14 +78,7 @@ AnimationClip:
     m_HeightFromFeet: 0
     m_Mirror: 0
   m_EditorCurves: []
-  m_EulerEditorCurves: []
+  m_EulerCurves: []
   m_HasGenericRootTransform: 0
   m_HasMotionFloatCurves: 0
-  m_Events:
-  - time: 0.1
-    functionName: DamageTargets
-    data: 
-    objectReferenceParameter: {fileID: 0}
-    floatParameter: 0
-    intParameter: 0
-    messageOptions: 0
+  m_Events: []

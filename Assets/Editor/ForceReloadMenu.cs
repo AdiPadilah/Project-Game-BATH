@@ -44,6 +44,10 @@ public static class ForceReloadMenu
         {
             targetPath = "Assets/Scenes/GamePlay.unity";
         }
+        else if (activeScene.name == "GameScene")
+        {
+            targetPath = "Assets/Scenes/GameScene.unity";
+        }
 
         try
         {
@@ -55,6 +59,13 @@ public static class ForceReloadMenu
         {
             Debug.LogError("[ForceReloadMenu] GAGAL reload: " + ex.Message);
         }
+    }
+
+    [MenuItem("Tools/REIMPORT ALL SPRITES & ANIMATIONS")]
+    public static void ReimportSprites()
+    {
+        AssetDatabase.Refresh(ImportAssetOptions.ForceUpdate);
+        Debug.Log("<color=green>[ForceReloadMenu] ✓ All sprites & animations reimported successfully!</color>");
     }
 
     [MenuItem("Tools/RELOAD SCENE AKTIF DARI DISK")]

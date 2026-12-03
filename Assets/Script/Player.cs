@@ -61,6 +61,9 @@ public class Player : Entity
     public bool sudahMenang = false;
 
     private float xInput;
+    private float yInput;
+    // Simpan arah terakhir untuk animasi (dinormalisasi)
+    private Vector2 lastMoveDir = Vector2.right;
     private bool isDead = false;
     private bool wasGrounded;
     private bool justJumped; // Flag untuk mencegah suara lompat bunyi 2 kali
@@ -148,20 +151,34 @@ public class Player : Entity
 
     private void HandleInput()
     {
-        // Gerakan horizontal: Arrow Keys (Panah Kiri / Kanan) diprioritaskan
-        // agar tombol A tidak menggerakkan player saat menekan Skill 1
+        // Gerakan 4 arah: Arrow Keys semua arah
         float rawH = 0f;
+        float rawV = 0f;
         if (Input.GetKey(KeyCode.RightArrow)) rawH += 1f;
-        if (Input.GetKey(KeyCode.LeftArrow)) rawH -= 1f;
+        if (Input.GetKey(KeyCode.LeftArrow))  rawH -= 1f;
+        if (Input.GetKey(KeyCode.UpArrow))    rawV += 1f;
+        if (Input.GetKey(KeyCode.DownArrow))  rawV -= 1f;
         xInput = rawH;
+        yInput = rawV;
 
-        // Deteksi Dash: Panah Kanan + D atau Panah Kiri + D
+        // Simpan arah terakhir untuk animasi (jangan reset ke zero)
+        if (rawH != 0f || rawV != 0f)
+        {
+            Vector2 dir = new Vector2(rawH, rawV);
+            // Snap ke 4 arah dominan (hindari diagonal)
+            if (Mathf.Abs(rawH) >= Mathf.Abs(rawV))
+                lastMoveDir = new Vector2(Mathf.Sign(rawH), 0f);
+            else
+                lastMoveDir = new Vector2(0f, Mathf.Sign(rawV));
+        }
+
+        // Deteksi Dash: D key + arah
         bool dDown = Input.GetKeyDown(KeyCode.D);
         bool dHeld = Input.GetKey(KeyCode.D);
         bool rightDown = Input.GetKeyDown(KeyCode.RightArrow);
-        bool leftDown = Input.GetKeyDown(KeyCode.LeftArrow);
+        bool leftDown  = Input.GetKeyDown(KeyCode.LeftArrow);
         bool rightHeld = Input.GetKey(KeyCode.RightArrow);
-        bool leftHeld = Input.GetKey(KeyCode.LeftArrow);
+        bool leftHeld  = Input.GetKey(KeyCode.LeftArrow);
 
         bool triggerDash = false;
         float dashDir = 0f;
@@ -203,11 +220,11 @@ public class Player : Entity
         {
             rb.velocity = new Vector2(rb.velocity.x, jumpForce);
             PlayJumpSound();
-            justJumped = true; // Tandai agar HandleJumpFallSound tidak bunyi lagi
+            justJumped = true;
         }
 
-        // Serang menggunakan Panah Atas
-        if (Input.GetKeyDown(KeyCode.UpArrow))
+        // Serang menggunakan X (pindah dari UpArrow karena UpArrow sekarang untuk gerak)
+        if (Input.GetKeyDown(KeyCode.X))
         {
             TryAttack();
         }
@@ -468,14 +485,14 @@ public class Player : Entity
     {
         if (!canMove || isDead || isDashing) return;
 
-        // Player tidak boleh bergerak saat sedang menyerang (tidak boleh nyerang sambil lari)
+        // Player tidak boleh bergerak saat sedang menyerang
         if (isAttacking)
         {
             rb.velocity = new Vector2(0f, rb.velocity.y);
             return;
         }
 
-        rb.velocity = new Vector2(xInput * moveSpeed, rb.velocity.y);
+        rb.velocity = new Vector2(xInput * moveSpeed, yInput * moveSpeed);
     }
 
     private IEnumerator DashRoutine(float direction)
@@ -605,6 +622,39 @@ public class Player : Entity
         {
             UI.instance.ShowGameOver();
         }
+    }
+
+    protected override void HandleAnimations()
+    {
+        if (anim == null) return;
+
+        bool isMoving = (xInput != 0f || yInput != 0f);
+
+        // Set moveX/moveY berdasarkan arah dominan (bukan diagonal)
+        // BlendTree 2D SimpleDirectional memerlukan posisi yang jelas
+        if (isMoving)
+        {
+            anim.SetFloat("moveX", lastMoveDir.x);
+            anim.SetFloat("moveY", lastMoveDir.y);
+        }
+        else
+        {
+            anim.SetFloat("moveX", 0f);
+            anim.SetFloat("moveY", 0f);
+        }
+
+        // Parameter lama tetap diisi agar state lain (jump/fall) tetap berfungsi
+        anim.SetFloat("xVelocity", Mathf.Abs(xInput));
+        anim.SetFloat("yVelocity", yInput);
+        anim.SetBool("isGrounded", isGrounded);
+    }
+
+    protected override void HandleFlip()
+    {
+        // Hanya flip saat bergerak horizontal
+        // Saat bergerak vertikal (atas/bawah), jangan flip — biarkan sprite arah atas/bawah yang tampil
+        if (xInput > 0f && !facingRight) Flip();
+        else if (xInput < 0f && facingRight) Flip();
     }
 
     private void OnDrawGizmosSelected()
