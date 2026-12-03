@@ -157,6 +157,7 @@ public class GameSceneManager : MonoBehaviour
     private Vector2 moveInput;
     private Vector2 smoothVelocity;
     private int facingDirection = 1;
+    private Vector2 lastMoveDir = Vector2.down;
 
     private TextMeshProUGUI txtTestWalk;
     private Sprite shadowSprite;
@@ -350,14 +351,45 @@ public class GameSceneManager : MonoBehaviour
 
                 playerAnimator.SetFloat("xVelocity", animVel);
                 playerAnimator.SetFloat("yVelocity", 0f);
-                playerAnimator.SetFloat("moveX", moveInput.x);
-                playerAnimator.SetFloat("moveY", moveInput.y);
+                playerAnimator.SetFloat("moveX", lastMoveDir.x);
+                playerAnimator.SetFloat("moveY", lastMoveDir.y);
             }
         }
 
-        // Flip sprite based on facing
+        // Only flip horizontally when facing left/right or executing side combat/dash animations.
+        // Vertical (Up/Down) animations have dedicated directional sprites and must never be mirrored.
         if (playerSpriteRenderer != null)
-            playerSpriteRenderer.flipX = (facingDirection < 0);
+        {
+            bool usingVerticalSprite = !isAttacking && !isDashing && !isJumpingPreview
+                                       && Mathf.Abs(lastMoveDir.y) > 0.5f;
+            playerSpriteRenderer.flipX = usingVerticalSprite ? false : (facingDirection < 0);
+        }
+    }
+
+    private void UpdateCardinalFacing(float h, float v)
+    {
+        float absH = Mathf.Abs(h);
+        float absV = Mathf.Abs(v);
+        if (absH < 0.1f && absV < 0.1f) return;
+
+        if (absV > absH + 0.05f)
+        {
+            lastMoveDir = new Vector2(0f, Mathf.Sign(v));
+        }
+        else if (absH > absV + 0.05f)
+        {
+            lastMoveDir = new Vector2(Mathf.Sign(h), 0f);
+        }
+        else
+        {
+            // Diagonal input: preserve current dominant cardinal axis if still held
+            if (Mathf.Abs(lastMoveDir.y) > 0.5f && Mathf.Sign(lastMoveDir.y) == Mathf.Sign(v))
+                lastMoveDir = new Vector2(0f, Mathf.Sign(v));
+            else if (Mathf.Abs(lastMoveDir.x) > 0.5f && Mathf.Sign(lastMoveDir.x) == Mathf.Sign(h))
+                lastMoveDir = new Vector2(Mathf.Sign(h), 0f);
+            else
+                lastMoveDir = new Vector2(Mathf.Sign(h), 0f);
+        }
     }
 
     public void ToggleWalkMode()
@@ -382,6 +414,8 @@ public class GameSceneManager : MonoBehaviour
         {
             if (h > 0.1f) facingDirection = 1;
             else if (h < -0.1f) facingDirection = -1;
+
+            UpdateCardinalFacing(h, v);
         }
 
         bool pointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
