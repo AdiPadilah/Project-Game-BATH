@@ -16,7 +16,7 @@ using TMPro;
 ///   Basic    : Void Slash         — 3-hit combo, Physical, Purple crescent VFX
 ///   Skill 1  : Shadow Step (5s)  — Dash + afterimages + Slow
 ///   Skill 2  : Dark Bind  (8s)   — Runic circle + chains + Root
-///   Skill 3  : Shadow Blitz (12s) — Dimming anticipation + 2x dash pierce + mutilation finisher
+///   Skill 3  : Shadow Blitz (12s) — Aura vanish -> Teleport backstab star-burst -> Return lightning slash explosion
 ///
 /// Player.controller parameters used:
 ///   xVelocity  (float)  — horizontal speed magnitude
@@ -87,23 +87,23 @@ public class GameSceneManager : MonoBehaviour
     [SerializeField] private float skill2Radius = 3.5f;
     [SerializeField] private float skill2RootDuration = 2.8f;
 
-    [Header("=== SKILL 3: SHADOW BLITZ / MUTILATION (CD 12s) ===")]
+    [Header("=== SKILL 3: SHADOW BLITZ / SHADOW AMBUSH (CD 12s) ===")]
     [SerializeField] private float skill3Cooldown = 12.0f;
     [SerializeField] private int skill3ManaCost = 20;
-    [SerializeField] private int skill3Pierce1Damage = 45;
-    [SerializeField] private int skill3Pierce2Damage = 55;
-    [SerializeField] private int skill3FinisherDamage = 135;
-    [SerializeField] private float skill3AnticipationDuration = 0.28f;
-    [SerializeField] private float skill3Dash1Duration = 0.30f;
-    [SerializeField] private float skill3Dash2Duration = 0.32f;
-    [SerializeField] private float skill3FinisherSlashDuration = 0.26f;
-    [SerializeField] private float skill3FinisherBlastDuration = 0.32f;
-    [SerializeField] private float skill3LandingDuration = 0.22f;
-    [SerializeField] private float skill3SearchRange = 10.0f;
-    [SerializeField] private float skill3PassThroughOffset = 3.2f;
-    [SerializeField] private float skill3DashHitRadius = 2.0f;
-    [SerializeField] private float skill3FinisherRadius = 4.2f;
-    [SerializeField] private float skill3FinisherScale = 1.40f;
+    [SerializeField] private int skill3Pierce1Damage = 55;
+    [SerializeField] private int skill3Pierce2Damage = 50;
+    [SerializeField] private int skill3FinisherDamage = 150;
+    [SerializeField] private float skill3AnticipationDuration = 0.22f;
+    [SerializeField] private float skill3Dash1Duration = 0.20f;
+    [SerializeField] private float skill3Dash2Duration = 0.18f;
+    [SerializeField] private float skill3FinisherSlashDuration = 0.36f;
+    [SerializeField] private float skill3FinisherBlastDuration = 0.46f;
+    [SerializeField] private float skill3LandingDuration = 0.24f;
+    [SerializeField] private float skill3SearchRange = 11.0f;
+    [SerializeField] private float skill3PassThroughOffset = 2.2f;
+    [SerializeField] private float skill3DashHitRadius = 2.2f;
+    [SerializeField] private float skill3FinisherRadius = 5.5f;
+    [SerializeField] private float skill3FinisherScale = 1.35f;
     [SerializeField] private float skill3FinisherHitStop = 0.07f;
 
     // =========================================================================
@@ -201,6 +201,8 @@ public class GameSceneManager : MonoBehaviour
     {
         if (!isPaused && Time.timeScale != 1f)
             Time.timeScale = 1f;
+        if (playerSpriteRenderer != null)
+            playerSpriteRenderer.enabled = true;
     }
 
     private void Start()
@@ -1148,119 +1150,172 @@ public class GameSceneManager : MonoBehaviour
         if (playerRigidbody != null) playerRigidbody.velocity = Vector2.zero;
         smoothVelocity = Vector2.zero;
 
-        Vector2 startPos = playerObject != null ? (Vector2)playerObject.transform.position : Vector2.zero;
+        Vector2 startPos = ClampArenaPos(playerObject != null ? (Vector2)playerObject.transform.position : Vector2.zero);
         DemonEnemy targetEnemy = FindNearestLivingEnemy(startPos, skill3SearchRange);
 
-        Vector2 dashDir = fallbackDir.sqrMagnitude > 0.01f ? fallbackDir.normalized : new Vector2(facingDirection, 0f);
+        Vector2 forwardDir = fallbackDir.sqrMagnitude > 0.01f ? fallbackDir.normalized : new Vector2(facingDirection >= 0 ? 1f : -1f, 0f);
         if (targetEnemy != null)
         {
             Vector2 toEnemy = (Vector2)targetEnemy.transform.position - startPos;
-            if (toEnemy.sqrMagnitude > 0.01f)
-                dashDir = toEnemy.normalized;
+            if (toEnemy.sqrMagnitude > 0.01f) forwardDir = toEnemy.normalized;
         }
-        // Keep clear horizontal bias for crisp side-view sprite sheet orientation
-        if (Mathf.Abs(dashDir.x) < 0.35f)
-            dashDir = new Vector2(facingDirection >= 0 ? 1f : -1f, dashDir.y * 0.5f).normalized;
+        if (Mathf.Abs(forwardDir.x) < 0.35f)
+            forwardDir = new Vector2(facingDirection >= 0 ? 1f : -1f, forwardDir.y * 0.45f).normalized;
 
-        facingDirection = dashDir.x >= 0f ? 1 : -1;
-
-        // -----------------------------------------------------------------
-        // FASE 1: Slow-Motion Dark Impact Freeze + Heavy Shadow Vignette
-        //         + Surging Glowing Purple Aura (t_scaled = 0.00..0.034s)
-        // -----------------------------------------------------------------
-        SpriteRenderer dimSr = SpawnSkill3DimOverlay(0.78f);
-        SpawnPurpleAuraFreezeVFX(startPos, skill3AnticipationDuration);
-
-        Time.timeScale = 0.12f;
-        yield return new WaitForSecondsRealtime(skill3AnticipationDuration);
-        Time.timeScale = 1.0f;
-
-        // Explosive speed transition shockwave right on dash launch
-        SpawnPurpleShockwaveRing(startPos, 2.1f, 0.24f);
-        CameraShake(0.22f, 0.14f);
+        facingDirection = forwardDir.x >= 0f ? 1 : -1;
+        if (playerSpriteRenderer != null) playerSpriteRenderer.flipX = (facingDirection < 0);
 
         Collider2D playerCol = playerObject != null ? playerObject.GetComponent<Collider2D>() : null;
         if (playerCol != null) playerCol.enabled = false;
 
-        // Compute long-range chained forward dash segments; if near arena wall, angle cleanly along open space
-        float distPerDash = Mathf.Max(3.0f, skill3PassThroughOffset * 1.15f);
-        Vector2 dash1End = ClampArenaPos(startPos + dashDir * distPerDash);
-        if (Vector2.Distance(startPos, dash1End) < 1.8f)
+        // -----------------------------------------------------------------
+        // FASE 1 (0.00..0.22s): Dark Purple Aura -> Vanish Into Shadow Smoke
+        // -----------------------------------------------------------------
+        SpriteRenderer dimSr = SpawnSkill3DimOverlay(0.72f);
+        SpawnPurpleAuraFreezeVFX(startPos, skill3AnticipationDuration + 0.12f);
+
+        float preVanish = Mathf.Max(0.06f, skill3AnticipationDuration * 0.68f);
+        yield return new WaitForSeconds(preVanish);
+
+        SpawnPurpleShadowSmokeVFX(startPos, 1.35f);
+        SpawnAfterimage(new Color(0.24f, 0.03f, 0.52f, 0.85f));
+        if (playerSpriteRenderer != null) playerSpriteRenderer.enabled = false;
+
+        yield return new WaitForSeconds(Mathf.Max(0.03f, skill3AnticipationDuration - preVanish));
+
+        // -----------------------------------------------------------------
+        // FASE 2 (0.22..0.48s): Teleport Behind Enemy -> Rapid Piercing Thrust -> Star-Burst Impact
+        // -----------------------------------------------------------------
+        Vector2 enemyAnchor = (targetEnemy != null && !targetEnemy.IsDead)
+            ? (Vector2)targetEnemy.transform.position
+            : ClampArenaPos(startPos + forwardDir * 3.4f);
+
+        float behindOffset = Mathf.Max(1.6f, skill3PassThroughOffset);
+        Vector2 behindPos = ClampArenaPos(enemyAnchor + forwardDir * behindOffset);
+        if (Vector2.Distance(behindPos, enemyAnchor) < 1.15f)
+            behindPos = ClampArenaPos(enemyAnchor - forwardDir * behindOffset);
+
+        Vector2 backstabDir = (enemyAnchor - behindPos).sqrMagnitude > 0.02f
+            ? (enemyAnchor - behindPos).normalized
+            : -forwardDir;
+
+        if (playerObject != null)
+            playerObject.transform.position = new Vector3(behindPos.x, behindPos.y, 0f);
+        if (Mathf.Abs(backstabDir.x) > 0.05f)
+            facingDirection = backstabDir.x >= 0f ? 1 : -1;
+        if (playerSpriteRenderer != null)
         {
-            Vector2 altDir = new Vector2(facingDirection * 0.7f, startPos.y > 0f ? -0.7f : 0.7f).normalized;
-            dash1End = ClampArenaPos(startPos + altDir * distPerDash);
+            playerSpriteRenderer.flipX = (facingDirection < 0);
+            playerSpriteRenderer.enabled = true;
         }
+        SpawnPurpleShadowSmokeVFX(behindPos, 1.25f);
+        PlaySFX(SFXType.Dash);
 
-        Vector2 chainDir = (dash1End - startPos).sqrMagnitude > 0.05f ? (dash1End - startPos).normalized : dashDir;
-        Vector2 dash2End = ClampArenaPos(dash1End + chainDir * distPerDash);
-        if (Vector2.Distance(dash1End, dash2End) < 1.8f)
+        Vector2 thrustEnd = ClampArenaPos(enemyAnchor + backstabDir * 0.85f);
+        yield return StartCoroutine(ExecutePierceDash(
+            behindPos, thrustEnd, skill3Dash1Duration, skill3Pierce1Damage,
+            0.18f, backstabDir, false));
+
+        // Sharp Violet Star-Burst Impact right on connect
+        Vector2 impactPoint = (targetEnemy != null && !targetEnemy.IsDead)
+            ? Vector2.Lerp(thrustEnd, (Vector2)targetEnemy.transform.position, 0.65f)
+            : thrustEnd + backstabDir * 0.55f;
+
+        SpawnCrossFlareBurst("VFX_Skill3BackstabStar", impactPoint, backstabDir, 2.35f, 3.2f, 0.24f, true,
+            Mathf.Atan2(backstabDir.y, backstabDir.x) * Mathf.Rad2Deg, 90f);
+        SpawnPurpleShockwaveRing(impactPoint, 2.0f, 0.20f);
+        ApplyRadiusPierceDamage(impactPoint, skill3DashHitRadius + 0.5f, skill3Pierce2Damage, backstabDir * 1.4f);
+        CameraShake(0.32f, 0.16f);
+        PlaySFX(SFXType.Slash);
+
+        Time.timeScale = 0.14f;
+        yield return new WaitForSecondsRealtime(0.045f);
+        Time.timeScale = 1f;
+
+        float impactHold = Mathf.Max(0.05f, skill3Dash2Duration * 0.62f);
+        yield return new WaitForSeconds(impactHold);
+
+        // -----------------------------------------------------------------
+        // FASE 3 (0.54..0.96s): Teleport Back to Origin -> Dark Purple Lightning Blade Charge
+        // -----------------------------------------------------------------
+        SpawnPurpleShadowSmokeVFX(thrustEnd, 1.25f);
+        if (playerSpriteRenderer != null) playerSpriteRenderer.enabled = false;
+
+        float warpReturnTime = Mathf.Max(0.04f, skill3Dash2Duration - impactHold);
+        yield return new WaitForSeconds(warpReturnTime);
+
+        if (playerObject != null)
+            playerObject.transform.position = new Vector3(startPos.x, startPos.y, 0f);
+
+        Vector2 originFaceDir = (targetEnemy != null && !targetEnemy.IsDead)
+            ? ((Vector2)targetEnemy.transform.position - startPos).normalized
+            : forwardDir;
+        if (originFaceDir.sqrMagnitude < 0.01f) originFaceDir = forwardDir;
+        facingDirection = originFaceDir.x >= 0f ? 1 : -1;
+        if (playerSpriteRenderer != null)
         {
-            Vector2 altChain = new Vector2(chainDir.x, dash1End.y > 0f ? -0.85f : 0.85f).normalized;
-            dash2End = ClampArenaPos(dash1End + altChain * distPerDash);
+            playerSpriteRenderer.flipX = (facingDirection < 0);
+            playerSpriteRenderer.enabled = true;
         }
+        SpawnPurpleShadowSmokeVFX(startPos, 1.30f);
 
-        // -----------------------------------------------------------------
-        // FASE 2: Dash 1 Maju Jarak Jauh + Dark Shadow & Purple Lightning Trails
-        // -----------------------------------------------------------------
-        yield return StartCoroutine(ExecutePierceDash(
-            startPos, dash1End, skill3Dash1Duration, skill3Pierce1Damage,
-            0.16f, chainDir, false));
+        if (dimSr != null)
+            dimSr.color = new Color(0.02f, 0.0f, 0.06f, 0.84f);
 
-        // -----------------------------------------------------------------
-        // FASE 3: Chain Dash 2 Ultra-Cepat Tanpa Perlambatan + Violet Energy Arcs
-        // -----------------------------------------------------------------
-        Vector2 dash2Dir = (dash2End - dash1End).sqrMagnitude > 0.05f ? (dash2End - dash1End).normalized : chainDir;
-        if (Mathf.Abs(dash2Dir.x) > 0.05f)
-            facingDirection = dash2Dir.x >= 0f ? 1 : -1;
-
-        PlaySFX(SFXType.Slash);
-        yield return StartCoroutine(ExecutePierceDash(
-            dash1End, dash2End, skill3Dash2Duration, skill3Pierce2Damage,
-            0.20f, dash2Dir, true));
-
-        // -----------------------------------------------------------------
-        // FASE 4a: Massive Upward Crescent Purple Slash (0.26s)
-        // -----------------------------------------------------------------
-        PlaySFX(SFXType.Slash);
-        SpawnUpwardCrescentSlashVFX(dash2End);
+        PlaySFX(SFXType.DarkBind);
+        StartCoroutine(SpawnBladeLightningChargeVFX(startPos, skill3FinisherSlashDuration));
         yield return new WaitForSeconds(skill3FinisherSlashDuration);
 
         // -----------------------------------------------------------------
-        // FASE 4b: Gigantic Multi-Directional Violet Star Explosions + Cross-Slash Bursts
+        // FASE 4 (0.96..1.42s): Massive Screen-Filling Purple Energy Slash Explosion
         // -----------------------------------------------------------------
+        float swingTime = Mathf.Max(0.10f, skill3FinisherBlastDuration * 0.35f);
+        Vector2 swingEnd = ClampArenaPos(startPos + originFaceDir * 0.85f);
+        PlaySFX(SFXType.Slash);
+        SpawnUpwardCrescentSlashVFX(startPos);
+
+        float swElapsed = 0f;
+        while (swElapsed < swingTime)
+        {
+            swElapsed += Time.deltaTime;
+            float st = Mathf.Clamp01(swElapsed / swingTime);
+            if (playerObject != null)
+            {
+                Vector2 p = Vector2.Lerp(startPos, swingEnd, 1f - Mathf.Pow(1f - st, 2f));
+                playerObject.transform.position = new Vector3(p.x, p.y, 0f);
+            }
+            yield return null;
+        }
+
         if (playerObject != null)
             playerObject.transform.localScale = Vector3.one * skill3FinisherScale;
 
-        Vector2 finisherCenter = dash2End + new Vector2(facingDirection * 1.95f, 0.35f);
+        Vector2 explosionCenter = ClampArenaPos(swingEnd + new Vector2(facingDirection * 2.1f, 0.3f));
         if (targetEnemy != null && !targetEnemy.IsDead)
-            finisherCenter = Vector2.Lerp(finisherCenter, (Vector2)targetEnemy.transform.position, 0.40f);
+            explosionCenter = Vector2.Lerp(explosionCenter, (Vector2)targetEnemy.transform.position, 0.50f);
 
-        SpawnSkill3FinisherExplosionVFX(finisherCenter);
-
-        float firstBurstDelay = skill3FinisherBlastDuration * 0.28f;
-        yield return new WaitForSeconds(firstBurstDelay);
-
-        ApplyFinisherDamage(finisherCenter, skill3FinisherRadius, skill3FinisherDamage);
-        CameraShake(0.48f, 0.36f);
+        SpawnScreenFillingPurpleExplosionVFX(explosionCenter, originFaceDir);
+        ApplyFinisherDamage(explosionCenter, skill3FinisherRadius, skill3FinisherDamage);
+        CameraShake(0.58f, 0.44f);
         PlaySFX(SFXType.Ultimate);
 
         if (skill3FinisherHitStop > 0.005f)
         {
-            Time.timeScale = 0.10f;
+            Time.timeScale = 0.08f;
             yield return new WaitForSecondsRealtime(skill3FinisherHitStop);
             Time.timeScale = 1f;
         }
 
-        yield return new WaitForSeconds(Mathf.Max(0.05f, skill3FinisherBlastDuration - firstBurstDelay));
+        yield return new WaitForSeconds(Mathf.Max(0.08f, skill3FinisherBlastDuration - swingTime));
 
         // -----------------------------------------------------------------
-        // FASE 4c: Smooth Low Crouching Recovery + Vignette & Scale Settlement
+        // FASE 5 (1.42..1.66s): Low Crouched Landing Pose & Settle
         // -----------------------------------------------------------------
         if (dimSr != null)
             StartCoroutine(FadeAndDestroy(dimSr, skill3LandingDuration, true));
 
-        Vector2 settleStart = playerObject != null ? (Vector2)playerObject.transform.position : dash2End;
-        Vector2 settleEnd = ClampArenaPos(settleStart + new Vector2(facingDirection * 0.35f, 0f));
+        Vector2 settleStart = playerObject != null ? (Vector2)playerObject.transform.position : swingEnd;
+        Vector2 settleEnd = ClampArenaPos(settleStart + new Vector2(facingDirection * 0.38f, 0f));
         Vector3 startScale = playerObject != null ? playerObject.transform.localScale : Vector3.one;
         float settleElapsed = 0f;
         while (settleElapsed < skill3LandingDuration)
@@ -1279,10 +1334,25 @@ public class GameSceneManager : MonoBehaviour
 
         if (playerCol != null) playerCol.enabled = true;
         if (playerObject != null) playerObject.transform.localScale = Vector3.one;
+        if (playerSpriteRenderer != null) playerSpriteRenderer.enabled = true;
         Time.timeScale = 1f;
         isInvincible = false;
         isAttacking = false;
         isCastingSkill = false;
+    }
+
+    private void ApplyRadiusPierceDamage(Vector2 center, float radius, int damage, Vector2 knockback)
+    {
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, radius);
+        foreach (var c in hits)
+        {
+            var e = c.GetComponent<DemonEnemy>();
+            if (e != null && !e.IsDead)
+            {
+                e.TakeDamage(damage, DamageType.Physical, knockback);
+                SpawnLightningTrailVFX(e.transform.position, knockback.sqrMagnitude > 0.01f ? knockback : Vector2.right, true);
+            }
+        }
     }
 
     private IEnumerator ExecutePierceDash(Vector2 fromPos, Vector2 toPos, float duration, int damage, float shakeMag, Vector2 moveDir, bool spawnSlashArcs)
@@ -1900,69 +1970,112 @@ public class GameSceneManager : MonoBehaviour
         StartCoroutine(FadeAndDestroy(sr, 0.24f));
     }
 
-    private void SpawnSkill3FinisherExplosionVFX(Vector2 center)
+    private void SpawnPurpleShadowSmokeVFX(Vector2 pos, float scale = 1.25f)
+    {
+        for (int i = 0; i < 4; i++)
+        {
+            Sprite spr = (i % 2 == 0 && shadowSprite != null) ? shadowSprite : auraGlowSprite;
+            if (spr == null) continue;
+            GameObject smoke = new GameObject("VFX_ShadowSmoke");
+            Vector2 jitter = new Vector2(Random.Range(-0.42f, 0.42f), Random.Range(0.05f, 0.85f));
+            smoke.transform.position = new Vector3(pos.x + jitter.x, pos.y + jitter.y, 0f);
+            smoke.transform.localScale = Vector3.one * (scale * Random.Range(0.75f, 1.35f));
+            SpriteRenderer sr = smoke.AddComponent<SpriteRenderer>();
+            sr.sprite = spr;
+            sr.color = i % 2 == 0
+                ? new Color(0.16f, 0.02f, 0.34f, 0.90f)
+                : new Color(0.62f, 0.20f, 0.98f, 0.72f);
+            sr.sortingOrder = 10;
+            StartCoroutine(ScaleAndDestroy(smoke, 0.28f));
+            StartCoroutine(FadeAndDestroy(sr, 0.28f, true));
+        }
+    }
+
+    private IEnumerator SpawnBladeLightningChargeVFX(Vector2 origin, float duration)
+    {
+        SpawnPurpleShockwaveRing(origin, 1.55f, duration * 0.7f);
+        float t = 0f;
+        float boltCd = 0f;
+        while (t < duration)
+        {
+            t += Time.deltaTime;
+            boltCd -= Time.deltaTime;
+            if (boltCd <= 0f)
+            {
+                boltCd = 0.055f;
+                Vector2 bladePos = (playerObject != null ? (Vector2)playerObject.transform.position : origin)
+                                   + new Vector2(-facingDirection * 0.28f, 0.58f);
+                Vector2 arcDir = Random.insideUnitCircle.normalized;
+                if (arcDir.sqrMagnitude < 0.01f) arcDir = Vector2.up;
+                SpawnLightningTrailVFX(bladePos + arcDir * 0.25f, arcDir, false);
+            }
+            yield return null;
+        }
+    }
+
+    private void SpawnScreenFillingPurpleExplosionVFX(Vector2 center, Vector2 dir)
+    {
+        float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        SpawnCrossFlareBurst("VFX_Skill3ScreenExplosion", center, dir, 4.8f, 6.2f, 0.42f, true,
+            ang, ang + 90f, 34f, -34f);
+
+        SpawnPurpleShockwaveRing(center, 5.4f, 0.38f);
+
+        if (crescentSprite != null)
+        {
+            foreach (float slashTilt in new float[] { 28f, -24f })
+            {
+                GameObject wave = new GameObject("VFX_Skill3ScreenSlash");
+                wave.transform.position = new Vector3(center.x, center.y + 0.45f, 0f);
+                wave.transform.rotation = Quaternion.Euler(0f, 0f, slashTilt);
+                wave.transform.localScale = new Vector3(facingDirection * 4.4f, 4.4f, 1f);
+                SpriteRenderer sr = wave.AddComponent<SpriteRenderer>();
+                sr.sprite = crescentSprite;
+                sr.color = new Color(0.95f, 0.72f, 1f, 0.96f);
+                sr.sortingOrder = 13;
+                StartCoroutine(ScaleAndDestroy(wave, 0.34f));
+                StartCoroutine(FadeAndDestroy(sr, 0.34f, true));
+            }
+        }
+    }
+
+    private void SpawnCrossFlareBurst(string tag, Vector2 center, Vector2 dir, float starScale, float beamScale,
+                                      float duration, bool unscaled, params float[] beamAngles)
     {
         if (starBurstSprite != null)
         {
-            GameObject star = new GameObject("VFX_Skill3StarExplosion");
-            star.transform.position = new Vector3(center.x, center.y + 0.45f, 0f);
-            star.transform.localScale = Vector3.one * 2.6f;
-            SpriteRenderer sr = star.AddComponent<SpriteRenderer>();
+            GameObject flare = new GameObject(tag);
+            flare.transform.position = new Vector3(center.x, center.y + 0.45f, 0f);
+            flare.transform.localScale = Vector3.one * starScale;
+            SpriteRenderer sr = flare.AddComponent<SpriteRenderer>();
             sr.sprite = starBurstSprite;
-            sr.color = new Color(1f, 0.88f, 1f, 0.98f);
-            sr.sortingOrder = 12;
-            StartCoroutine(ScaleAndDestroy(star, 0.34f));
-            StartCoroutine(FadeAndDestroy(sr, 0.34f, true));
+            sr.color = new Color(0.98f, 0.86f, 1f, 0.98f);
+            sr.sortingOrder = 13;
+            StartCoroutine(ScaleAndDestroy(flare, duration));
+            StartCoroutine(FadeAndDestroy(sr, duration, unscaled));
         }
 
-        if (lightningTrailSprite != null)
+        if (lightningTrailSprite != null && beamAngles != null)
         {
-            foreach (float ang in new float[] { 38f, -38f })
+            foreach (float ang in beamAngles)
             {
-                GameObject cross = new GameObject("VFX_Skill3CrossBurst");
-                cross.transform.position = new Vector3(center.x, center.y + 0.45f, 0f);
-                cross.transform.rotation = Quaternion.Euler(0f, 0f, ang);
-                cross.transform.localScale = new Vector3(3.4f, 1.55f, 1f);
-                SpriteRenderer csr = cross.AddComponent<SpriteRenderer>();
-                csr.sprite = lightningTrailSprite;
-                csr.color = new Color(1f, 0.94f, 1f, 1f);
-                csr.sortingOrder = 13;
-                StartCoroutine(FadeAndDestroy(csr, 0.28f, true));
+                GameObject beam = new GameObject(tag + "_Beam");
+                beam.transform.position = new Vector3(center.x, center.y + 0.45f, 0f);
+                beam.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+                beam.transform.localScale = new Vector3(beamScale, 1.35f, 1f);
+                SpriteRenderer bsr = beam.AddComponent<SpriteRenderer>();
+                bsr.sprite = lightningTrailSprite;
+                bsr.color = new Color(1f, 0.94f, 1f, 0.98f);
+                bsr.sortingOrder = 13;
+                StartCoroutine(FadeAndDestroy(bsr, duration * 0.9f, unscaled));
             }
         }
     }
 
     private void SpawnSkill1CrossFlareVFX(Vector2 center, Vector2 dir)
     {
-        if (starBurstSprite != null)
-        {
-            GameObject flare = new GameObject("VFX_Skill1CrossFlare");
-            flare.transform.position = new Vector3(center.x, center.y + 0.45f, 0f);
-            flare.transform.localScale = new Vector3(2.25f, 2.25f, 1f);
-            SpriteRenderer sr = flare.AddComponent<SpriteRenderer>();
-            sr.sprite = starBurstSprite;
-            sr.color = new Color(0.98f, 0.85f, 1f, 0.98f);
-            sr.sortingOrder = 13;
-            StartCoroutine(ScaleAndDestroy(flare, 0.24f));
-            StartCoroutine(FadeAndDestroy(sr, 0.24f));
-        }
-
-        if (lightningTrailSprite != null)
-        {
-            float baseAng = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-            foreach (float ang in new float[] { baseAng, 90f })
-            {
-                GameObject beam = new GameObject("VFX_Skill1CrossBeam");
-                beam.transform.position = new Vector3(center.x, center.y + 0.45f, 0f);
-                beam.transform.rotation = Quaternion.Euler(0f, 0f, ang);
-                beam.transform.localScale = new Vector3(ang == 90f ? 2.4f : 3.2f, 1.25f, 1f);
-                SpriteRenderer bsr = beam.AddComponent<SpriteRenderer>();
-                bsr.sprite = lightningTrailSprite;
-                bsr.color = new Color(1f, 0.94f, 1f, 0.98f);
-                bsr.sortingOrder = 13;
-                StartCoroutine(FadeAndDestroy(bsr, 0.22f));
-            }
-        }
+        float baseAng = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        SpawnCrossFlareBurst("VFX_Skill1CrossFlare", center, dir, 2.25f, 3.0f, 0.24f, false, baseAng, 90f);
     }
 
     private void SpawnVoidBurstVFX(Vector2 center)

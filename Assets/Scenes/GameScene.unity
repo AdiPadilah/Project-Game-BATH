@@ -7518,20 +7518,20 @@ MonoBehaviour:
   skill2RootDuration: 2.8
   skill3Cooldown: 12
   skill3ManaCost: 20
-  skill3Pierce1Damage: 45
-  skill3Pierce2Damage: 55
-  skill3FinisherDamage: 135
-  skill3AnticipationDuration: 0.28
-  skill3Dash1Duration: 0.3
-  skill3Dash2Duration: 0.32
-  skill3FinisherSlashDuration: 0.26
-  skill3FinisherBlastDuration: 0.32
-  skill3LandingDuration: 0.22
-  skill3SearchRange: 10
-  skill3PassThroughOffset: 3.2
-  skill3DashHitRadius: 2
-  skill3FinisherRadius: 4.2
-  skill3FinisherScale: 1.4
+  skill3Pierce1Damage: 55
+  skill3Pierce2Damage: 50
+  skill3FinisherDamage: 150
+  skill3AnticipationDuration: 0.22
+  skill3Dash1Duration: 0.2
+  skill3Dash2Duration: 0.18
+  skill3FinisherSlashDuration: 0.36
+  skill3FinisherBlastDuration: 0.46
+  skill3LandingDuration: 0.24
+  skill3SearchRange: 11
+  skill3PassThroughOffset: 2.2
+  skill3DashHitRadius: 2.2
+  skill3FinisherRadius: 5.5
+  skill3FinisherScale: 1.35
   skill3FinisherHitStop: 0.07
   playerObject: {fileID: 300001}
   playerSpriteRenderer: {fileID: 300003}
