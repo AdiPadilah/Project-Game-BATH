@@ -113,20 +113,20 @@ public class PlayerSkills : MonoBehaviour
 
         if (isCastingSkill) return;
 
-        // ── Input Skill 1 [A] ───────────────────────────────────────────────
-        if (Input.GetKeyDown(KeyCode.A))
+        // ── Input Skill 1 [A / 1] ───────────────────────────────────────────
+        if (Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.Alpha1))
         {
             TryCastSkill1();
         }
 
-        // ── Input Skill 2 [S] ───────────────────────────────────────────────
-        if (Input.GetKeyDown(KeyCode.S))
+        // ── Input Skill 2 [S / 2] ───────────────────────────────────────────
+        if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.Alpha2))
         {
             TryCastSkill2();
         }
 
-        // ── Input Skill 3 [W] (Ultimate) ────────────────────────────────────
-        if (Input.GetKeyDown(KeyCode.W))
+        // ── Input Skill 3 [W / 3] (Ultimate) ────────────────────────────────
+        if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.Alpha3))
         {
             TryCastSkill3();
         }
@@ -137,6 +137,7 @@ public class PlayerSkills : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     public void TryCastSkill1()
     {
+        if (isCastingSkill || Time.timeScale == 0f || player == null) return;
         if (skill1Timer > 0f) return;
         if (player.GetCurrentMana() < skill1Cost) return;
 
@@ -211,6 +212,7 @@ public class PlayerSkills : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     public void TryCastSkill2()
     {
+        if (isCastingSkill || Time.timeScale == 0f || player == null) return;
         if (skill2Timer > 0f) return;
         if (player.GetCurrentMana() < skill2Cost) return;
 
@@ -271,6 +273,7 @@ public class PlayerSkills : MonoBehaviour
     // ─────────────────────────────────────────────────────────────────────────
     public void TryCastSkill3()
     {
+        if (isCastingSkill || Time.timeScale == 0f || player == null) return;
         if (skill3Timer > 0f) return;
         if (player.GetCurrentMana() < skill3Cost) return;
 
@@ -316,7 +319,7 @@ public class PlayerSkills : MonoBehaviour
             CameraFollow.instance.TriggerScreenShake(0.35f, 0.30f);
 
         if (anim != null)
-            anim.SetTrigger("attackCombo");
+            anim.SetTrigger("skill3");
 
         rb.velocity = new Vector2(dir * 20f, 0f);
 
@@ -777,15 +780,16 @@ public class PlayerSkills : MonoBehaviour
         Sprite icon2 = Resources.Load<Sprite>("UI/skill_icon_cyclone");
         Sprite icon3 = Resources.Load<Sprite>("UI/skill_icon_ultimate");
 
-        CreateSkillSlot(skillsGO.transform, 0,  icon1, "A", out cdOverlay1, out cdText1);
-        CreateSkillSlot(skillsGO.transform, 46, icon2, "S", out cdOverlay2, out cdText2);
-        CreateSkillSlot(skillsGO.transform, 92, icon3, "W", out cdOverlay3, out cdText3);
+        CreateSkillSlot(skillsGO.transform, 0,  icon1, "A", TryCastSkill1, out cdOverlay1, out cdText1);
+        CreateSkillSlot(skillsGO.transform, 46, icon2, "S", TryCastSkill2, out cdOverlay2, out cdText2);
+        CreateSkillSlot(skillsGO.transform, 92, icon3, "W", TryCastSkill3, out cdOverlay3, out cdText3);
     }
 
     private void CreateSkillSlot(Transform parent, float xPos, Sprite iconSprite, string keyLabel,
+                                 UnityEngine.Events.UnityAction onClickAction,
                                  out Image overlayOut, out TextMeshProUGUI textOut)
     {
-        GameObject slotGO = new GameObject($"Slot_{keyLabel}");
+        GameObject slotGO = new GameObject($"Slot_{keyLabel.Replace("/", "")}");
         slotGO.transform.SetParent(parent, false);
 
         RectTransform slotRT = slotGO.AddComponent<RectTransform>();
@@ -798,7 +802,11 @@ public class PlayerSkills : MonoBehaviour
         Image iconImg = slotGO.AddComponent<Image>();
         if (iconSprite != null) iconImg.sprite = iconSprite;
         else iconImg.color = new Color(0.2f, 0.2f, 0.25f, 1f);
-        iconImg.raycastTarget = false;
+        iconImg.raycastTarget = true;
+
+        Button slotBtn = slotGO.AddComponent<Button>();
+        slotBtn.targetGraphic = iconImg;
+        if (onClickAction != null) slotBtn.onClick.AddListener(onClickAction);
 
         GameObject cdGO = new GameObject("CD_Overlay");
         cdGO.transform.SetParent(slotGO.transform, false);
@@ -826,7 +834,7 @@ public class PlayerSkills : MonoBehaviour
         badgeRT.anchorMax = new Vector2(1f, 0f);
         badgeRT.pivot     = new Vector2(1f, 0f);
         badgeRT.anchoredPosition = new Vector2(3f, -3f);
-        badgeRT.sizeDelta        = new Vector2(16f, 16f);
+        badgeRT.sizeDelta        = new Vector2(keyLabel.Length > 1 ? 24f : 16f, 16f);
 
         Image badgeImg = badgeGO.AddComponent<Image>();
         badgeImg.color = new Color(0.12f, 0.12f, 0.16f, 0.95f);
