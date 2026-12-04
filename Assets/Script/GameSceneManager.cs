@@ -16,7 +16,7 @@ using TMPro;
 ///   Basic    : Void Slash         — 3-hit combo, Physical, Purple crescent VFX
 ///   Skill 1  : Shadow Step (5s)  — Dash + afterimages + Slow
 ///   Skill 2  : Dark Bind  (8s)   — Runic circle + chains + Root
-///   Skill 3  : Void Surge (12s)  — Void vortex projectile + suction pull
+///   Skill 3  : Shadow Blitz (12s) — Dimming anticipation + 2x dash pierce + mutilation finisher
 ///   Ultimate : Endless Oblivion (40s) — Time dilation + void sword rain + True Damage
 ///
 /// Player.controller parameters used:
@@ -81,13 +81,24 @@ public class GameSceneManager : MonoBehaviour
     [SerializeField] private float skill2Radius = 3.5f;
     [SerializeField] private float skill2RootDuration = 2.8f;
 
-    [Header("=== SKILL 3: VOID SURGE (CD 12s) ===")]
+    [Header("=== SKILL 3: SHADOW BLITZ / MUTILATION (CD 12s) ===")]
     [SerializeField] private float skill3Cooldown = 12.0f;
     [SerializeField] private int skill3ManaCost = 20;
-    [SerializeField] private int skill3Damage = 110;
-    [SerializeField] private float skill3VortexSpeed = 6.0f;
-    [SerializeField] private float skill3VortexDuration = 3.0f;
-    [SerializeField] private float skill3PullRadius = 4.0f;
+    [SerializeField] private int skill3Pierce1Damage = 45;
+    [SerializeField] private int skill3Pierce2Damage = 55;
+    [SerializeField] private int skill3FinisherDamage = 135;
+    [SerializeField] private float skill3AnticipationDuration = 0.24f;
+    [SerializeField] private float skill3Dash1Duration = 0.24f;
+    [SerializeField] private float skill3Dash2Duration = 0.24f;
+    [SerializeField] private float skill3FinisherSlashDuration = 0.20f;
+    [SerializeField] private float skill3FinisherBlastDuration = 0.34f;
+    [SerializeField] private float skill3LandingDuration = 0.20f;
+    [SerializeField] private float skill3SearchRange = 10.0f;
+    [SerializeField] private float skill3PassThroughOffset = 2.0f;
+    [SerializeField] private float skill3DashHitRadius = 1.65f;
+    [SerializeField] private float skill3FinisherRadius = 3.8f;
+    [SerializeField] private float skill3FinisherScale = 1.45f;
+    [SerializeField] private float skill3FinisherHitStop = 0.08f;
 
     [Header("=== ULTIMATE: ENDLESS OBLIVION (CD 40s) ===")]
     [SerializeField] private float ultimateCooldown = 40.0f;
@@ -163,7 +174,7 @@ public class GameSceneManager : MonoBehaviour
     private Sprite shadowSprite;
     private Sprite crescentSprite;
     private Sprite runicCircleSprite;
-    private Sprite vortexSprite;
+    private Sprite dimVignetteSprite;
     private Sprite voidGateSprite;
     private Sprite voidBurstSprite;
 
@@ -275,7 +286,7 @@ public class GameSceneManager : MonoBehaviour
         if (btnAttack  != null) btnAttack .onClick.AddListener(PerformVoidSlash);
         if (btnSkill1  != null) btnSkill1 .onClick.AddListener(PerformShadowStep);
         if (btnSkill2  != null) btnSkill2 .onClick.AddListener(PerformDarkBind);
-        if (btnSkill3  != null) btnSkill3 .onClick.AddListener(PerformVoidSurge);
+        if (btnSkill3  != null) btnSkill3 .onClick.AddListener(PerformShadowBlitz);
         if (btnUltimate!= null) btnUltimate.onClick.AddListener(PerformEndlessOblivion);
 
         // Wire Test Animation Toolbar buttons if present
@@ -356,13 +367,20 @@ public class GameSceneManager : MonoBehaviour
             }
         }
 
-        // Only flip horizontally when facing left/right or executing side combat/dash animations.
-        // Vertical (Up/Down) animations have dedicated directional sprites and must never be mirrored.
+        // Atur flipX sprite:
+        // - Saat Idle / Walk / Run menghadap Atas atau Bawah, jangan mirror (flipX = false)
+        //   agar animasi 4-arah (Up/Down) tidak tertimpa arah kiri/kanan.
+        // - Saat menghadap Kiri/Kanan atau melakukan serangan/dash, mirror sesuai facing.
         if (playerSpriteRenderer != null)
         {
             bool usingVerticalSprite = !isAttacking && !isDashing && !isJumpingPreview
                                        && Mathf.Abs(lastMoveDir.y) > 0.5f;
-            playerSpriteRenderer.flipX = usingVerticalSprite ? false : (facingDirection < 0);
+            if (usingVerticalSprite)
+                playerSpriteRenderer.flipX = false;
+            else if (!isAttacking && !isDashing && !isJumpingPreview && Mathf.Abs(lastMoveDir.x) > 0.5f)
+                playerSpriteRenderer.flipX = (lastMoveDir.x < 0f);
+            else
+                playerSpriteRenderer.flipX = (facingDirection < 0);
         }
     }
 
@@ -370,25 +388,27 @@ public class GameSceneManager : MonoBehaviour
     {
         float absH = Mathf.Abs(h);
         float absV = Mathf.Abs(v);
-        if (absH < 0.1f && absV < 0.1f) return;
+        if (absH < 0.1f && absV < 0.1f) return; // Diam: pertahankan lastMoveDir terakhir
 
         if (absV > absH + 0.05f)
         {
+            // Prioritas vertikal murni (Atas / Bawah)
             lastMoveDir = new Vector2(0f, Mathf.Sign(v));
         }
         else if (absH > absV + 0.05f)
         {
+            // Prioritas horizontal murni (Kiri / Kanan)
             lastMoveDir = new Vector2(Mathf.Sign(h), 0f);
         }
         else
         {
-            // Diagonal input: preserve current dominant cardinal axis if still held
+            // Input diagonal: pertahankan sumbu kardinal yang sudah aktif jika masih ditekan
             if (Mathf.Abs(lastMoveDir.y) > 0.5f && Mathf.Sign(lastMoveDir.y) == Mathf.Sign(v))
                 lastMoveDir = new Vector2(0f, Mathf.Sign(v));
             else if (Mathf.Abs(lastMoveDir.x) > 0.5f && Mathf.Sign(lastMoveDir.x) == Mathf.Sign(h))
                 lastMoveDir = new Vector2(Mathf.Sign(h), 0f);
             else
-                lastMoveDir = new Vector2(Mathf.Sign(h), 0f);
+                lastMoveDir = new Vector2(0f, Mathf.Sign(v));
         }
     }
 
@@ -426,8 +446,8 @@ public class GameSceneManager : MonoBehaviour
             PerformShadowStep();
         else if (Input.GetKeyDown(KeyCode.S) || Input.GetKeyDown(KeyCode.Alpha2))
             PerformDarkBind();
-        else if (Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.Alpha3))
-            PerformVoidSurge();
+        else if (Input.GetKeyDown(KeyCode.E) || Input.GetKeyDown(KeyCode.Alpha3))
+            PerformShadowBlitz();
         else if (Input.GetKeyDown(KeyCode.W) || Input.GetKeyDown(KeyCode.Alpha4))
             PerformEndlessOblivion();
         else if (Input.GetKeyDown(KeyCode.C))
@@ -801,40 +821,210 @@ public class GameSceneManager : MonoBehaviour
     }
 
     // =========================================================================
-    // SKILL 3: VOID SURGE
+    // SKILL 3: SHADOW BLITZ & MUTILATION (4-PHASE DASH + FINISHER)
     // =========================================================================
-    public void PerformVoidSurge()
+    public void PerformShadowBlitz()
     {
-        if (isDead || isAttacking || skill3Timer > 0f) return;
+        if (isDead || isAttacking || isDashing || skill3Timer > 0f) return;
         if (currentMana < skill3ManaCost) return;
 
         skill3Timer = skill3Cooldown;
         currentMana -= skill3ManaCost;
-        PlaySFX(SFXType.VoidSurge);
+        PlaySFX(SFXType.ShadowBlitz);
+        Debug.Log("[Skill3] Shadow Blitz activated!");
 
         if (playerAnimator != null)
             playerAnimator.SetTrigger("skill3");
 
-        Vector2 dir = new Vector2(facingDirection, 0f);
-        if (moveInput.magnitude > 0.1f) dir = moveInput.normalized;
+        Vector2 fallbackDir = new Vector2(facingDirection, 0f);
+        if (moveInput.magnitude > 0.1f) fallbackDir = moveInput.normalized;
 
-        StartCoroutine(VoidSurgeRoutine(dir));
+        StartCoroutine(ShadowBlitzRoutine(fallbackDir));
     }
 
-    private IEnumerator VoidSurgeRoutine(Vector2 direction)
+    private DemonEnemy FindNearestLivingEnemy(Vector2 origin, float maxRange)
+    {
+        DemonEnemy nearest = null;
+        float bestDist = maxRange;
+        foreach (var e in FindObjectsOfType<DemonEnemy>())
+        {
+            if (e == null || e.IsDead) continue;
+            float d = Vector2.Distance(origin, e.transform.position);
+            if (d < bestDist)
+            {
+                bestDist = d;
+                nearest = e;
+            }
+        }
+        return nearest;
+    }
+
+    private IEnumerator ShadowBlitzRoutine(Vector2 fallbackDir)
     {
         isAttacking = true;
+        isInvincible = true;
         if (playerRigidbody != null) playerRigidbody.velocity = Vector2.zero;
         smoothVelocity = Vector2.zero;
 
-        yield return new WaitForSeconds(0.24f);
-        Vector2 origin = playerObject != null ? (Vector2)playerObject.transform.position : Vector2.zero;
+        Vector2 startPos = playerObject != null ? (Vector2)playerObject.transform.position : Vector2.zero;
+        DemonEnemy targetEnemy = FindNearestLivingEnemy(startPos, skill3SearchRange);
 
-        // Spawn vortex projectile at chest height forward
-        SpawnVortexProjectile(origin + new Vector2(facingDirection * 0.8f, 0.7f), direction);
+        Vector2 dashDir = fallbackDir.sqrMagnitude > 0.01f ? fallbackDir.normalized : new Vector2(facingDirection, 0f);
+        Vector2 targetCenter = startPos + dashDir * 2.2f;
+        if (targetEnemy != null)
+        {
+            Vector2 toEnemy = (Vector2)targetEnemy.transform.position - startPos;
+            targetCenter = targetEnemy.transform.position;
+            if (toEnemy.sqrMagnitude > 0.01f)
+                dashDir = toEnemy.normalized;
+        }
 
-        yield return new WaitForSeconds(0.39f);
+        if (Mathf.Abs(dashDir.x) > 0.05f)
+            facingDirection = dashDir.x >= 0f ? 1 : -1;
+
+        // -----------------------------------------------------------------
+        // FASE 1: Aba-aba & Efek Gelap (Anticipation / Telegraph) - 0.24s
+        // Frame: Baris 1 Frame 1 (r1_f1)
+        // -----------------------------------------------------------------
+        SpriteRenderer dimSr = SpawnSkill3DimOverlay(0.58f);
+        SpawnPurpleAnticipationFlash(startPos);
+        yield return new WaitForSeconds(skill3AnticipationDuration);
+
+        Collider2D playerCol = playerObject != null ? playerObject.GetComponent<Collider2D>() : null;
+        if (playerCol != null) playerCol.enabled = false;
+
+        // Hitung posisi belakang musuh & posisi balik ke depan musuh dalam batas arena
+        Vector2 behindPos = targetCenter + dashDir * skill3PassThroughOffset;
+        behindPos.x = Mathf.Clamp(behindPos.x, -6.8f, 6.8f);
+        behindPos.y = Mathf.Clamp(behindPos.y, -3.5f, 3.0f);
+
+        Vector2 frontPos = targetCenter - dashDir * Mathf.Max(1.35f, skill3PassThroughOffset * 0.78f);
+        frontPos.x = Mathf.Clamp(frontPos.x, -6.8f, 6.8f);
+        frontPos.y = Mathf.Clamp(frontPos.y, -3.5f, 3.0f);
+
+        // -----------------------------------------------------------------
+        // FASE 2: Dash Cepat + Tusukan Pertama (Menembus ke Belakang Musuh) - 0.24s
+        // Frame: Baris 1 Frame 2-3 & Baris 2 Frame 1-4
+        // -----------------------------------------------------------------
+        yield return StartCoroutine(ExecutePierceDash(startPos, behindPos, skill3Dash1Duration, skill3Pierce1Damage, 0.14f, dashDir));
+
+        // -----------------------------------------------------------------
+        // FASE 3: Tusukan Kedua (Berbalik Arah dari Belakang ke Depan) - 0.24s
+        // Balikkan arah hadap (flipX otomatis ikut berbalik) lalu tusuk balik!
+        // -----------------------------------------------------------------
+        facingDirection = -facingDirection;
+        PlaySFX(SFXType.Slash);
+        yield return StartCoroutine(ExecutePierceDash(behindPos, frontPos, skill3Dash2Duration, skill3Pierce2Damage, 0.16f, -dashDir));
+
+        // -----------------------------------------------------------------
+        // FASE 4: Finisher / Ledakan Tebasan Beruntun (Mutilation Effect)
+        // 4a (0.20s): Baris 1 Frame 4-5 & Baris 3 Frame 1 (tebasan pembuka)
+        // -----------------------------------------------------------------
+        Vector2 finisherDir = (targetCenter - frontPos);
+        if (Mathf.Abs(finisherDir.x) > 0.05f)
+            facingDirection = finisherDir.x >= 0f ? 1 : -1;
+
+        PlaySFX(SFXType.Slash);
+        yield return new WaitForSeconds(skill3FinisherSlashDuration);
+
+        // 4b (0.34s): Baris 2 Frame 5 & Baris 3 Frame 2-3 (Scale-Up 1.4x + Camera Shake + Hit-Stop)
+        if (playerObject != null)
+            playerObject.transform.localScale = Vector3.one * skill3FinisherScale;
+
+        Vector2 finisherCenter = frontPos + new Vector2(facingDirection * 1.45f, 0.1f);
+        if (targetEnemy != null && !targetEnemy.IsDead)
+            finisherCenter = Vector2.Lerp(finisherCenter, (Vector2)targetEnemy.transform.position, 0.55f);
+
+        float firstBurstDelay = skill3FinisherBlastDuration * 0.30f; // Sinkron dengan R3F2 pada t=1.02s
+        yield return new WaitForSeconds(firstBurstDelay);
+
+        // Dampak Finisher masif: Damage Ledakan Akhir + Camera Shake + Hit-Stop
+        ApplyFinisherDamage(finisherCenter, skill3FinisherRadius, skill3FinisherDamage);
+        CameraShake(0.42f, 0.35f);
+        PlaySFX(SFXType.Ultimate);
+
+        if (skill3FinisherHitStop > 0.005f)
+        {
+            Time.timeScale = 0.10f;
+            yield return new WaitForSecondsRealtime(skill3FinisherHitStop);
+            Time.timeScale = 1f;
+        }
+
+        yield return new WaitForSeconds(Mathf.Max(0.05f, skill3FinisherBlastDuration - firstBurstDelay));
+
+        // 4c (0.20s): Baris 3 Frame 4 (Pose mendarat) -> kembalikan scale & pulihkan dimming
+        if (playerObject != null)
+            playerObject.transform.localScale = Vector3.one;
+
+        if (dimSr != null)
+            StartCoroutine(FadeAndDestroy(dimSr, skill3LandingDuration));
+
+        yield return new WaitForSeconds(skill3LandingDuration);
+
+        if (playerCol != null) playerCol.enabled = true;
+        if (playerObject != null) playerObject.transform.localScale = Vector3.one;
+        Time.timeScale = 1f;
+        isInvincible = false;
         isAttacking = false;
+    }
+
+    private IEnumerator ExecutePierceDash(Vector2 fromPos, Vector2 toPos, float duration, int damage, float shakeMag, Vector2 moveDir)
+    {
+        HashSet<DemonEnemy> hitSet = new HashSet<DemonEnemy>();
+        float elapsed = 0f;
+        float ghostTimer = 0f;
+        bool triggeredShake = false;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / Mathf.Max(0.01f, duration));
+            Vector2 cur = Vector2.Lerp(fromPos, toPos, t);
+
+            if (playerObject != null)
+                playerObject.transform.position = new Vector3(cur.x, cur.y, 0f);
+
+            ghostTimer += Time.deltaTime;
+            if (ghostTimer >= 0.045f)
+            {
+                ghostTimer = 0f;
+                SpawnAfterimage();
+            }
+
+            Collider2D[] hits = Physics2D.OverlapCircleAll(cur, skill3DashHitRadius);
+            foreach (var c in hits)
+            {
+                var e = c.GetComponent<DemonEnemy>();
+                if (e != null && !e.IsDead && hitSet.Add(e))
+                {
+                    e.TakeDamage(damage, DamageType.Physical, moveDir.normalized * 1.1f);
+                    if (!triggeredShake)
+                    {
+                        triggeredShake = true;
+                        CameraShake(shakeMag, 0.11f);
+                    }
+                }
+            }
+            yield return null;
+        }
+
+        if (playerObject != null)
+            playerObject.transform.position = new Vector3(toPos.x, toPos.y, 0f);
+    }
+
+    private void ApplyFinisherDamage(Vector2 center, float radius, int damage)
+    {
+        Collider2D[] hits = Physics2D.OverlapCircleAll(center, radius);
+        foreach (var c in hits)
+        {
+            var e = c.GetComponent<DemonEnemy>();
+            if (e != null && !e.IsDead)
+            {
+                Vector2 kb = ((Vector2)e.transform.position - center).normalized;
+                if (kb.sqrMagnitude < 0.01f) kb = new Vector2(facingDirection, 0f);
+                e.TakeDamage(damage, DamageType.True, kb * 3.0f);
+            }
+        }
     }
 
     // =========================================================================
@@ -1088,8 +1278,6 @@ public class GameSceneManager : MonoBehaviour
             crescentSprite = Resources.Load<Sprite>("Stage1/VFX/vfx_crescent");
         if (runicCircleSprite == null)
             runicCircleSprite = Resources.Load<Sprite>("Stage1/VFX/vfx_runic_circle");
-        if (vortexSprite == null)
-            vortexSprite = Resources.Load<Sprite>("Stage1/VFX/vfx_void_vortex");
         if (voidGateSprite == null)
             voidGateSprite = Resources.Load<Sprite>("Stage1/VFX/vfx_void_gate");
         if (voidBurstSprite == null)
@@ -1147,25 +1335,15 @@ public class GameSceneManager : MonoBehaviour
             runicCircleSprite = Sprite.Create(tex, new Rect(0, 0, 96, 96), new Vector2(0.5f, 0.5f), 96f);
         }
 
-        if (vortexSprite == null)
+        if (dimVignetteSprite == null)
         {
-            var tex = new Texture2D(64, 64, TextureFormat.RGBA32, false);
-            for (int y = 0; y < 64; y++)
-            for (int x = 0; x < 64; x++)
-            {
-                float nx = (x - 31.5f) / 31.5f;
-                float ny = (y - 31.5f) / 31.5f;
-                float r = Mathf.Sqrt(nx * nx + ny * ny);
-                float ang = Mathf.Atan2(ny, nx);
-                float spiral = 0.5f + 0.5f * Mathf.Sin(ang * 3f + r * 10f);
-                float edge = Mathf.Clamp01((1f - r) * 2.5f);
-                float core = r < 0.25f ? 0.9f : 0f;
-                float a = Mathf.Clamp01(edge * (0.35f + 0.65f * spiral) + core);
-                Color col = r < 0.28f ? new Color(0.05f, 0.01f, 0.12f, a) : new Color(0.65f, 0.25f, 1f, a);
-                tex.SetPixel(x, y, col);
-            }
+            var tex = new Texture2D(4, 4, TextureFormat.RGBA32, false);
+            Color darkTint = new Color(0.03f, 0.01f, 0.08f, 1f);
+            for (int y = 0; y < 4; y++)
+            for (int x = 0; x < 4; x++)
+                tex.SetPixel(x, y, darkTint);
             tex.Apply();
-            vortexSprite = Sprite.Create(tex, new Rect(0, 0, 64, 64), new Vector2(0.5f, 0.5f), 48f);
+            dimVignetteSprite = Sprite.Create(tex, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4f);
         }
 
         if (voidGateSprite == null)
@@ -1244,19 +1422,47 @@ public class GameSceneManager : MonoBehaviour
         StartCoroutine(FadeAndDestroy(sr, 1.4f));
     }
 
-    private void SpawnVortexProjectile(Vector2 origin, Vector2 direction)
+    private SpriteRenderer SpawnSkill3DimOverlay(float targetAlpha)
     {
-        GameObject vortex = new GameObject("VFX_VoidVortex");
-        vortex.transform.position = new Vector3(origin.x, origin.y, 0f);
+        if (dimVignetteSprite == null) return null;
+        GameObject dimObj = new GameObject("VFX_Skill3DimOverlay");
+        Vector3 camPos = mainCamera != null ? mainCamera.transform.position : Vector3.zero;
+        dimObj.transform.position = new Vector3(camPos.x, camPos.y, 0f);
+        dimObj.transform.localScale = new Vector3(40f, 24f, 1f);
 
-        SpriteRenderer sr = vortex.AddComponent<SpriteRenderer>();
-        sr.sprite = vortexSprite;
-        sr.color = new Color(1f, 1f, 1f, 0.98f);
-        sr.sortingOrder = 10;
-        vortex.transform.localScale = Vector3.one * 0.9f;
+        SpriteRenderer sr = dimObj.AddComponent<SpriteRenderer>();
+        sr.sprite = dimVignetteSprite;
+        sr.color = new Color(1f, 1f, 1f, 0f);
+        sr.sortingOrder = 4;
+        StartCoroutine(FadeInSprite(sr, targetAlpha, 0.14f));
+        return sr;
+    }
 
-        VoidVortexController vc = vortex.AddComponent<VoidVortexController>();
-        vc.Init(direction, skill3VortexSpeed, skill3VortexDuration, skill3Damage, skill3PullRadius, this);
+    private IEnumerator FadeInSprite(SpriteRenderer sr, float targetAlpha, float duration)
+    {
+        float t = 0f;
+        while (t < duration && sr != null)
+        {
+            t += Time.unscaledDeltaTime;
+            Color c = sr.color;
+            c.a = Mathf.Lerp(0f, targetAlpha, Mathf.Clamp01(t / duration));
+            sr.color = c;
+            yield return null;
+        }
+    }
+
+    private void SpawnPurpleAnticipationFlash(Vector2 pos)
+    {
+        Sprite flashSpr = crescentSprite;
+        if (flashSpr == null) return;
+        GameObject flash = new GameObject("VFX_Skill3Anticipation");
+        flash.transform.position = new Vector3(pos.x, pos.y + 0.65f, 0f);
+        SpriteRenderer sr = flash.AddComponent<SpriteRenderer>();
+        sr.sprite = flashSpr;
+        sr.color = new Color(0.85f, 0.35f, 1f, 0.75f);
+        sr.sortingOrder = 11;
+        flash.transform.localScale = Vector3.one * 0.65f;
+        StartCoroutine(FadeAndDestroy(sr, 0.18f));
     }
 
     private void SpawnVoidGateVFX(Vector2 center)
@@ -1323,7 +1529,7 @@ public class GameSceneManager : MonoBehaviour
     // =========================================================================
     // AUDIO SFX (PROCEDURAL SYNTH)
     // =========================================================================
-    private enum SFXType { Slash, Dash, DarkBind, VoidSurge, Ultimate, Hurt, Death }
+    private enum SFXType { Slash, Dash, DarkBind, ShadowBlitz, Ultimate, Hurt, Death }
 
     private void EnsureAudioSource()
     {
@@ -1376,13 +1582,13 @@ public class GameSceneManager : MonoBehaviour
                 PlayClip(data, sampleRate);
                 break;
 
-            case SFXType.VoidSurge:
+            case SFXType.ShadowBlitz:
                 samples = sampleRate / 4;
                 data = new float[samples];
                 for (int i = 0; i < samples; i++)
                 {
                     float t = (float)i / samples;
-                    data[i] = Mathf.Sin(2f * Mathf.PI * (200f + 400f * t) * i / sampleRate) * (1f - t * 0.7f) * 0.5f;
+                    data[i] = Mathf.Sin(2f * Mathf.PI * (240f + 520f * t) * i / sampleRate) * (1f - t * 0.65f) * 0.5f;
                 }
                 PlayClip(data, sampleRate);
                 break;

@@ -5262,7 +5262,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 6f2d4cfec29345d4f833c1b161005d2d, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 450d8f1e910449c7bb6973e1acfaa7a1, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -5683,7 +5683,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '3: Surge [D]'
+  m_text: '3: Blitz [E]'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6ce422bcc83c87349a36e867b834ef98, type: 2}
   m_sharedMaterial: {fileID: 5634911240237297215, guid: 6ce422bcc83c87349a36e867b834ef98, type: 2}
@@ -6469,7 +6469,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: 'Gerak: Panah | Jalan: Shift+Panah | Attack: Spasi/Klik | Skill: A, S, D, W'
+  m_text: 'Gerak: Panah | Jalan: Shift+Panah | Attack: Spasi/Klik | Skill: A, S, E/3, W'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 6ce422bcc83c87349a36e867b834ef98, type: 2}
   m_sharedMaterial: {fileID: 5634911240237297215, guid: 6ce422bcc83c87349a36e867b834ef98, type: 2}
@@ -8076,10 +8076,21 @@ MonoBehaviour:
   skill2RootDuration: 2.8
   skill3Cooldown: 12
   skill3ManaCost: 20
-  skill3Damage: 110
-  skill3VortexSpeed: 6
-  skill3VortexDuration: 3
-  skill3PullRadius: 4
+  skill3Pierce1Damage: 45
+  skill3Pierce2Damage: 55
+  skill3FinisherDamage: 135
+  skill3AnticipationDuration: 0.24
+  skill3Dash1Duration: 0.24
+  skill3Dash2Duration: 0.24
+  skill3FinisherSlashDuration: 0.2
+  skill3FinisherBlastDuration: 0.34
+  skill3LandingDuration: 0.2
+  skill3SearchRange: 10
+  skill3PassThroughOffset: 2
+  skill3DashHitRadius: 1.65
+  skill3FinisherRadius: 3.8
+  skill3FinisherScale: 1.45
+  skill3FinisherHitStop: 0.08
   ultimateCooldown: 40
   ultimateManaCost: 35
   ultimateDamage: 280
