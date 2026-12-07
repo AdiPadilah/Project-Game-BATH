@@ -13,7 +13,7 @@ namespace BornAfterTheEnd.Minimap
         [SerializeField] private bool enableFog = true;
         [SerializeField] private Transform target;
         [SerializeField] private Vector2 worldMin = new Vector2(-52f, -13f);
-        [SerializeField] private Vector2 worldMax = new Vector2(52f, 13f);
+        [SerializeField] private Vector2 worldMax = new Vector2(36f, 13f);
         [SerializeField] private int gridWidth = 128;
         [SerializeField] private int gridHeight = 32;
         [SerializeField] private float revealRadius = 11.5f;

@@ -37,6 +37,7 @@ public class DemonEnemy : MonoBehaviour
     [SerializeField] private Sprite fxSlashSprite;
 
     public bool IsDead { get; private set; }
+    public bool IsDormant => isDormant;
     public EnemyArchetype Archetype => archetype;
     public int MaxHp => maxHp;
     public int CurrentHp => currentHp;
@@ -59,7 +60,10 @@ public class DemonEnemy : MonoBehaviour
     private float rootTimer = 0f;
     private bool isLevitating = false;
     private bool isDormant = false;
+    private bool isEmerging = false;
     private bool isPerformingSkill = false;
+    private static Sprite gravePitSprite;
+    private static Sprite graveClodSprite;
 
     private float bossDashTimer = 3.0f;
     private float bossCataclysmTimer = 2.5f;
@@ -67,6 +71,7 @@ public class DemonEnemy : MonoBehaviour
 
     private Color baseTint = Color.white;
     private Coroutine hitFlashCo;
+    private static readonly RaycastHit2D[] steerHits = new RaycastHit2D[8];
 
     private GameObject hpBarRoot;
     private RectTransform hpFillRect;
@@ -169,7 +174,12 @@ public class DemonEnemy : MonoBehaviour
         currentHp = maxHp;
         IsDead = false;
         isPerformingSkill = false;
-        if (sr != null) sr.color = baseTint;
+        if (sr != null)
+        {
+            sr.color = baseTint;
+            if (dormant && player != null)
+                sr.flipX = (player.transform.position.x < transform.position.x);
+        }
         if (rb != null) rb.gravityScale = 0f;
 
         if (!IsBoss)
@@ -249,6 +259,190 @@ public class DemonEnemy : MonoBehaviour
         if (sr != null) baseTint = sr.color;
     }
 
+    public bool IsEmerging => isEmerging;
+
+    public void SetDormant(bool value)
+    {
+        isDormant = value;
+    }
+
+    public void PlayGraveEmerge(float delay = 0f)
+    {
+        isDormant = false;
+        isEmerging = true;
+        StartCoroutine(GraveEmergeRoutine(delay));
+    }
+
+    private IEnumerator GraveEmergeRoutine(float delay)
+    {
+        EnsureGraveSprites();
+        Vector3 finalPos = transform.position;
+        Vector3 finalScale = transform.localScale;
+        var col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
+        if (hpBarRoot != null) hpBarRoot.SetActive(false);
+        if (sr != null)
+        {
+            if (player != null)
+                sr.flipX = (player.transform.position.x < finalPos.x);
+            sr.enabled = false;
+        }
+
+        if (delay > 0f)
+            yield return new WaitForSeconds(delay);
+
+        if (IsDead) yield break;
+
+        int baseSort = Mathf.RoundToInt(-(finalPos.y - 0.65f) * 20f);
+
+        // Retakan kuburan bercahaya ungu di tanah tepat di bawah kaki skeleton
+        var pitGo = new GameObject("VFX_GravePit");
+        pitGo.transform.position = new Vector3(finalPos.x, finalPos.y - 0.56f, 0f);
+        pitGo.transform.localScale = new Vector3(0.25f, 0.25f, 1f);
+        var pitSr = pitGo.AddComponent<SpriteRenderer>();
+        pitSr.sprite = gravePitSprite;
+        pitSr.color = new Color(0.95f, 0.72f, 1f, 0.95f);
+        pitSr.sortingOrder = baseSort - 25;
+
+        // Gundukan tanah depan untuk menutupi bagian kaki yang terpendam saat merangkak naik
+        var moundGo = new GameObject("VFX_GraveMound");
+        moundGo.transform.position = new Vector3(finalPos.x, finalPos.y - 0.74f, 0f);
+        moundGo.transform.localScale = new Vector3(1.1f, 0.58f, 1f);
+        var moundSr = moundGo.AddComponent<SpriteRenderer>();
+        moundSr.sprite = graveClodSprite;
+        moundSr.color = new Color(0.18f, 0.13f, 0.24f, 0.96f);
+        moundSr.sortingOrder = baseSort + 32;
+
+        // Semburan pecahan tanah kuburan & arwah ungu saat tanah pecah terbuka
+        for (int i = 0; i < 8; i++)
+        {
+            var clod = new GameObject("VFX_GraveClod");
+            clod.transform.position = new Vector3(finalPos.x + UnityEngine.Random.Range(-0.42f, 0.42f), finalPos.y - 0.55f, 0f);
+            float sc = UnityEngine.Random.Range(0.20f, 0.42f);
+            clod.transform.localScale = new Vector3(sc, sc, 1f);
+            var csr = clod.AddComponent<SpriteRenderer>();
+            csr.sprite = graveClodSprite;
+            csr.color = i % 2 == 0
+                ? new Color(0.24f, 0.16f, 0.28f, 0.95f)
+                : new Color(0.68f, 0.26f, 0.96f, 0.90f);
+            csr.sortingOrder = baseSort + 35;
+            Vector2 vel = new Vector2(UnityEngine.Random.Range(-1.8f, 1.8f), UnityEngine.Random.Range(2.4f, 4.6f));
+            StartCoroutine(GraveParticleRoutine(clod, csr, vel, 0.55f));
+        }
+
+        manager?.CameraShake(0.12f, 0.16f);
+
+        if (sr != null)
+        {
+            sr.enabled = true;
+            sr.color = new Color(0.45f, 0.18f, 0.78f, 0.35f);
+        }
+
+        // Bangkit perlahan dari dalam tanah kuburan selama 0.72 detik
+        float emergeDur = 0.72f;
+        float t = 0f;
+        while (t < emergeDur)
+        {
+            t += Time.deltaTime;
+            float p = Mathf.Clamp01(t / emergeDur);
+            float ease = 1f - Mathf.Pow(1f - p, 2.4f);
+
+            float rattle = Mathf.Sin(p * 44f) * 0.045f * (1f - p);
+            float yOffset = Mathf.Lerp(-0.62f, 0f, ease);
+            transform.position = new Vector3(finalPos.x + rattle, finalPos.y + yOffset, finalPos.z);
+
+            float sy = p < 0.85f
+                ? Mathf.Lerp(0.14f, 1.07f, p / 0.85f)
+                : Mathf.Lerp(1.07f, 1.00f, (p - 0.85f) / 0.15f);
+            float sx = Mathf.Lerp(0.72f, 1.00f, ease);
+            transform.localScale = new Vector3(finalScale.x * sx, finalScale.y * sy, finalScale.z);
+
+            if (sr != null)
+                sr.color = Color.Lerp(new Color(0.45f, 0.18f, 0.78f, 0.35f), baseTint, Mathf.Clamp01(p * 1.25f));
+
+            if (pitGo != null)
+            {
+                float pitS = Mathf.Lerp(0.25f, 1.35f, Mathf.Min(1f, p * 2.2f));
+                pitGo.transform.localScale = new Vector3(pitS, pitS * 0.65f, 1f);
+                pitSr.color = new Color(0.95f, 0.72f, 1f, Mathf.Lerp(0.95f, 0f, Mathf.Max(0f, (p - 0.55f) / 0.45f)));
+            }
+            if (moundGo != null)
+                moundSr.color = new Color(0.18f, 0.13f, 0.24f, Mathf.Lerp(0.96f, 0f, Mathf.Max(0f, (p - 0.6f) / 0.4f)));
+
+            yield return null;
+        }
+
+        transform.position = finalPos;
+        transform.localScale = finalScale;
+        if (sr != null) sr.color = baseTint;
+        if (col != null) col.enabled = true;
+        if (hpBarRoot != null && !IsBoss) hpBarRoot.SetActive(true);
+        if (pitGo != null) Destroy(pitGo);
+        if (moundGo != null) Destroy(moundGo);
+
+        isEmerging = false;
+    }
+
+    private IEnumerator GraveParticleRoutine(GameObject go, SpriteRenderer gsr, Vector2 vel, float dur)
+    {
+        float t = 0f;
+        Color start = gsr.color;
+        while (t < dur && go != null)
+        {
+            float dt = Time.deltaTime;
+            t += dt;
+            vel.y -= 11.5f * dt;
+            go.transform.position += new Vector3(vel.x * dt, vel.y * dt, 0f);
+            go.transform.Rotate(0f, 0f, 360f * dt);
+            if (gsr != null)
+                gsr.color = new Color(start.r, start.g, start.b, Mathf.Lerp(start.a, 0f, t / dur));
+            yield return null;
+        }
+        if (go != null) Destroy(go);
+    }
+
+    private static void EnsureGraveSprites()
+    {
+        if (gravePitSprite == null)
+        {
+            const int s = 64;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float nx = (x - 31.5f) / 31.5f;
+                float ny = (y - 31.5f) / 31.5f;
+                float r = Mathf.Sqrt(nx * nx + ny * ny);
+                float ang = Mathf.Atan2(ny, nx);
+                float rim = Mathf.Exp(-Mathf.Pow((r - 0.72f) / 0.16f, 2f)) * (0.6f + 0.4f * Mathf.Sin(ang * 7f));
+                float pit = Mathf.Clamp01(1f - r / 0.78f);
+                Color col = r < 0.56f
+                    ? new Color(0.05f, 0.02f, 0.09f, pit * 0.92f)
+                    : Color.Lerp(new Color(0.32f, 0.08f, 0.56f, rim), new Color(0.88f, 0.52f, 1f, rim), rim);
+                tex.SetPixel(x, y, col);
+            }
+            tex.Apply();
+            gravePitSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 42f);
+        }
+
+        if (graveClodSprite == null)
+        {
+            const int s = 32;
+            var tex = new Texture2D(s, s, TextureFormat.RGBA32, false);
+            for (int y = 0; y < s; y++)
+            for (int x = 0; x < s; x++)
+            {
+                float nx = (x - 15.5f) / 15.5f;
+                float ny = (y - 15.5f) / 15.5f;
+                float r = Mathf.Sqrt(nx * nx + ny * ny);
+                float a = Mathf.Clamp01((0.92f - r) * 3.5f);
+                tex.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+            }
+            tex.Apply();
+            graveClodSprite = Sprite.Create(tex, new Rect(0, 0, s, s), new Vector2(0.5f, 0.5f), 32f);
+        }
+    }
+
     public void WakeUpBoss()
     {
         isDormant = false;
@@ -275,7 +469,7 @@ public class DemonEnemy : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (IsDead || isDormant || isLevitating || rootTimer > 0f)
+        if (IsDead || isDormant || isEmerging || isLevitating || rootTimer > 0f)
         {
             if (rb != null) rb.velocity = Vector2.zero;
             SetAnimMoving(false);
@@ -314,6 +508,7 @@ public class DemonEnemy : MonoBehaviour
         if (dist > attackRange)
         {
             Vector2 dir = dist > 0.001f ? toPlayer / dist : Vector2.right;
+            dir = SteerAroundObstacles(dir);
             float spd = speed * slowFactor;
             if (rb != null) rb.velocity = dir * spd;
 
@@ -340,6 +535,28 @@ public class DemonEnemy : MonoBehaviour
                     manager.PlayerTakeDamage(attackDamage);
             }
         }
+    }
+
+    private Vector2 SteerAroundObstacles(Vector2 desiredDir)
+    {
+        Vector2 origin = (Vector2)transform.position + new Vector2(0f, -0.15f);
+        int hitCount = Physics2D.CircleCastNonAlloc(origin, 0.30f, desiredDir, steerHits, 0.72f);
+        for (int i = 0; i < hitCount; i++)
+        {
+            var h = steerHits[i];
+            if (h.collider == null || h.collider.isTrigger) continue;
+            if (h.collider.gameObject == gameObject) continue;
+            if (h.collider.CompareTag("Player") || h.collider.CompareTag("Enemy")) continue;
+
+            // Only steer if hitting head-on against a grave/pillar/tree collider
+            if (Vector2.Dot(h.normal, desiredDir) < -0.25f)
+            {
+                Vector2 tangent = new Vector2(-h.normal.y, h.normal.x);
+                if (Vector2.Dot(tangent, desiredDir) < 0f) tangent = -tangent;
+                return Vector2.Lerp(desiredDir, tangent, 0.78f).normalized;
+            }
+        }
+        return desiredDir;
     }
 
     // =========================================================================
@@ -563,7 +780,7 @@ public class DemonEnemy : MonoBehaviour
     // =========================================================================
     public void TakeDamage(int amount, DamageType type, Vector2 knockback = default)
     {
-        if (IsDead) return;
+        if (IsDead || isEmerging) return;
         if (isDormant) isDormant = false;
 
         currentHp = Mathf.Max(0, currentHp - amount);
@@ -666,7 +883,7 @@ public class DemonEnemy : MonoBehaviour
 
         if (hpBarRoot != null) hpBarRoot.SetActive(false);
 
-        if (manager != null) manager.AddResonanceStack();
+        if (manager != null) manager.RewardEnemyKill(archetype, transform.position);
         OnDied?.Invoke(this);
 
         StartCoroutine(DeathFade());

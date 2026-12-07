@@ -25,7 +25,7 @@ namespace BornAfterTheEnd.Minimap
         [Header("Optional Bounds")]
         [SerializeField] private bool clampToBounds = false;
         [SerializeField] private Vector2 minBounds = new Vector2(-51f, -12f);
-        [SerializeField] private Vector2 maxBounds = new Vector2(51f, 12f);
+        [SerializeField] private Vector2 maxBounds = new Vector2(35f, 12f);
 
         private Camera minimapCam;
         private RenderTexture fallbackRT;

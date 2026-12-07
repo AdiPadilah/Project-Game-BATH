@@ -33,7 +33,7 @@ namespace BornAfterTheEnd.Minimap
             // Detect map center and bounds cleanly
             Vector2 mapCenter = Vector2.zero;
             Vector2 worldMin = new Vector2(-52f, -13f);
-            Vector2 worldMax = new Vector2(52f, 13f);
+            Vector2 worldMax = new Vector2(36f, 13f);
             GameObject ground = GameObject.Find("Courtyard_Ground");
             if (ground != null)
             {

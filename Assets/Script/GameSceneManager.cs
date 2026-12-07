@@ -47,6 +47,15 @@ public class GameSceneManager : MonoBehaviour
     [SerializeField] private float manaRegenPerSecond = 3.5f;
     [SerializeField] private float moveSpeed = 5.0f;
 
+    [Header("=== AUTO XP & LEVELING (500 XP / LEVEL) ===")]
+    [SerializeField] private int currentXp = 0;
+    [SerializeField] private int xpPerLevel = 500;
+    [SerializeField] private int xpPerSkeletonKill = 100;
+    [SerializeField] private int xpPerGuardKill = 150;
+    [SerializeField] private int xpPerBossKill = 500;
+    [SerializeField] private int hpPerLevelGain = 20;
+    [SerializeField] private int mpPerLevelGain = 10;
+
     [Header("=== MOVEMENT PHYSICS & JUICE ===")]
     [SerializeField] private float moveAcceleration = 13.5f;
     [SerializeField] private float moveDeceleration = 11.5f;
@@ -142,11 +151,11 @@ public class GameSceneManager : MonoBehaviour
 
     [Header("=== MAP & CAMERA BOUNDS ===")]
     [SerializeField] private float mapMinX = -51.0f;
-    [SerializeField] private float mapMaxX =  51.0f;
+    [SerializeField] private float mapMaxX =  35.0f;
     [SerializeField] private float mapMinY = -12.0f;
     [SerializeField] private float mapMaxY =  12.0f;
     [SerializeField] private float arenaMinX = -47.8f;
-    [SerializeField] private float arenaMaxX =  48.4f;
+    [SerializeField] private float arenaMaxX =  32.8f;
     [SerializeField] private float arenaMinY = -10.8f;
     [SerializeField] private float arenaMaxY =  10.5f;
 
@@ -158,6 +167,8 @@ public class GameSceneManager : MonoBehaviour
     [SerializeField] private TextMeshProUGUI hpText;
     [SerializeField] private Slider mpSlider;
     [SerializeField] private TextMeshProUGUI mpText;
+    [SerializeField] private Slider xpSlider;
+    [SerializeField] private TextMeshProUGUI xpText;
     [SerializeField] private Image[] resonanceStarImages = new Image[5];
 
     [Header("=== SKILL BUTTONS ===")]
@@ -225,6 +236,12 @@ public class GameSceneManager : MonoBehaviour
     private Coroutine attackCoroutine;
     private Coroutine bannerCoroutine;
     private bool isPaused = false;
+    private bool isCutsceneActive = false;
+    private float cutsceneSpeedMultiplier = 0.85f;
+    private bool cutsceneSuspendProceduralVisuals = false;
+    private Vector2? cutsceneCameraFocus = null;
+    private float? cutsceneCameraOrthoSize = null;
+    public bool IsCutsceneActive => isCutsceneActive;
 
     private Vector2 moveInput;
     private Vector2 smoothVelocity;
@@ -252,6 +269,11 @@ public class GameSceneManager : MonoBehaviour
     private Sprite starBurstSprite;
     private Sprite auraGlowSprite;
     private Sprite skillBtnFrameSprite;
+    private Sprite resonanceCrystalSprite;
+    private TMP_Text resonanceStatusText;
+    private GameObject levelUpToastRoot;
+    private TMP_Text levelUpToastText;
+    private Coroutine levelUpToastCoroutine;
 
     [Header("=== AUDIO & BGM (PLAYER PACK) ===")]
     [Range(0f, 1f)] [SerializeField] private float bgmVolume = 0.45f;
@@ -285,7 +307,7 @@ public class GameSceneManager : MonoBehaviour
 
     private RectTransform minimapRect;
     private RectTransform minimapDotRect;
-    private int PlayerSortOrder => playerSpriteRenderer != null ? playerSpriteRenderer.sortingOrder : 0;
+    public int PlayerSortOrder => playerSpriteRenderer != null ? playerSpriteRenderer.sortingOrder : 0;
 
     // =========================================================================
     // LIFECYCLE
@@ -335,7 +357,9 @@ public class GameSceneManager : MonoBehaviour
     {
         if (isDead || isPaused) return;
 
-        HandleInput();
+        if (!isCutsceneActive)
+            HandleInput();
+
         UpdateJumpPhysics(Time.deltaTime);
         UpdateCooldowns();
         RegenerateMana();
@@ -348,7 +372,8 @@ public class GameSceneManager : MonoBehaviour
     private void FixedUpdate()
     {
         if (isDead) return;
-        UpdateObstacleCollisionsAndSupport();
+        if (!isCutsceneActive)
+            UpdateObstacleCollisionsAndSupport();
         if (isDashing || isAttacking) return;
         HandleMovement();
     }
@@ -419,6 +444,7 @@ public class GameSceneManager : MonoBehaviour
         }
 
         // HUD auto-find
+        TryFind(ref portraitImage,          "Portrait_Aether");
         TryFind(ref portraitImage,          "Img_Portrait");
         TryFind(ref levelText,              "Txt_Level");
         TryFind(ref nameText,               "Txt_Name");
@@ -426,6 +452,8 @@ public class GameSceneManager : MonoBehaviour
         TryFind(ref hpText,                 "Txt_HP");
         TryFind(ref mpSlider,               "Slider_MP");
         TryFind(ref mpText,                 "Txt_MP");
+        TryFind(ref xpSlider,               "Slider_XP");
+        TryFindTMP(ref xpText,              "Txt_XP");
         TryFind(ref skillNotificationBanner,"Banner_SkillNotification");
 
         TryFindBtn(ref btnAttack,  "Btn_VoidSlash");
@@ -441,11 +469,12 @@ public class GameSceneManager : MonoBehaviour
         TryFindTMP(ref skill2CooldownText,  "CD_DarkBind");
         TryFindTMP(ref skill3CooldownText,  "CD_VoidSurge");
 
-        // Resonance stars
-        for (int i = 0; i < 5; i++)
+        // Resonance stars (scene uses Star_1..Star_5; fallback Star_0..Star_4)
+        for (int i = 0; i < resonanceStarImages.Length; i++)
         {
-            var go = GameObject.Find($"Star_{i}");
-            if (go != null && i < resonanceStarImages.Length)
+            if (resonanceStarImages[i] != null) continue;
+            var go = GameObject.Find($"Star_{i + 1}") ?? GameObject.Find($"Star_{i}");
+            if (go != null)
                 resonanceStarImages[i] = go.GetComponent<Image>();
         }
 
@@ -860,6 +889,29 @@ public class GameSceneManager : MonoBehaviour
     {
         if (playerRigidbody == null) return;
 
+        if (isCutsceneActive)
+        {
+            float csSpeed = moveSpeed * Mathf.Max(0.1f, cutsceneSpeedMultiplier);
+            if (playerBoxCollider != null && !playerBoxCollider.enabled)
+            {
+                smoothVelocity = moveInput * csSpeed;
+                playerRigidbody.velocity = smoothVelocity;
+            }
+            else
+            {
+                smoothVelocity = LocomotionJuiceUtility.StepSmoothVelocity(
+                    smoothVelocity,
+                    moveInput,
+                    csSpeed,
+                    moveAcceleration,
+                    moveDeceleration,
+                    turnaroundAcceleration,
+                    Time.fixedDeltaTime);
+                playerRigidbody.velocity = smoothVelocity;
+            }
+            return;
+        }
+
         float activeSpeed = (isWalking || walkToggle) ? moveSpeed * walkSpeedMultiplier : moveSpeed;
         if (!isGrounded)
             activeSpeed *= airMoveSpeedMultiplier;
@@ -897,7 +949,7 @@ public class GameSceneManager : MonoBehaviour
 
     private void ApplyProceduralLocomotionVisuals()
     {
-        if (playerObject == null) return;
+        if (cutsceneSuspendProceduralVisuals || playerObject == null) return;
 
         if (!IsInFreeLocomotion)
         {
@@ -1428,7 +1480,7 @@ public class GameSceneManager : MonoBehaviour
     // =========================================================================
     public void PerformVoidSlash()
     {
-        if (isDead || isDashing) return;
+        if (isDead || isCutsceneActive || isDashing) return;
 
         // Buffer next combo hit if player clicks mid-swing
         if (isAttacking)
@@ -1483,6 +1535,7 @@ public class GameSceneManager : MonoBehaviour
             dmg += resonanceEmpowerTrueDmg;
             HealPlayer(resonanceEmpowerHeal);
             resonanceStacks = 0;
+            UpdateResonanceUI();
         }
 
         attackCoroutine = StartCoroutine(AttackRoutine(dmg, DamageType.Physical, comboStep, attackDir));
@@ -1578,7 +1631,7 @@ public class GameSceneManager : MonoBehaviour
     // =========================================================================
     public void PerformShadowStep()
     {
-        if (isDead || isCastingSkill || isDashing) return;
+        if (isDead || isCutsceneActive || isCastingSkill || isDashing) return;
         if (skill1Timer > 0f)
         {
             ShowSkillBanner($"Skill 1 Cooldown ({skill1Timer:F1}s)");
@@ -1946,7 +1999,7 @@ public class GameSceneManager : MonoBehaviour
     // =========================================================================
     public void PerformDarkBind()
     {
-        if (isDead || isCastingSkill || isDashing || skill2Timer > 0f) return;
+        if (isDead || isCutsceneActive || isCastingSkill || isDashing || skill2Timer > 0f) return;
         if (currentMana < skill2ManaCost)
         {
             ShowSkillBanner($"MP Kurang! Butuh {skill2ManaCost} MP");
@@ -2054,7 +2107,7 @@ public class GameSceneManager : MonoBehaviour
     // =========================================================================
     public void PerformShadowBlitz()
     {
-        if (isDead || isCastingSkill || isDashing) return;
+        if (isDead || isCutsceneActive || isCastingSkill || isDashing) return;
         if (skill3Timer > 0f)
         {
             ShowSkillBanner($"Skill 3 Cooldown ({skill3Timer:F1}s)");
@@ -2562,10 +2615,28 @@ public class GameSceneManager : MonoBehaviour
     }
 
     // =========================================================================
-    // ORIGIN RESONANCE STACK
+    // ORIGIN RESONANCE STACK & AUTOMATIC XP / LEVELING (FLAT 500 XP PER LEVEL)
     // =========================================================================
     private int killCount = 0;
     public int KillCount => killCount;
+    public int CurrentLevel => playerLevel;
+    public int CurrentXp => currentXp;
+
+    /// <summary>XP yang dibutuhkan untuk naik ke level berikutnya selalu tetap 500 XP (Lv 1->2, Lv 2->3, dst.).</summary>
+    public int GetRequiredXpForNextLevel()
+    {
+        return xpPerLevel > 0 ? xpPerLevel : 500;
+    }
+
+    public int GetKillXpReward(DemonEnemy.EnemyArchetype kind)
+    {
+        switch (kind)
+        {
+            case DemonEnemy.EnemyArchetype.BossDemonSlime: return xpPerBossKill;
+            case DemonEnemy.EnemyArchetype.DemonGuard:     return xpPerGuardKill;
+            default:                                       return xpPerSkeletonKill;
+        }
+    }
 
     public void AddResonanceStack()
     {
@@ -2578,6 +2649,153 @@ public class GameSceneManager : MonoBehaviour
         killCount++;
     }
 
+    /// <summary>Dipanggil otomatis saat musuh mati: tambah stack Pasif & XP otomatis.</summary>
+    public void RewardEnemyKill(DemonEnemy.EnemyArchetype kind, Vector2 worldPos)
+    {
+        AddResonanceStack();
+        AddExperience(GetKillXpReward(kind), worldPos);
+    }
+
+    /// <summary>Menambah XP secara otomatis dan langsung memproses Level Up setiap mencapai 500 XP.</summary>
+    public void AddExperience(int amount, Vector2? killWorldPos = null)
+    {
+        if (amount <= 0 || isDead) return;
+
+        if (killWorldPos.HasValue)
+            SpawnXpPopupText(killWorldPos.Value, $"+{amount} XP");
+
+        int required = GetRequiredXpForNextLevel();
+        currentXp += amount;
+
+        int gainedLevels = 0;
+        while (currentXp >= required)
+        {
+            currentXp -= required;
+            gainedLevels++;
+            ApplySingleLevelUpGrowth();
+        }
+
+        if (gainedLevels > 0)
+            OnPlayerLeveledUp(gainedLevels);
+
+        UpdateHUDValues();
+    }
+
+    private void ApplySingleLevelUpGrowth()
+    {
+        playerLevel++;
+        maxHealth += hpPerLevelGain;
+        maxMana   += mpPerLevelGain;
+        currentHealth = maxHealth;
+        currentMana   = maxMana;
+
+        voidSlashDmg1 += 4;
+        voidSlashDmg2 += 5;
+        voidSlashDmg3 += 8;
+        skill1Damage += 6;
+        skill2Damage += 8;
+        skill3Pierce1Damage += 5;
+        skill3Pierce2Damage += 5;
+        skill3FinisherDamage += 12;
+    }
+
+    private void OnPlayerLeveledUp(int gainedLevels)
+    {
+        Vector2 pPos = playerObject != null ? (Vector2)playerObject.transform.position : Vector2.zero;
+        SpawnVoidBurstVFX(pPos);
+        SpawnPurpleShockwaveRing(pPos, 2.8f, 0.42f);
+        CameraShake(0.18f, 0.14f);
+
+        int hpGain = hpPerLevelGain * gainedLevels;
+        int mpGain = mpPerLevelGain * gainedLevels;
+        ShowLevelUpToast($"LEVEL UP!  Lv. {playerLevel}  (+{hpGain} HP · +{mpGain} MP · +ATK)");
+    }
+
+    private void SpawnXpPopupText(Vector2 worldPos, string message)
+    {
+        var go = new GameObject("VFX_XpPopup");
+        go.transform.position = new Vector3(worldPos.x, worldPos.y + 0.85f, 0f);
+        var tmp = go.AddComponent<TextMeshPro>();
+        tmp.text = message;
+        tmp.fontSize = 3.4f;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.color = new Color(1f, 0.86f, 0.30f, 1f);
+        tmp.outlineWidth = 0.24f;
+        tmp.outlineColor = new Color32(14, 8, 24, 255);
+        var mr = go.GetComponent<MeshRenderer>();
+        if (mr != null) mr.sortingOrder = PlayerSortOrder + 25;
+        StartCoroutine(AnimateFloatingXpPopup(go, tmp));
+    }
+
+    private IEnumerator AnimateFloatingXpPopup(GameObject go, TextMeshPro tmp)
+    {
+        float dur = 0.95f;
+        float t = 0f;
+        Vector3 startPos = go.transform.position;
+        Color baseCol = tmp.color;
+        while (t < dur && go != null)
+        {
+            t += Time.deltaTime;
+            float p = Mathf.Clamp01(t / dur);
+            go.transform.position = startPos + new Vector3(0f, p * 0.95f, 0f);
+            float alpha = p < 0.6f ? 1f : 1f - ((p - 0.6f) / 0.4f);
+            tmp.color = new Color(baseCol.r, baseCol.g, baseCol.b, alpha);
+            yield return null;
+        }
+        if (go != null) Destroy(go);
+    }
+
+    private void ShowLevelUpToast(string message)
+    {
+        var canvasGo = GameObject.Find("Canvas_HUD");
+        if (canvasGo == null)
+        {
+            ShowSkillBanner(message);
+            return;
+        }
+
+        if (levelUpToastRoot == null)
+        {
+            levelUpToastRoot = new GameObject("Panel_LevelUpToast", typeof(RectTransform), typeof(Image));
+            levelUpToastRoot.transform.SetParent(canvasGo.transform, false);
+            var rt = levelUpToastRoot.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = new Vector2(0f, -58f);
+            rt.sizeDelta = new Vector2(460f, 38f);
+
+            var bg = levelUpToastRoot.GetComponent<Image>();
+            bg.color = new Color(0.14f, 0.07f, 0.24f, 0.94f);
+            bg.raycastTarget = false;
+            var outline = levelUpToastRoot.AddComponent<Outline>();
+            outline.effectColor = new Color(1f, 0.80f, 0.25f, 0.96f);
+            outline.effectDistance = new Vector2(1.8f, -1.8f);
+
+            var txtGo = new GameObject("Txt_LevelUp", typeof(RectTransform), typeof(TextMeshProUGUI));
+            txtGo.transform.SetParent(levelUpToastRoot.transform, false);
+            var trt = txtGo.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+            trt.offsetMin = new Vector2(12f, 2f); trt.offsetMax = new Vector2(-12f, -2f);
+            levelUpToastText = txtGo.GetComponent<TextMeshProUGUI>();
+            StyleHudText(levelUpToastText, GetSharpHudFont(), 16f, TextAlignmentOptions.Center,
+                new Color(1f, 0.88f, 0.36f, 1f), new Color32(12, 6, 20, 255), 0.24f);
+        }
+
+        levelUpToastText.text = message;
+        levelUpToastRoot.SetActive(true);
+        if (levelUpToastCoroutine != null) StopCoroutine(levelUpToastCoroutine);
+        levelUpToastCoroutine = StartCoroutine(HideLevelUpToastDelayed(2.4f));
+    }
+
+    private IEnumerator HideLevelUpToastDelayed(float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        if (levelUpToastRoot != null) levelUpToastRoot.SetActive(false);
+        levelUpToastCoroutine = null;
+    }
+
     public void ShowZoneBurstFX(Vector2 pos)
     {
         SpawnVoidBurstVFX(pos);
@@ -2586,31 +2804,373 @@ public class GameSceneManager : MonoBehaviour
 
     private void UpdateResonanceUI()
     {
+        bool ready = resonanceStacks >= MAX_RESONANCE_STACKS;
         for (int i = 0; i < resonanceStarImages.Length; i++)
         {
-            if (resonanceStarImages[i] != null)
-            {
-                bool active = i < resonanceStacks;
-                resonanceStarImages[i].color = active
-                    ? new Color(0.75f, 0.4f, 1f, 1f)
-                    : new Color(0.3f, 0.3f, 0.3f, 0.5f);
-            }
+            if (resonanceStarImages[i] == null) continue;
+            bool active = i < resonanceStacks;
+            resonanceStarImages[i].color = ready
+                ? new Color(1f, 0.86f, 0.40f, 1f)
+                : active
+                    ? new Color(0.84f, 0.45f, 1f, 1f)
+                    : new Color(0.45f, 0.40f, 0.62f, 0.72f);
+        }
+
+        if (resonanceStatusText != null)
+        {
+            resonanceStatusText.text = ready ? "SIAP!" : $"{resonanceStacks}/{MAX_RESONANCE_STACKS}";
+            resonanceStatusText.color = ready
+                ? new Color(1f, 0.86f, 0.38f, 1f)
+                : new Color(0.86f, 0.78f, 1f, 1f);
         }
     }
 
     // =========================================================================
-    // HUD
+    // HUD (ENHANCED TOP-LEFT CARD: PORTRAIT + HP + MP + XP + PASSIVE)
     // =========================================================================
     private void InitHUD()
     {
+        EnhanceTopLeftHUD();
+
         if (hpSlider != null) { hpSlider.minValue = 0; hpSlider.maxValue = maxHealth; }
         if (mpSlider != null) { mpSlider.minValue = 0; mpSlider.maxValue = maxMana; }
+        if (xpSlider != null) { xpSlider.minValue = 0; xpSlider.maxValue = GetRequiredXpForNextLevel(); }
         if (btnSkill3 != null) btnSkill3.interactable = true;
-        SetCDOverlay(skill1CooldownOverlay,   skill1CooldownText,   0f, skill1Cooldown);
-        SetCDOverlay(skill2CooldownOverlay,   skill2CooldownText,   0f, skill2Cooldown);
-        SetCDOverlay(skill3CooldownOverlay,   skill3CooldownText,   0f, skill3Cooldown);
+
+        SetCDOverlay(skill1CooldownOverlay, skill1CooldownText, 0f, skill1Cooldown);
+        SetCDOverlay(skill2CooldownOverlay, skill2CooldownText, 0f, skill2Cooldown);
+        SetCDOverlay(skill3CooldownOverlay, skill3CooldownText, 0f, skill3Cooldown);
         UpdateResonanceUI();
+        UpdateHUDValues();
         EnsureMinimapPlayerMarker();
+    }
+
+    private TMP_FontAsset GetSharpHudFont()
+    {
+        var sharp = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        if (sharp != null) return sharp;
+        return levelText != null ? levelText.font : TMP_Settings.defaultFontAsset;
+    }
+
+    private static void StyleHudText(
+        TMP_Text tmp,
+        TMP_FontAsset fontAsset,
+        float fontSize,
+        TextAlignmentOptions align,
+        Color color,
+        Color32 outlineColor,
+        float outlineWidth = 0.24f)
+    {
+        if (tmp == null) return;
+        if (fontAsset != null && tmp.font != fontAsset)
+            tmp.font = fontAsset;
+        tmp.fontSize = fontSize;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.alignment = align;
+        tmp.color = color;
+        tmp.enableWordWrapping = false;
+        tmp.overflowMode = TextOverflowModes.Overflow;
+        tmp.raycastTarget = false;
+        tmp.fontMaterial.EnableKeyword(ShaderUtilities.Keyword_Outline);
+        tmp.outlineWidth = outlineWidth;
+        tmp.outlineColor = outlineColor;
+    }
+
+    private Sprite GetOrCreateResonanceCrystalSprite()
+    {
+        if (resonanceCrystalSprite != null) return resonanceCrystalSprite;
+
+        const int sz = 32;
+        var tex = new Texture2D(sz, sz, TextureFormat.RGBA32, false);
+        tex.filterMode = FilterMode.Bilinear;
+        tex.wrapMode = TextureWrapMode.Clamp;
+
+        var pixels = new Color32[sz * sz];
+        float c = (sz - 1) * 0.5f;
+        for (int y = 0; y < sz; y++)
+        {
+            for (int x = 0; x < sz; x++)
+            {
+                float dx = Mathf.Abs(x - c) / c;
+                float dy = Mathf.Abs(y - c) / c;
+                float starDist = Mathf.Pow(dx, 0.72f) + Mathf.Pow(dy, 0.72f);
+                if (starDist > 0.96f)
+                {
+                    pixels[y * sz + x] = new Color32(0, 0, 0, 0);
+                    continue;
+                }
+
+                float aa = Mathf.Clamp01((0.96f - starDist) * 14f);
+                Color col = starDist >= 0.78f
+                    ? new Color(0.95f, 0.90f, 1f, 0.98f)
+                    : Color.Lerp(Color.white, new Color(0.84f, 0.78f, 1f, 1f), starDist / 0.78f);
+
+                col.a *= aa;
+                pixels[y * sz + x] = col;
+            }
+        }
+
+        tex.SetPixels32(pixels);
+        tex.Apply();
+        resonanceCrystalSprite = Sprite.Create(tex, new Rect(0f, 0f, sz, sz), new Vector2(0.5f, 0.5f), 32f);
+        return resonanceCrystalSprite;
+    }
+
+    private static void ConfigureSliderVisual(Slider s, Vector2 pos, Vector2 size, Color bgColor, Color fillColor, Color borderColor)
+    {
+        if (s == null) return;
+        var rt = s.GetComponent<RectTransform>();
+        if (rt != null)
+        {
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+        }
+
+        var bgTr = s.transform.Find("Background");
+        if (bgTr != null)
+        {
+            var bgImg = bgTr.GetComponent<Image>();
+            if (bgImg != null)
+            {
+                bgImg.color = bgColor;
+                bgImg.raycastTarget = false;
+            }
+            var outl = bgTr.GetComponent<Outline>() ?? bgTr.gameObject.AddComponent<Outline>();
+            outl.effectColor = borderColor;
+            outl.effectDistance = new Vector2(1.2f, -1.2f);
+        }
+
+        var fillAreaTr = s.transform.Find("Fill Area");
+        if (fillAreaTr is RectTransform faRt)
+        {
+            faRt.anchorMin = Vector2.zero;
+            faRt.anchorMax = Vector2.one;
+            faRt.offsetMin = new Vector2(2f, 2f);
+            faRt.offsetMax = new Vector2(-2f, -2f);
+        }
+
+        if (s.fillRect != null)
+        {
+            s.fillRect.anchorMin = Vector2.zero;
+            s.fillRect.anchorMax = Vector2.one;
+            s.fillRect.offsetMin = Vector2.zero;
+            s.fillRect.offsetMax = Vector2.zero;
+            var fillImg = s.fillRect.GetComponent<Image>();
+            if (fillImg != null)
+            {
+                fillImg.color = fillColor;
+                fillImg.raycastTarget = false;
+            }
+        }
+    }
+
+    private void EnhanceTopLeftHUD()
+    {
+        Transform topLeft = GameObject.Find("TopLeft_HUD")?.transform;
+        if (topLeft == null && levelText != null) topLeft = levelText.transform.parent;
+        if (topLeft == null) return;
+
+        var topRt = topLeft.GetComponent<RectTransform>();
+        if (topRt != null)
+        {
+            topRt.anchorMin = new Vector2(0f, 1f);
+            topRt.anchorMax = new Vector2(0f, 1f);
+            topRt.pivot = new Vector2(0f, 1f);
+            topRt.anchoredPosition = new Vector2(24f, -20f);
+            topRt.sizeDelta = new Vector2(424f, 138f);
+        }
+
+        Transform cardTr = topLeft.Find("Panel_HudBackdrop");
+        if (cardTr == null)
+        {
+            var cardGo = new GameObject("Panel_HudBackdrop", typeof(RectTransform), typeof(Image));
+            cardGo.transform.SetParent(topLeft, false);
+            cardGo.transform.SetAsFirstSibling();
+            cardTr = cardGo.transform;
+        }
+        var cardRt = cardTr.GetComponent<RectTransform>();
+        cardRt.anchorMin = Vector2.zero;
+        cardRt.anchorMax = Vector2.one;
+        cardRt.offsetMin = Vector2.zero;
+        cardRt.offsetMax = Vector2.zero;
+        var cardImg = cardTr.GetComponent<Image>();
+        cardImg.color = new Color(0.05f, 0.03f, 0.11f, 0.88f);
+        cardImg.raycastTarget = false;
+        var cardOutl = cardTr.GetComponent<Outline>() ?? cardTr.gameObject.AddComponent<Outline>();
+        cardOutl.effectColor = new Color(0.56f, 0.28f, 0.92f, 0.90f);
+        cardOutl.effectDistance = new Vector2(1.5f, -1.5f);
+
+        if (portraitImage != null)
+        {
+            var prt = portraitImage.rectTransform;
+            prt.anchorMin = new Vector2(0f, 1f);
+            prt.anchorMax = new Vector2(0f, 1f);
+            prt.pivot = new Vector2(0f, 1f);
+            prt.anchoredPosition = new Vector2(12f, -12f);
+            prt.sizeDelta = new Vector2(114f, 114f);
+            portraitImage.color = Color.white;
+            portraitImage.preserveAspect = true;
+            var pOut = portraitImage.GetComponent<Outline>() ?? portraitImage.gameObject.AddComponent<Outline>();
+            pOut.effectColor = new Color(0.68f, 0.36f, 1f, 0.95f);
+            pOut.effectDistance = new Vector2(1.4f, -1.4f);
+        }
+
+        TMP_FontAsset sharpFont = GetSharpHudFont();
+        var darkOutline = new Color32(10, 6, 18, 255);
+
+        if (nameText != null)
+        {
+            var nrt = nameText.rectTransform;
+            nrt.anchorMin = new Vector2(0f, 1f); nrt.anchorMax = new Vector2(0f, 1f);
+            nrt.pivot = new Vector2(0f, 1f);
+            nrt.anchoredPosition = new Vector2(138f, -10f);
+            nrt.sizeDelta = new Vector2(162f, 26f);
+            StyleHudText(nameText, sharpFont, 22f, TextAlignmentOptions.Left, Color.white, darkOutline, 0.22f);
+        }
+
+        if (levelText != null)
+        {
+            var lrt = levelText.rectTransform;
+            lrt.anchorMin = new Vector2(0f, 1f); lrt.anchorMax = new Vector2(0f, 1f);
+            lrt.pivot = new Vector2(0f, 1f);
+            lrt.anchoredPosition = new Vector2(302f, -10f);
+            lrt.sizeDelta = new Vector2(106f, 26f);
+            StyleHudText(levelText, sharpFont, 20f, TextAlignmentOptions.Right, new Color(1f, 0.86f, 0.42f, 1f), darkOutline, 0.22f);
+        }
+
+        ConfigureSliderVisual(hpSlider, new Vector2(138f, -39f), new Vector2(270f, 22f),
+            new Color(0.16f, 0.04f, 0.07f, 0.96f), new Color(0.90f, 0.20f, 0.26f, 1f), new Color(0.45f, 0.14f, 0.20f, 0.95f));
+        if (hpText != null)
+        {
+            hpText.rectTransform.anchorMin = Vector2.zero; hpText.rectTransform.anchorMax = Vector2.one;
+            hpText.rectTransform.offsetMin = Vector2.zero; hpText.rectTransform.offsetMax = Vector2.zero;
+            StyleHudText(hpText, sharpFont, 14f, TextAlignmentOptions.Center, Color.white, darkOutline, 0.26f);
+        }
+
+        ConfigureSliderVisual(mpSlider, new Vector2(138f, -64f), new Vector2(270f, 19f),
+            new Color(0.04f, 0.09f, 0.20f, 0.96f), new Color(0.14f, 0.64f, 0.98f, 1f), new Color(0.15f, 0.34f, 0.56f, 0.95f));
+        if (mpText != null)
+        {
+            mpText.rectTransform.anchorMin = Vector2.zero; mpText.rectTransform.anchorMax = Vector2.one;
+            mpText.rectTransform.offsetMin = Vector2.zero; mpText.rectTransform.offsetMax = Vector2.zero;
+            StyleHudText(mpText, sharpFont, 13f, TextAlignmentOptions.Center, Color.white, darkOutline, 0.26f);
+        }
+
+        if (xpSlider == null)
+        {
+            Transform ex = topLeft.Find("Slider_XP");
+            if (ex == null) ex = CreateHudSlider(topLeft, "Slider_XP", out xpText);
+            xpSlider = ex.GetComponent<Slider>();
+            if (xpText == null) xpText = ex.Find("Txt_XP")?.GetComponent<TextMeshProUGUI>();
+        }
+        ConfigureSliderVisual(xpSlider, new Vector2(138f, -86f), new Vector2(270f, 18f),
+            new Color(0.11f, 0.06f, 0.18f, 0.96f), new Color(0.95f, 0.72f, 0.18f, 1f), new Color(0.55f, 0.40f, 0.16f, 0.95f));
+        if (xpText != null)
+        {
+            xpText.rectTransform.anchorMin = Vector2.zero; xpText.rectTransform.anchorMax = Vector2.one;
+            xpText.rectTransform.offsetMin = Vector2.zero; xpText.rectTransform.offsetMax = Vector2.zero;
+            StyleHudText(xpText, sharpFont, 12.5f, TextAlignmentOptions.Center, Color.white, darkOutline, 0.26f);
+        }
+
+        Transform resRoot = topLeft.Find("Resonance_5Stars");
+        if (resRoot != null)
+        {
+            var rrt = resRoot.GetComponent<RectTransform>();
+            rrt.anchorMin = new Vector2(0f, 1f); rrt.anchorMax = new Vector2(0f, 1f);
+            rrt.pivot = new Vector2(0f, 1f);
+            rrt.anchoredPosition = new Vector2(138f, -108f);
+            rrt.sizeDelta = new Vector2(270f, 22f);
+
+            Transform lblTr = resRoot.Find("Txt_ResonanceLabel");
+            if (lblTr == null)
+            {
+                var lGo = new GameObject("Txt_ResonanceLabel", typeof(RectTransform), typeof(TextMeshProUGUI));
+                lGo.transform.SetParent(resRoot, false);
+                lblTr = lGo.transform;
+            }
+            var lblRt = lblTr.GetComponent<RectTransform>();
+            lblRt.anchorMin = new Vector2(0f, 0.5f); lblRt.anchorMax = new Vector2(0f, 0.5f);
+            lblRt.pivot = new Vector2(0f, 0.5f);
+            lblRt.anchoredPosition = Vector2.zero;
+            lblRt.sizeDelta = new Vector2(54f, 20f);
+            var lblTmp = lblTr.GetComponent<TextMeshProUGUI>();
+            StyleHudText(lblTmp, sharpFont, 11.5f, TextAlignmentOptions.Left,
+                new Color(0.84f, 0.76f, 0.98f, 1f), darkOutline, 0.20f);
+            lblTmp.text = "PASIF:";
+
+            Sprite crystalSpr = GetOrCreateResonanceCrystalSprite();
+            for (int i = 0; i < resonanceStarImages.Length; i++)
+            {
+                var img = resonanceStarImages[i];
+                if (img == null) continue;
+                img.sprite = crystalSpr;
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+                var srt = img.rectTransform;
+                srt.anchorMin = new Vector2(0f, 0.5f); srt.anchorMax = new Vector2(0f, 0.5f);
+                srt.pivot = new Vector2(0f, 0.5f);
+                srt.anchoredPosition = new Vector2(56f + i * 25f, 0f);
+                srt.sizeDelta = new Vector2(20f, 20f);
+            }
+
+            Transform stTr = resRoot.Find("Txt_ResonanceStatus");
+            if (stTr == null)
+            {
+                var sGo = new GameObject("Txt_ResonanceStatus", typeof(RectTransform), typeof(TextMeshProUGUI));
+                sGo.transform.SetParent(resRoot, false);
+                stTr = sGo.transform;
+            }
+            var stRt = stTr.GetComponent<RectTransform>();
+            stRt.anchorMin = new Vector2(1f, 0.5f); stRt.anchorMax = new Vector2(1f, 0.5f);
+            stRt.pivot = new Vector2(1f, 0.5f);
+            stRt.anchoredPosition = Vector2.zero;
+            stRt.sizeDelta = new Vector2(80f, 20f);
+            resonanceStatusText = stTr.GetComponent<TextMeshProUGUI>();
+            StyleHudText(resonanceStatusText, sharpFont, 12f, TextAlignmentOptions.Right,
+                new Color(0.86f, 0.78f, 1f, 1f), darkOutline, 0.20f);
+        }
+    }
+
+    private static Transform CreateHudSlider(Transform parent, string name, out TextMeshProUGUI outTxt)
+    {
+        var root = new GameObject(name, typeof(RectTransform), typeof(Slider));
+        root.transform.SetParent(parent, false);
+
+        var bg = new GameObject("Background", typeof(RectTransform), typeof(Image));
+        bg.transform.SetParent(root.transform, false);
+        var bgrt = bg.GetComponent<RectTransform>();
+        bgrt.anchorMin = Vector2.zero; bgrt.anchorMax = Vector2.one;
+        bgrt.offsetMin = Vector2.zero; bgrt.offsetMax = Vector2.zero;
+
+        var fa = new GameObject("Fill Area", typeof(RectTransform));
+        fa.transform.SetParent(root.transform, false);
+        var fart = fa.GetComponent<RectTransform>();
+        fart.anchorMin = Vector2.zero; fart.anchorMax = Vector2.one;
+        fart.offsetMin = new Vector2(2f, 2f); fart.offsetMax = new Vector2(-2f, -2f);
+
+        var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+        fill.transform.SetParent(fa.transform, false);
+        var flrt = fill.GetComponent<RectTransform>();
+        flrt.anchorMin = Vector2.zero; flrt.anchorMax = Vector2.one;
+        flrt.offsetMin = Vector2.zero; flrt.offsetMax = Vector2.zero;
+
+        var slider = root.GetComponent<Slider>();
+        slider.interactable = false;
+        slider.transition = Selectable.Transition.None;
+        slider.fillRect = flrt;
+        slider.wholeNumbers = true;
+
+        var txtGo = new GameObject("Txt_XP", typeof(RectTransform), typeof(TextMeshProUGUI));
+        txtGo.transform.SetParent(root.transform, false);
+        var trt = txtGo.GetComponent<RectTransform>();
+        trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
+        trt.offsetMin = Vector2.zero; trt.offsetMax = Vector2.zero;
+        outTxt = txtGo.GetComponent<TextMeshProUGUI>();
+
+        return root.transform;
     }
 
     private void EnsureMinimapPlayerMarker()
@@ -2642,10 +3202,13 @@ public class GameSceneManager : MonoBehaviour
 
     private void UpdateHUDValues()
     {
-        if (hpSlider != null) hpSlider.value = currentHealth;
-        if (hpText  != null) hpText.text  = $"{currentHealth}/{maxHealth}";
-        if (mpSlider != null) mpSlider.value = currentMana;
-        if (mpText  != null) mpText.text  = $"{(int)currentMana}/{maxMana}";
+        int reqXp = GetRequiredXpForNextLevel();
+        if (hpSlider != null) { hpSlider.maxValue = maxHealth; hpSlider.value = currentHealth; }
+        if (hpText   != null) hpText.text  = $"HP  {currentHealth} / {maxHealth}";
+        if (mpSlider != null) { mpSlider.maxValue = maxMana;   mpSlider.value = currentMana; }
+        if (mpText   != null) mpText.text  = $"MP  {(int)currentMana} / {maxMana}";
+        if (xpSlider != null) { xpSlider.maxValue = reqXp;     xpSlider.value = Mathf.Clamp(currentXp, 0, reqXp); }
+        if (xpText   != null) xpText.text  = $"XP  {currentXp} / {reqXp}";
         if (levelText!= null) levelText.text = $"Lv. {playerLevel}";
         if (nameText != null) nameText.text  = characterName;
 
@@ -2718,8 +3281,103 @@ public class GameSceneManager : MonoBehaviour
     private void UpdateCameraFollow()
     {
         if (mainCamera == null || playerObject == null) return;
-        Vector3 target = GetClampedCameraTarget(playerObject.transform.position);
-        mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, target, 8f * Time.deltaTime);
+        Vector3 focusPos = cutsceneCameraFocus.HasValue
+            ? new Vector3(cutsceneCameraFocus.Value.x, cutsceneCameraFocus.Value.y, 0f)
+            : playerObject.transform.position;
+        Vector3 target = GetClampedCameraTarget(focusPos);
+        mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, target, (isCutsceneActive ? 4.5f : 8f) * Time.deltaTime);
+
+        if (isCutsceneActive && cutsceneCameraOrthoSize.HasValue && mainCamera.orthographic)
+        {
+            mainCamera.orthographicSize = Mathf.Lerp(mainCamera.orthographicSize, cutsceneCameraOrthoSize.Value, 3.2f * Time.deltaTime);
+        }
+    }
+
+    // =========================================================================
+    // ENDING CUTSCENE CONTROL API
+    // =========================================================================
+    public void BeginEndingCutscene()
+    {
+        isCutsceneActive = true;
+        isPaused = false;
+        Time.timeScale = 1f;
+        isInvincible = true;
+        queuedAttack = false;
+        isAttacking = false;
+        isDashing = false;
+        isCastingSkill = false;
+        isWalking = false;
+        walkToggle = false;
+        moveInput = Vector2.zero;
+        smoothVelocity = Vector2.zero;
+
+        if (attackCoroutine != null)
+        {
+            StopCoroutine(attackCoroutine);
+            attackCoroutine = null;
+        }
+
+        CleanupJumpState();
+        ResetProceduralLocomotionVisuals(true);
+
+        if (playerRigidbody != null)
+            playerRigidbody.velocity = Vector2.zero;
+
+        if (btnAttack != null) btnAttack.interactable = false;
+        if (btnSkill1 != null) btnSkill1.interactable = false;
+        if (btnSkill2 != null) btnSkill2.interactable = false;
+        if (btnSkill3 != null) btnSkill3.interactable = false;
+    }
+
+    public void SetCutsceneMove(Vector2 inputDir, float speedMul = 0.85f, bool ignoreCollisions = false)
+    {
+        if (!isCutsceneActive) return;
+
+        moveInput = inputDir.sqrMagnitude > 0.0001f ? inputDir.normalized : Vector2.zero;
+        cutsceneSpeedMultiplier = speedMul;
+
+        if (playerBoxCollider != null)
+            playerBoxCollider.enabled = !ignoreCollisions;
+        if (playerRigidbody != null)
+            playerRigidbody.WakeUp();
+
+        if (moveInput.sqrMagnitude > 0.01f)
+        {
+            if (Mathf.Abs(moveInput.x) > 0.1f)
+                facingDirection = moveInput.x > 0f ? 1 : -1;
+            UpdateCardinalFacing(moveInput.x, moveInput.y);
+            aimDirection = moveInput;
+        }
+        else if (playerRigidbody != null && ignoreCollisions)
+        {
+            smoothVelocity = Vector2.zero;
+            playerRigidbody.velocity = Vector2.zero;
+        }
+    }
+
+    public void SetCutsceneFacing(Vector2 dir)
+    {
+        if (dir.sqrMagnitude < 0.001f) return;
+        SetFacingFromDirection(dir);
+        animMoveDirSmooth = lastMoveDir;
+        aimDirection = lastMoveDir;
+        if (playerAnimator != null)
+        {
+            playerAnimator.SetFloat("moveX", lastMoveDir.x);
+            playerAnimator.SetFloat("moveY", lastMoveDir.y);
+            playerAnimator.SetFloat("xVelocity", 0f);
+        }
+    }
+
+    public void SetCutsceneCamera(Vector2? focusWorldPos, float? targetOrthoSize = null)
+    {
+        cutsceneCameraFocus = focusWorldPos;
+        cutsceneCameraOrthoSize = targetOrthoSize;
+    }
+
+    public void SuspendProceduralVisualsForCutscene(bool suspend)
+    {
+        cutsceneSuspendProceduralVisuals = suspend;
     }
 
     private Coroutine shakeCoroutine;
