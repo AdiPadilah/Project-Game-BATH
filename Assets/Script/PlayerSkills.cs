@@ -71,9 +71,8 @@ public class PlayerSkills : MonoBehaviour
         anim     = GetComponentInChildren<Animator>();
         playerSR = GetComponentInChildren<SpriteRenderer>();
 
-        audioSource = GetComponent<AudioSource>();
-        if (audioSource == null)
-            audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource = gameObject.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
 
         LoadAssets();
     }
@@ -85,10 +84,10 @@ public class PlayerSkills : MonoBehaviour
 
     private void LoadAssets()
     {
-        sfxThrust      = Resources.Load<AudioClip>("Audio/skill_thrust");
-        sfxCyclone     = Resources.Load<AudioClip>("Audio/skill_cyclone");
-        sfxUltimate    = Resources.Load<AudioClip>("Audio/skill_ultimate");
-        sfxUltimatePop = Resources.Load<AudioClip>("Audio/skill_ultimate_pop");
+        sfxThrust      = Resources.Load<AudioClip>("PlayerAudio/skill_1_tebasan_neon") ?? Resources.Load<AudioClip>("Audio/skill_thrust");
+        sfxCyclone     = Resources.Load<AudioClip>("PlayerAudio/skill_2_dash_bayangan") ?? Resources.Load<AudioClip>("Audio/skill_cyclone");
+        sfxUltimate    = Resources.Load<AudioClip>("PlayerAudio/skill_4_serangan_energi") ?? Resources.Load<AudioClip>("Audio/skill_ultimate");
+        sfxUltimatePop = Resources.Load<AudioClip>("PlayerAudio/skill_3_sihir_void") ?? Resources.Load<AudioClip>("Audio/skill_ultimate_pop");
 
         fxSlashArc      = Resources.Load<Sprite>("FX/fx_slash_arc_gold");
         fxSlashCross    = Resources.Load<Sprite>("FX/fx_slash_cross");
@@ -132,8 +131,22 @@ public class PlayerSkills : MonoBehaviour
         }
     }
 
+    private Vector2 GetAimDirection()
+    {
+        if (player != null)
+            return player.GetAimDirection();
+        return Vector2.right;
+    }
+
+    private void FaceAimDirection(Vector2 aimDir)
+    {
+        if (player == null) return;
+        if (Mathf.Abs(aimDir.x) > 0.05f && (aimDir.x > 0f) != player.facingRight)
+            player.Flip();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
-    // SKILL 1 [A]: Phantom Thrust (Tebasan Terobos Kilat Cahaya Emas)
+    // SKILL 1 [A]: Phantom Thrust (Tebasan Terobos Kilat Cahaya Emas — 360° Aim)
     // ─────────────────────────────────────────────────────────────────────────
     public void TryCastSkill1()
     {
@@ -159,13 +172,24 @@ public class PlayerSkills : MonoBehaviour
         if (anim != null)
             anim.SetTrigger("dash");
 
-        float dir = player.facingRight ? 1f : -1f;
+        Vector2 aimDir = GetAimDirection();
+        FaceAimDirection(aimDir);
+        float aimAngle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
         Vector3 startPos = transform.position;
 
-        // 1. Munculkan visual streak laser energi tebasan menusuk
-        Vector3 streakPos = startPos + new Vector3(dir * 2.2f, 0.1f, 0f);
-        Vector3 streakScale = new Vector3(dir * 1.6f, 1.3f, 1f);
-        SpawnVisualFX(streakPos, fxThrustStreak, streakScale, 0f, 0.28f, new Color(1f, 0.95f, 0.7f, 0.95f));
+        if (playerSR != null)
+        {
+            bool mirrored = transform.localScale.x < 0f;
+            float tiltAngle = mirrored
+                ? Mathf.Atan2(aimDir.y, -aimDir.x) * Mathf.Rad2Deg
+                : Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
+            playerSR.transform.localRotation = Quaternion.Euler(0f, 0f, tiltAngle);
+        }
+
+        // 1. Munculkan visual streak laser energi berotasi ke arah bidikan 360°
+        Vector3 streakPos = startPos + new Vector3(0f, 0.25f, 0f) + (Vector3)(aimDir * 2.2f);
+        Vector3 streakScale = new Vector3(1.6f, 1.3f, 1f);
+        SpawnVisualFX(streakPos, fxThrustStreak, streakScale, aimAngle, 0.28f, new Color(1f, 0.95f, 0.7f, 0.95f));
 
         // Screen shake ringan
         if (CameraFollow.instance != null)
@@ -174,13 +198,16 @@ public class PlayerSkills : MonoBehaviour
         float dashSpeed = 22f;
         float duration  = 0.24f;
         float elapsed   = 0f;
+        float origGrav  = rb != null ? rb.gravityScale : 1f;
+        if (rb != null) rb.gravityScale = 0f;
 
         HashSet<Entity> hitEnemies = new HashSet<Entity>();
 
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
-            rb.velocity = new Vector2(dir * dashSpeed, 0f);
+            if (rb != null)
+                rb.velocity = aimDir * dashSpeed;
 
             SpawnAfterimage(new Color(1f, 0.85f, 0.25f, 0.65f));
 
@@ -193,22 +220,29 @@ public class PlayerSkills : MonoBehaviour
                     hitEnemies.Add(enemy);
                     enemy.TakeDamage(skill1Damage, false);
                     player.RestoreMana(8);
+                    player.PlayHitConfirmSound(0.90f);
 
-                    SpawnVisualFX(enemy.transform.position, fxSlashCross, Vector3.one * 0.9f, Random.Range(-25f, 25f), 0.22f, Color.white);
+                    SpawnVisualFX(enemy.transform.position, fxSlashCross, Vector3.one * 0.9f, aimAngle + Random.Range(-25f, 25f), 0.22f, Color.white);
                 }
             }
 
             yield return null;
         }
 
-        rb.velocity = Vector2.zero;
+        if (rb != null)
+        {
+            rb.gravityScale = origGrav;
+            rb.velocity = Vector2.zero;
+        }
+        if (playerSR != null)
+            playerSR.transform.localRotation = Quaternion.identity;
         player.SetInvincible(false);
         player.canMove = true;
         isCastingSkill = false;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // SKILL 2 [S]: Cyclone Crescent (Badai Tebasan Emas 360 Derajat Area)
+    // SKILL 2 [S]: Cyclone Crescent (Badai Tebasan Emas 360° Aim)
     // ─────────────────────────────────────────────────────────────────────────
     public void TryCastSkill2()
     {
@@ -230,22 +264,31 @@ public class PlayerSkills : MonoBehaviour
         if (sfxCyclone != null && audioSource != null)
             audioSource.PlayOneShot(sfxCyclone, 1.15f);
 
-        rb.velocity = new Vector2(rb.velocity.x * 0.3f, 5.0f);
+        Vector2 aimDir = GetAimDirection();
+        FaceAimDirection(aimDir);
+        float aimAngle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
+        Vector2 perp = new Vector2(-aimDir.y, aimDir.x);
+
+        if (rb != null)
+        {
+            float vy = rb.gravityScale <= 0.01f ? aimDir.y * 5.0f : Mathf.Max(5.0f, aimDir.y * 6.0f);
+            rb.velocity = new Vector2(aimDir.x * 5.0f, vy);
+        }
 
         if (anim != null)
             anim.SetTrigger("attackCombo");
 
-        SpawnVisualFX(transform.position, fxWhirlwind, Vector3.one * 1.2f, 0f, 0.35f, new Color(1f, 0.88f, 0.35f, 0.9f), true, 3.2f);
+        SpawnVisualFX(transform.position, fxWhirlwind, Vector3.one * 1.2f, aimAngle, 0.35f, new Color(1f, 0.88f, 0.35f, 0.9f), true, 3.2f);
 
         if (CameraFollow.instance != null)
             CameraFollow.instance.TriggerScreenShake(0.32f, 0.28f);
 
         yield return new WaitForSeconds(0.10f);
-        SpawnVisualFX(transform.position + new Vector3(0.5f, 0.3f, 0f), fxSlashArc, Vector3.one * 1.5f, 45f, 0.22f, Color.white);
+        SpawnVisualFX(transform.position + (Vector3)(aimDir * 0.55f + perp * 0.25f), fxSlashArc, Vector3.one * 1.5f, aimAngle - 45f, 0.22f, Color.white);
         HitCycloneArea(skill2Damage / 2, false);
 
         yield return new WaitForSeconds(0.14f);
-        SpawnVisualFX(transform.position + new Vector3(-0.5f, 0.2f, 0f), fxSlashArc, new Vector3(-1.6f, 1.6f, 1f), -45f, 0.22f, Color.white);
+        SpawnVisualFX(transform.position + (Vector3)(aimDir * 0.55f - perp * 0.25f), fxSlashArc, Vector3.one * 1.6f, aimAngle - 135f, 0.22f, Color.white);
         HitCycloneArea(skill2Damage / 2, true);
 
         yield return new WaitForSeconds(0.15f);
@@ -257,6 +300,7 @@ public class PlayerSkills : MonoBehaviour
     private void HitCycloneArea(int damage, bool applyKnockback)
     {
         Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 3.4f, player.GetEnemyLayer());
+        bool hitAny = false;
         foreach (var hit in hits)
         {
             Entity enemy = hit.GetComponent<Entity>();
@@ -264,12 +308,14 @@ public class PlayerSkills : MonoBehaviour
             {
                 enemy.TakeDamage(damage, applyKnockback);
                 player.RestoreMana(6);
+                hitAny = true;
             }
         }
+        if (hitAny) player.PlayHitConfirmSound(0.92f);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // SKILL 3 [W]: Judgement of the End (ULTIMATE Mahadewa Tebasan Dimensi)
+    // SKILL 3 [W]: Judgement of the End (ULTIMATE Tebasan Dimensi 360° Aim)
     // ─────────────────────────────────────────────────────────────────────────
     public void TryCastSkill3()
     {
@@ -289,7 +335,10 @@ public class PlayerSkills : MonoBehaviour
         player.canMove = false;
         player.SetInvincible(true);
 
-        float dir = player.facingRight ? 1f : -1f;
+        Vector2 aimDir = GetAimDirection();
+        FaceAimDirection(aimDir);
+        Vector2 perp = new Vector2(-aimDir.y, aimDir.x);
+        float aimAngle = Mathf.Atan2(aimDir.y, aimDir.x) * Mathf.Rad2Deg;
 
         // ══════════════════════════════════════════════════════════════════════
         // PRE-ULTIMATE: Layar perlahan menggelap (atmosfer sebelum ultimate)
@@ -306,13 +355,20 @@ public class PlayerSkills : MonoBehaviour
         Time.timeScale = 0.08f;
 
         if (sfxUltimate != null && audioSource != null)
-            audioSource.PlayOneShot(sfxUltimate, 1.25f);
+        {
+            audioSource.Stop();
+            audioSource.clip = sfxUltimate;
+            audioSource.pitch = 1f;
+            audioSource.volume = 1.0f;
+            audioSource.time = Mathf.Min(0.14f, Mathf.Max(0f, sfxUltimate.length - 0.05f));
+            audioSource.Play();
+        }
 
-        SpawnVisualFX(transform.position, fxWhirlwind, Vector3.one * 1.8f, 0f, 0.25f, new Color(1f, 0.85f, 0.2f, 0.95f), true, 2.5f);
+        SpawnVisualFX(transform.position, fxWhirlwind, Vector3.one * 1.8f, aimAngle, 0.25f, new Color(1f, 0.85f, 0.2f, 0.95f), true, 2.5f);
 
         yield return new WaitForSecondsRealtime(0.16f);
 
-        // ── FASE 2: Dimensional Blade Blitz ────────────────────────────────────
+        // ── FASE 2: Dimensional Blade Blitz (meluncur tepat ke arah bidikan 360°)
         Time.timeScale = 1.0f;
 
         if (CameraFollow.instance != null)
@@ -321,7 +377,12 @@ public class PlayerSkills : MonoBehaviour
         if (anim != null)
             anim.SetTrigger("skill3");
 
-        rb.velocity = new Vector2(dir * 20f, 0f);
+        float origGrav = rb != null ? rb.gravityScale : 1f;
+        if (rb != null)
+        {
+            rb.gravityScale = 0f;
+            rb.velocity = aimDir * 20f;
+        }
 
         int hitCount = 6;
         int sliceDmg = 25;
@@ -332,47 +393,58 @@ public class PlayerSkills : MonoBehaviour
         {
             SpawnAfterimage(new Color(1f, 0.25f, 0.2f, 0.75f));
 
-            Vector3 slashPos = transform.position + new Vector3(Random.Range(-1.0f, 2.8f) * dir, Random.Range(-0.5f, 1.5f), 0f);
+            Vector3 slashPos = transform.position + (Vector3)(aimDir * Random.Range(-1.0f, 2.8f) + perp * Random.Range(-0.8f, 0.8f));
 
-            SpawnVisualFX(slashPos, fxSlashCross, Vector3.one * Random.Range(1.8f, 2.4f), angles[i], 0.90f, new Color(1f, 0.95f, 0.8f, 0.95f));
-            SpawnVisualFX(slashPos, fxSlashArc, Vector3.one * Random.Range(1.9f, 2.6f), -angles[i], 0.85f, new Color(1f, 0.85f, 0.3f, 0.9f));
+            SpawnVisualFX(slashPos, fxSlashCross, Vector3.one * Random.Range(1.8f, 2.4f), aimAngle + angles[i], 0.90f, new Color(1f, 0.95f, 0.8f, 0.95f));
+            SpawnVisualFX(slashPos, fxSlashArc, Vector3.one * Random.Range(1.9f, 2.6f), aimAngle - 90f - angles[i], 0.85f, new Color(1f, 0.85f, 0.3f, 0.9f));
 
             Collider2D[] hits = Physics2D.OverlapCircleAll(transform.position, 6.0f, player.GetEnemyLayer());
+            bool hitAny = false;
             foreach (var hit in hits)
             {
                 Entity enemy = hit.GetComponent<Entity>();
                 if (enemy != null && enemy != player)
                 {
                     enemy.TakeDamage(sliceDmg, false);
+                    hitAny = true;
                 }
             }
+            if (hitAny) player.PlayHitConfirmSound(0.75f);
 
             yield return new WaitForSeconds(0.06f);
         }
 
-        rb.velocity = Vector2.zero;
+        if (rb != null)
+        {
+            rb.velocity = Vector2.zero;
+            rb.gravityScale = origGrav;
+        }
 
-        // ── FASE 3: DETONASI LANGSUNG (tanpa delay pop-out) ───────────────────
-        if (sfxUltimatePop != null && audioSource != null)
-            audioSource.PlayOneShot(sfxUltimatePop, 1.4f);
+        // ── FASE 3: DETONASI LANGSUNG ─────────────────────────────────────────
+        // skill_4_serangan_energi sudah mencapai ledakan bintang di 0.68s; fallback pop hanya untuk aset lama
+        if (sfxUltimatePop != null && audioSource != null && sfxUltimatePop.name != "skill_3_sihir_void")
+            audioSource.PlayOneShot(sfxUltimatePop, 1.2f);
 
         if (CameraFollow.instance != null)
             CameraFollow.instance.TriggerScreenShake(0.70f, 0.55f);
 
-        Vector3 blastCenter = transform.position - new Vector3(dir * 2.0f, -0.4f, 0f);
-        SpawnVisualFX(blastCenter, fxSlashCross, Vector3.one * 4.5f, 0f, 0.55f, Color.white, true, 3.5f);
-        SpawnVisualFX(blastCenter, fxWhirlwind, Vector3.one * 3.2f, 0f, 0.55f, new Color(1f, 0.85f, 0.25f, 1f), true, 4.0f);
+        Vector3 blastCenter = transform.position - (Vector3)(aimDir * 2.0f) + new Vector3(0f, 0.4f, 0f);
+        SpawnVisualFX(blastCenter, fxSlashCross, Vector3.one * 4.5f, aimAngle, 0.55f, Color.white, true, 3.5f);
+        SpawnVisualFX(blastCenter, fxWhirlwind, Vector3.one * 3.2f, aimAngle, 0.55f, new Color(1f, 0.85f, 0.25f, 1f), true, 4.0f);
 
         int finisherBurstDmg = 150;
         Collider2D[] finalHits = Physics2D.OverlapCircleAll(blastCenter, 7.5f, player.GetEnemyLayer());
+        bool hitFinisher = false;
         foreach (var hit in finalHits)
         {
             Entity enemy = hit.GetComponent<Entity>();
             if (enemy != null && enemy != player)
             {
                 enemy.TakeDamage(finisherBurstDmg, true);
+                hitFinisher = true;
             }
         }
+        if (hitFinisher) player.PlayHitConfirmSound(1.0f);
 
         yield return new WaitForSeconds(0.35f);
 

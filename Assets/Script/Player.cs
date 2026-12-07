@@ -7,6 +7,13 @@ public class Player : Entity
 {
     [Header("Movement")]
     [SerializeField] private float moveSpeed = 8f; // Kecepatan gerak
+    [SerializeField] private float moveAcceleration = 13.5f;
+    [SerializeField] private float moveDeceleration = 11.5f;
+    [SerializeField] private float turnaroundAcceleration = 22.0f;
+    [SerializeField] private float maxLeanAngle = 7.5f;
+    [SerializeField] private float strideBobScaleY = 0.055f;
+    [SerializeField] private float strideBobScaleX = 0.032f;
+    [SerializeField] private float squashSpringRate = 16.0f;
     [SerializeField] private float jumpForce = 12f; // Kekuatan lompat
 
     [Header("Dash")]
@@ -35,7 +42,10 @@ public class Player : Entity
     private HashSet<Entity> hitEntitiesInCurrentAttack = new HashSet<Entity>();
     private Light dynamicSwordLight;
 
-    [SerializeField] private float attackRange = 2f;
+    [Header("Long Sword Hitbox")]
+    [SerializeField] private float attackRange = 3.2f;
+    [SerializeField] private float longSwordForwardOffset = 1.75f;
+    [SerializeField] private float longSwordWidth = 1.95f;
     [SerializeField] private LayerMask enemyLayer;
 
     [Header("Audio")]
@@ -43,6 +53,29 @@ public class Player : Entity
     [SerializeField] private AudioClip[] hitSounds;
     [SerializeField] private AudioClip jumpSound;
     [SerializeField] private AudioClip deathSound; // Slot untuk suara mati player
+    [SerializeField] private bool usePlayerAudioPack = true;
+    [Range(0f, 1f)] [SerializeField] private float sfxVolume = 0.90f;
+    [Range(0f, 1f)] [SerializeField] private float footstepVolume = 0.70f;
+    [Range(0f, 1f)] [SerializeField] private float bgmVolume = 0.45f;
+
+    private AudioSource sfxSource;
+    private AudioSource stepSource;
+    private AudioSource bgmSource;
+    private AudioClip[] packWalkSteps;
+    private AudioClip[] packRunSteps;
+    private AudioClip packJump;
+    private AudioClip packFall;
+    private AudioClip packLand;
+    private AudioClip packLandHard;
+    private AudioClip packDash;
+    private AudioClip packAttack1;
+    private AudioClip packAttack2;
+    private AudioClip packAttack3;
+    private AudioClip packAttackHit;
+    private AudioClip packBgmLoop;
+    private int lastStepIdx = -1;
+    private bool fallSoundPlayed = false;
+    private float peakFallSpeed = 0f;
 
     [Header("UI")]
     [SerializeField] private Slider healthSlider;
@@ -64,19 +97,40 @@ public class Player : Entity
     private float yInput;
     // Simpan arah terakhir untuk animasi (dinormalisasi)
     private Vector2 lastMoveDir = Vector2.right;
+    private Vector2 aimDirection = Vector2.right;
+    private Vector2 currentAttackDir = Vector2.right;
+    private Vector2 lastDiagonalAim = Vector2.zero;
+    private float lastDiagonalTime = -10f;
     private bool isDead = false;
     private bool wasGrounded;
-    private bool justJumped; // Flag untuk mencegah suara lompat bunyi 2 kali
     private float manaRegenTimer = 0f;
+
+    private Vector2 smoothVelocity;
+    private float animVelocitySmooth = 0f;
+    private Vector2 animMoveDirSmooth = Vector2.right;
+    private LocomotionJuiceState juiceState;
+    private Vector3 baseTransformScale = Vector3.one;
 
     protected override void Awake()
     {
         base.Awake();
+        baseTransformScale = new Vector3(
+            Mathf.Max(0.01f, Mathf.Abs(transform.localScale.x)),
+            Mathf.Max(0.01f, Mathf.Abs(transform.localScale.y)),
+            transform.localScale.z);
 
         if (audioSource == null)
             audioSource = GetComponent<AudioSource>();
         if (audioSource == null)
             audioSource = gameObject.AddComponent<AudioSource>();
+
+        sfxSource = gameObject.AddComponent<AudioSource>();
+        sfxSource.playOnAwake = false;
+
+        stepSource = gameObject.AddComponent<AudioSource>();
+        stepSource.playOnAwake = false;
+
+        LoadPlayerAudioPack();
 
         if (entityAttackPoint == null)
         {
@@ -123,6 +177,94 @@ public class Player : Entity
         {
             gameObject.AddComponent<PlayerSkills>();
         }
+        TryStartFallbackBGM();
+    }
+
+    private void LoadPlayerAudioPack()
+    {
+        if (!usePlayerAudioPack) return;
+
+        packWalkSteps = new AudioClip[]
+        {
+            Resources.Load<AudioClip>("PlayerAudio/walk_step_1"),
+            Resources.Load<AudioClip>("PlayerAudio/walk_step_2"),
+            Resources.Load<AudioClip>("PlayerAudio/walk_step_3")
+        };
+        packRunSteps = new AudioClip[]
+        {
+            Resources.Load<AudioClip>("PlayerAudio/run_step_1"),
+            Resources.Load<AudioClip>("PlayerAudio/run_step_2"),
+            Resources.Load<AudioClip>("PlayerAudio/run_step_3")
+        };
+        packJump      = Resources.Load<AudioClip>("PlayerAudio/jump");
+        packFall      = Resources.Load<AudioClip>("PlayerAudio/fall");
+        packLand      = Resources.Load<AudioClip>("PlayerAudio/land");
+        packLandHard  = Resources.Load<AudioClip>("PlayerAudio/land_hard");
+        packDash      = Resources.Load<AudioClip>("PlayerAudio/dash");
+        packAttack1   = Resources.Load<AudioClip>("PlayerAudio/attack_1");
+        packAttack2   = Resources.Load<AudioClip>("PlayerAudio/attack_2");
+        packAttack3   = Resources.Load<AudioClip>("PlayerAudio/attack_3");
+        packAttackHit = Resources.Load<AudioClip>("PlayerAudio/attack_hit");
+        packBgmLoop   = Resources.Load<AudioClip>("PlayerAudio/bgm_dark_ambient_loop");
+    }
+
+    private void TryStartFallbackBGM()
+    {
+        if (!usePlayerAudioPack || packBgmLoop == null) return;
+        foreach (var src in FindObjectsOfType<AudioSource>())
+        {
+            if (src != null && src != sfxSource && src != stepSource && src.clip != null && (src.isPlaying || src.playOnAwake))
+                return;
+        }
+        bgmSource = gameObject.AddComponent<AudioSource>();
+        bgmSource.clip = packBgmLoop;
+        bgmSource.loop = true;
+        bgmSource.volume = bgmVolume;
+        bgmSource.Play();
+    }
+
+    public void PlayHitConfirmSound(float volumeScale = 0.92f)
+    {
+        if (sfxSource == null || packAttackHit == null) return;
+        sfxSource.pitch = Random.Range(0.96f, 1.04f);
+        sfxSource.PlayOneShot(packAttackHit, sfxVolume * volumeScale);
+    }
+
+    public Vector2 GetAimDirection()
+    {
+        if (aimDirection.sqrMagnitude > 0.001f)
+            return aimDirection.normalized;
+        if (lastMoveDir.sqrMagnitude > 0.001f)
+            return lastMoveDir.normalized;
+        return facingRight ? Vector2.right : Vector2.left;
+    }
+
+    public Vector2 GetCardinalAttackDirection()
+    {
+        Vector2 rawInput = new Vector2(xInput, yInput);
+        if (rawInput.sqrMagnitude > 0.01f)
+            return LocomotionJuiceUtility.SnapToCardinal4(rawInput, lastMoveDir, facingDir);
+        return LocomotionJuiceUtility.SnapToCardinal4(lastMoveDir, lastMoveDir, facingDir);
+    }
+
+    private void UpdateAimFromInput(float h, float v)
+    {
+        bool hasH = Mathf.Abs(h) > 0.1f;
+        bool hasV = Mathf.Abs(v) > 0.1f;
+
+        if (hasH && hasV)
+        {
+            aimDirection = new Vector2(h, v).normalized;
+            lastDiagonalAim = aimDirection;
+            lastDiagonalTime = Time.time;
+        }
+        else if (hasH || hasV)
+        {
+            if (Time.time - lastDiagonalTime > 0.09f)
+                aimDirection = new Vector2(h, v).normalized;
+            else
+                aimDirection = lastDiagonalAim;
+        }
     }
 
     protected override void Update()
@@ -146,6 +288,7 @@ public class Player : Entity
 
         HandleInput();
         HandleJumpFallSound();
+        UpdateFootsteps();
         base.Update();
     }
 
@@ -164,7 +307,6 @@ public class Player : Entity
         // Simpan arah terakhir untuk animasi (jangan reset ke zero)
         if (rawH != 0f || rawV != 0f)
         {
-            Vector2 dir = new Vector2(rawH, rawV);
             // Snap ke 4 arah dominan (hindari diagonal)
             if (Mathf.Abs(rawH) >= Mathf.Abs(rawV))
                 lastMoveDir = new Vector2(Mathf.Sign(rawH), 0f);
@@ -172,7 +314,9 @@ public class Player : Entity
                 lastMoveDir = new Vector2(0f, Mathf.Sign(rawV));
         }
 
-        // Deteksi Dash: D key + arah
+        UpdateAimFromInput(rawH, rawV);
+
+        // Deteksi Dash: D key + arah (mendukung bidikan 360° jika tidak menahan panah)
         bool dDown = Input.GetKeyDown(KeyCode.D);
         bool dHeld = Input.GetKey(KeyCode.D);
         bool rightDown = Input.GetKeyDown(KeyCode.RightArrow);
@@ -181,35 +325,33 @@ public class Player : Entity
         bool leftHeld  = Input.GetKey(KeyCode.LeftArrow);
 
         bool triggerDash = false;
-        float dashDir = 0f;
+        Vector2 dashVec = Vector2.zero;
 
         if (dDown)
         {
             triggerDash = true;
-            if (rightHeld || xInput > 0.1f)
-                dashDir = 1f;
-            else if (leftHeld || xInput < -0.1f)
-                dashDir = -1f;
+            if (rightHeld || leftHeld || Mathf.Abs(yInput) > 0.1f)
+                dashVec = new Vector2(rightHeld ? 1f : (leftHeld ? -1f : 0f), yInput).normalized;
             else
-                dashDir = facingRight ? 1f : -1f;
+                dashVec = GetAimDirection();
         }
         else if (dHeld)
         {
             if (rightDown)
             {
                 triggerDash = true;
-                dashDir = 1f;
+                dashVec = new Vector2(1f, yInput).normalized;
             }
             else if (leftDown)
             {
                 triggerDash = true;
-                dashDir = -1f;
+                dashVec = new Vector2(-1f, yInput).normalized;
             }
         }
 
         if (triggerDash && !isDashing && Time.time >= lastDashTime + dashCooldown)
         {
-            StartCoroutine(DashRoutine(dashDir));
+            StartCoroutine(DashRoutine(dashVec));
             return;
         }
 
@@ -220,7 +362,6 @@ public class Player : Entity
         {
             rb.velocity = new Vector2(rb.velocity.x, jumpForce);
             PlayJumpSound();
-            justJumped = true;
         }
 
         // Serang menggunakan X (pindah dari UpArrow karena UpArrow sekarang untuk gerak)
@@ -235,24 +376,99 @@ public class Player : Entity
         if (isDashing)
         {
             wasGrounded = isGrounded;
+            fallSoundPlayed = false;
+            peakFallSpeed = 0f;
             return;
         }
 
-        // Hanya bunyi jika player jatuh dari tepi (bukan dari lompat manual)
-        if (wasGrounded && !isGrounded && !justJumped)
+        if (!isGrounded && rb != null)
         {
-            PlayJumpSound();
+            if (rb.velocity.y < peakFallSpeed)
+                peakFallSpeed = rb.velocity.y;
+
+            if (!fallSoundPlayed && rb.velocity.y < -0.6f)
+            {
+                fallSoundPlayed = true;
+                AudioClip fClip = (usePlayerAudioPack && packFall != null) ? packFall : jumpSound;
+                if (stepSource != null && fClip != null)
+                {
+                    stepSource.pitch = 1f;
+                    stepSource.PlayOneShot(fClip, sfxVolume * 0.78f);
+                }
+            }
         }
-        justJumped = false; // Reset flag setiap frame
+
+        // Saat baru mendarat: pilih land atau land_hard berdasarkan kecepatan jatuh
+        if (!wasGrounded && isGrounded)
+        {
+            bool hardLanding = peakFallSpeed < -9.5f;
+            AudioClip landClip = (usePlayerAudioPack && hardLanding && packLandHard != null)
+                ? packLandHard
+                : (usePlayerAudioPack && packLand != null ? packLand : null);
+            if (stepSource != null && landClip != null)
+            {
+                stepSource.Stop();
+                stepSource.pitch = Random.Range(0.96f, 1.04f);
+                stepSource.PlayOneShot(landClip, sfxVolume * (hardLanding ? 0.95f : 0.80f));
+            }
+            fallSoundPlayed = false;
+            peakFallSpeed = 0f;
+        }
+
         wasGrounded = isGrounded;
+    }
+
+    private void UpdateFootsteps()
+    {
+        if (isDead || isAttacking || isDashing || !isGrounded)
+        {
+            juiceState.ClearStrideAndTriggers();
+            return;
+        }
+
+        Vector2 rawInput = new Vector2(xInput, yInput);
+        int dustOrder = sr != null ? sr.sortingOrder : 0;
+        Vector2 footPos = (Vector2)transform.position + new Vector2(0f, 0.04f);
+
+        LocomotionJuiceUtility.StepStrideAndDust(
+            ref juiceState,
+            this,
+            footPos,
+            rawInput,
+            smoothVelocity,
+            moveSpeed,
+            0.55f,
+            false,
+            0.14f,
+            dustOrder,
+            PlayPackFootstep);
+    }
+
+    private void PlayPackFootstep(bool walking)
+    {
+        if (!usePlayerAudioPack || stepSource == null) return;
+        AudioClip[] pool = walking ? packWalkSteps : packRunSteps;
+        if (pool == null || pool.Length == 0) return;
+
+        int idx = Random.Range(0, pool.Length);
+        if (pool.Length > 1 && idx == lastStepIdx)
+            idx = (idx + 1) % pool.Length;
+        lastStepIdx = idx;
+        if (pool[idx] != null)
+        {
+            stepSource.pitch = Random.Range(0.95f, 1.05f);
+            stepSource.PlayOneShot(pool[idx], footstepVolume);
+        }
     }
 
     private void PlayJumpSound()
     {
-        if (audioSource != null && jumpSound != null)
+        AudioClip clip = (usePlayerAudioPack && packJump != null) ? packJump : jumpSound;
+        AudioSource targetSrc = stepSource != null ? stepSource : audioSource;
+        if (targetSrc != null && clip != null)
         {
-            float volume = Random.Range(0.8f, 1f);
-            audioSource.PlayOneShot(jumpSound, volume);
+            targetSrc.pitch = Random.Range(0.96f, 1.04f);
+            targetSrc.PlayOneShot(clip, sfxVolume * 0.85f);
         }
     }
 
@@ -338,6 +554,19 @@ public class Player : Entity
         hitEntitiesInCurrentAttack.Clear();
         lastAttackTime = Time.time;
 
+        currentAttackDir = GetCardinalAttackDirection();
+        lastMoveDir = currentAttackDir;
+        if (Mathf.Abs(currentAttackDir.x) > 0.5f)
+        {
+            if (currentAttackDir.x > 0f && !facingRight) Flip();
+            else if (currentAttackDir.x < 0f && facingRight) Flip();
+        }
+        bool isFinisher = (step >= 3);
+        LocomotionJuiceUtility.ComputeLongSwordAttackFrame(
+            transform.position, currentAttackDir, longSwordForwardOffset, attackRange, longSwordWidth, isFinisher,
+            out Vector2 apPos, out _, out float apAng);
+        LocomotionJuiceUtility.UpdateAttackPointTransform(entityAttackPoint, apPos, apAng);
+
         // Berhenti bergerak saat mulai menebas (tidak bisa menyerang sambil lari)
         if (rb != null)
         {
@@ -346,6 +575,8 @@ public class Player : Entity
 
         if (anim != null)
         {
+            anim.SetFloat("moveX", currentAttackDir.x);
+            anim.SetFloat("moveY", currentAttackDir.y);
             anim.ResetTrigger("attack1");
             anim.ResetTrigger("attack2");
             anim.ResetTrigger("attack3");
@@ -361,10 +592,20 @@ public class Player : Entity
             SetSwordGlow(true);
         }
 
+        float impactTriggerTime = Mathf.Min(0.15f, duration * 0.45f);
+        bool triggeredSwing = false;
         float elapsed = 0f;
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
+            if (!triggeredSwing && elapsed >= impactTriggerTime)
+            {
+                triggeredSwing = true;
+                LocomotionJuiceUtility.SpawnLongSwordSlashVFX(
+                    this, null, transform.position, currentAttackDir, step, longSwordForwardOffset, attackRange,
+                    sr != null ? sr.sortingOrder : 0);
+                DamageTargets();
+            }
             yield return null;
         }
 
@@ -405,41 +646,51 @@ public class Player : Entity
 
     private void PlayAttackSoundForStep(int step)
     {
-        if (audioSource == null || hitSounds == null || hitSounds.Length == 0) return;
+        AudioSource targetSrc = sfxSource != null ? sfxSource : audioSource;
+        if (targetSrc == null) return;
 
+        if (usePlayerAudioPack)
+        {
+            AudioClip packClip = step == 1 ? packAttack1 : step == 2 ? packAttack2 : packAttack3;
+            if (packClip != null)
+            {
+                targetSrc.pitch = Random.Range(0.95f, 1.05f);
+                targetSrc.PlayOneShot(packClip, sfxVolume * (step >= 3 ? 1.0f : 0.90f));
+                return;
+            }
+        }
+
+        if (hitSounds == null || hitSounds.Length == 0) return;
         AudioClip clip = hitSounds[Random.Range(0, hitSounds.Length)];
-        float origPitch = audioSource.pitch;
 
         if (step == 4)
         {
-            // Kombo Finisher: pakai hitSounds yang sama tapi pitch lebih tinggi & cepat
-            // terdengar lebih intens/urgent dibanding basic attack
-            audioSource.pitch = Random.Range(1.3f, 1.5f);
-            audioSource.PlayOneShot(clip, 1f);
+            targetSrc.pitch = Random.Range(1.3f, 1.5f);
+            targetSrc.PlayOneShot(clip, 1f);
 
-            // Langsung bunyikan lagi dengan pitch beda — efek flurry dobel
             AudioClip clip2 = hitSounds[Random.Range(0, hitSounds.Length)];
-            audioSource.pitch = Random.Range(1.4f, 1.6f);
-            audioSource.PlayOneShot(clip2, 0.75f);
+            targetSrc.pitch = Random.Range(1.4f, 1.6f);
+            targetSrc.PlayOneShot(clip2, 0.75f);
         }
         else
         {
-            // Basic attack: pitch naik tiap step biar terasa progresif
-            // Step 1 = pitch normal, Step 2 = sedikit naik, Step 3 = sedikit turun (berat)
             float pitch = step == 1 ? 1.0f : (step == 2 ? 1.15f : 0.90f);
-            audioSource.pitch = pitch * Random.Range(0.95f, 1.05f);
-            audioSource.PlayOneShot(clip, Random.Range(0.85f, 0.95f));
+            targetSrc.pitch = pitch * Random.Range(0.95f, 1.05f);
+            targetSrc.PlayOneShot(clip, Random.Range(0.85f, 0.95f));
         }
-
-        audioSource.pitch = origPitch;
     }
 
     public override void DamageTargets()
     {
         if (UI.instance != null && UI.instance.isGameOver) return;
-        if (entityAttackPoint == null) return;
 
-        Collider2D[] targets = Physics2D.OverlapCircleAll(entityAttackPoint.position, attackRange, enemyLayer);
+        bool isFinisher = currentComboStep >= 3;
+        LocomotionJuiceUtility.ComputeLongSwordAttackFrame(
+            transform.position, currentAttackDir, longSwordForwardOffset, attackRange, longSwordWidth, isFinisher,
+            out Vector2 hitCenter, out Vector2 boxSize, out float angleDeg);
+        LocomotionJuiceUtility.UpdateAttackPointTransform(entityAttackPoint, hitCenter, angleDeg);
+
+        Collider2D[] targets = Physics2D.OverlapBoxAll(hitCenter, boxSize, angleDeg, enemyLayer);
         foreach (Collider2D target in targets)
         {
             Entity enemy = target.GetComponent<Entity>();
@@ -477,37 +728,51 @@ public class Player : Entity
                 // Efek stun/knockback HANYA diberikan jika serangan berupa combo finisher (step 4)
                 bool applyStun = (currentComboStep == 4);
                 enemy.TakeDamage(damage, applyStun);
+                PlayHitConfirmSound(currentComboStep >= 3 ? 1.0f : 0.90f);
             }
         }
     }
 
     protected override void HandleMovement()
     {
-        if (!canMove || isDead || isDashing) return;
+        if (!canMove || isDead || isDashing || rb == null) return;
 
         // Player tidak boleh bergerak saat sedang menyerang
         if (isAttacking)
         {
+            smoothVelocity = Vector2.zero;
             rb.velocity = new Vector2(0f, rb.velocity.y);
             return;
         }
 
-        rb.velocity = new Vector2(xInput * moveSpeed, yInput * moveSpeed);
+        Vector2 rawInput = new Vector2(xInput, yInput);
+        smoothVelocity = LocomotionJuiceUtility.StepSmoothVelocity(
+            smoothVelocity,
+            rawInput,
+            moveSpeed,
+            moveAcceleration,
+            moveDeceleration,
+            turnaroundAcceleration,
+            Time.deltaTime);
+
+        rb.velocity = new Vector2(smoothVelocity.x, rb.gravityScale > 0.05f ? rb.velocity.y : smoothVelocity.y);
     }
 
-    private IEnumerator DashRoutine(float direction)
+    private IEnumerator DashRoutine(Vector2 dashDir)
     {
         isDashing = true;
         canMove = false;
         isInvincible = true;
         lastDashTime = Time.time;
 
-        // Hadapkan player ke arah dash jika belum menghadap ke sana
-        if (direction > 0 && !facingRight)
+        Vector2 dirVec = dashDir.sqrMagnitude > 0.001f ? dashDir.normalized : (facingRight ? Vector2.right : Vector2.left);
+
+        // Hadapkan player ke arah horizontal dash jika belum menghadap ke sana
+        if (dirVec.x > 0.05f && !facingRight)
         {
             Flip();
         }
-        else if (direction < 0 && facingRight)
+        else if (dirVec.x < -0.05f && facingRight)
         {
             Flip();
         }
@@ -521,12 +786,12 @@ public class Player : Entity
         // Putar suara Dash (whoosh)
         PlayDashSound();
 
-        // Nonaktifkan gravitasi sementara agar gerak dash lurus & konsisten
+        // Nonaktifkan gravitasi sementara agar gerak dash lurus 360° & konsisten
         float originalGravity = rb != null ? rb.gravityScale : 1f;
         if (rb != null)
         {
             rb.gravityScale = 0f;
-            rb.velocity = new Vector2(direction * dashSpeed, 0f);
+            rb.velocity = dirVec * dashSpeed;
         }
 
         yield return new WaitForSeconds(dashDuration);
@@ -535,7 +800,7 @@ public class Player : Entity
         if (rb != null)
         {
             rb.gravityScale = originalGravity;
-            rb.velocity = new Vector2(rb.velocity.x * 0.3f, rb.velocity.y);
+            rb.velocity = new Vector2(rb.velocity.x * 0.3f, rb.velocity.y * 0.3f);
         }
 
         isDashing = false;
@@ -545,10 +810,14 @@ public class Player : Entity
 
     private void PlayDashSound()
     {
-        AudioClip clip = dashSound != null ? dashSound : jumpSound;
-        if (audioSource != null && clip != null)
+        AudioClip clip = (usePlayerAudioPack && packDash != null)
+            ? packDash
+            : (dashSound != null ? dashSound : jumpSound);
+        AudioSource targetSrc = sfxSource != null ? sfxSource : audioSource;
+        if (targetSrc != null && clip != null)
         {
-            audioSource.PlayOneShot(clip, 0.9f);
+            targetSrc.pitch = Random.Range(0.96f, 1.04f);
+            targetSrc.PlayOneShot(clip, sfxVolume * 0.9f);
         }
     }
 
@@ -558,16 +827,15 @@ public class Player : Entity
         {
             rb.velocity = new Vector2(rb.velocity.x, jumpForce);
             PlayJumpSound();
-            justJumped = true;
         }
     }
 
     public void PerformDash(float dir = 0f)
     {
-        if (dir == 0f) dir = facingRight ? 1f : -1f;
+        Vector2 dashVec = dir != 0f ? new Vector2(dir, 0f) : GetAimDirection();
         if (!isDashing)
         {
-            StartCoroutine(DashRoutine(dir));
+            StartCoroutine(DashRoutine(dashVec));
         }
     }
 
@@ -628,29 +896,63 @@ public class Player : Entity
     {
         if (anim == null) return;
 
-        bool isMoving = (xInput != 0f || yInput != 0f);
+        float speedNorm = moveSpeed > 0.01f ? Mathf.Clamp01(smoothVelocity.magnitude / moveSpeed) : 0f;
+        float blendT = LocomotionJuiceUtility.ExpFactor(18f, Time.deltaTime);
+        animVelocitySmooth = Mathf.Lerp(animVelocitySmooth, speedNorm, blendT);
+        if (animVelocitySmooth < 0.015f && Mathf.Abs(xInput) < 0.05f && Mathf.Abs(yInput) < 0.05f)
+            animVelocitySmooth = 0f;
 
-        // Set moveX/moveY berdasarkan arah dominan (bukan diagonal)
-        // BlendTree 2D SimpleDirectional memerlukan posisi yang jelas
-        if (isMoving)
-        {
-            anim.SetFloat("moveX", lastMoveDir.x);
-            anim.SetFloat("moveY", lastMoveDir.y);
-        }
-        else
-        {
-            anim.SetFloat("moveX", 0f);
-            anim.SetFloat("moveY", 0f);
-        }
+        Vector2 dir = LocomotionJuiceUtility.SnapToCardinal4(lastMoveDir, lastMoveDir, facingDir);
+        animMoveDirSmooth = Vector2.Lerp(animMoveDirSmooth, dir, blendT);
 
-        // Parameter lama tetap diisi agar state lain (jump/fall) tetap berfungsi
-        anim.SetFloat("xVelocity", Mathf.Abs(xInput));
+        anim.SetFloat("moveX", animMoveDirSmooth.x);
+        anim.SetFloat("moveY", animMoveDirSmooth.y);
+        anim.SetFloat("xVelocity", animVelocitySmooth);
         anim.SetFloat("yVelocity", yInput);
         anim.SetBool("isGrounded", isGrounded);
+
+        if (!isDead && !isAttacking && !isDashing && isGrounded && animVelocitySmooth > 0.06f)
+            anim.speed = Mathf.Clamp(0.76f + animVelocitySmooth * 0.34f, 0.80f, 1.12f);
+        else
+            anim.speed = 1f;
+    }
+
+    private void LateUpdate()
+    {
+        if (isDead || isAttacking || isDashing || !isGrounded)
+        {
+            if (anim != null) anim.speed = 1f;
+            if (juiceState.active)
+            {
+                juiceState.ResetVisuals();
+                transform.localScale = new Vector3(baseTransformScale.x * facingDir, baseTransformScale.y, baseTransformScale.z);
+                transform.localRotation = Quaternion.identity;
+            }
+            return;
+        }
+
+        LocomotionJuiceUtility.EvaluateTransformJuice(
+            ref juiceState,
+            smoothVelocity,
+            moveSpeed,
+            maxLeanAngle,
+            strideBobScaleX,
+            strideBobScaleY,
+            squashSpringRate,
+            Time.deltaTime,
+            out float sx,
+            out float sy,
+            out float leanDeg,
+            out _,
+            out _);
+
+        transform.localScale = new Vector3(baseTransformScale.x * facingDir * sx, baseTransformScale.y * sy, baseTransformScale.z);
+        transform.localRotation = Quaternion.Euler(0f, 0f, leanDeg);
     }
 
     protected override void HandleFlip()
     {
+        if (isAttacking && Mathf.Abs(currentAttackDir.y) > 0.5f) return;
         // Hanya flip saat bergerak horizontal
         // Saat bergerak vertikal (atas/bawah), jangan flip — biarkan sprite arah atas/bawah yang tampil
         if (xInput > 0f && !facingRight) Flip();
@@ -659,10 +961,8 @@ public class Player : Entity
 
     private void OnDrawGizmosSelected()
     {
-        if (entityAttackPoint != null)
-        {
-            Gizmos.color = Color.red;
-            Gizmos.DrawWireSphere(entityAttackPoint.position, attackRange);
-        }
+        Vector2 dir = LocomotionJuiceUtility.SnapToCardinal4(lastMoveDir, lastMoveDir, facingDir);
+        LocomotionJuiceUtility.DrawLongSwordHitboxGizmo(
+            transform.position, dir, longSwordForwardOffset, attackRange, longSwordWidth, currentComboStep >= 3);
     }
 }

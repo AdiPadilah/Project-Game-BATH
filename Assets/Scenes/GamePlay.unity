@@ -4653,7 +4653,7 @@ MonoBehaviour:
   knockbackForce: 5
   knockbackUpForce: 3
   attackDamage: 10
-  attackRadius: 1
+  attackRadius: 1.8
   entityAttackPoint: {fileID: 1227494105}
   whatIsTarget:
     serializedVersion: 2
@@ -4665,7 +4665,9 @@ MonoBehaviour:
   moveSpeed: 8
   jumpForce: 12
   attackCooldown: 0.4
-  attackRange: 2
+  attackRange: 3.2
+  longSwordForwardOffset: 1.75
+  longSwordWidth: 1.95
   enemyLayer:
     serializedVersion: 2
     m_Bits: 128

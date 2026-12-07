@@ -1,59 +1,98 @@
+using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
-/// Demon Enemy AI for Born After The End.
-/// Uses BosEnemy.controller with parameters:
-///   Speed    (float)   — walk speed for blend tree
-///   TakeHit  (trigger) — hit reaction animation
-///   Death    (trigger) — death animation
-///   Attack   (trigger) — cleave animation
+/// Unified Enemy AI for Born After The End (Top-Down 2.5D Arena):
+/// - DemonGuard: standar penjaga iblis (BosEnemy.controller)
+/// - Skeleton: prajurit kerangka berkapak (Enemy.controller + Skeleton sprite sheet)
+/// - BossDemonSlime: King Demon Slime Boss di Boss Arena dengan Cleave, Lava Dash,
+///   dan Magma Cataclysm + Summon Skeleton saat HP &lt;= 50%.
 /// </summary>
 public class DemonEnemy : MonoBehaviour
 {
-    [Header("=== DEMON STATS ===")]
+    public enum EnemyArchetype
+    {
+        DemonGuard = 0,
+        Skeleton = 1,
+        BossDemonSlime = 2
+    }
+
+    [Header("=== ARCHETYPE & STATS ===")]
+    [SerializeField] private EnemyArchetype archetype = EnemyArchetype.DemonGuard;
     [SerializeField] private int maxHp = 120;
     [SerializeField] private int currentHp = 120;
     [SerializeField] private float speed = 2.2f;
     [SerializeField] private int attackDamage = 12;
     [SerializeField] private float attackCooldown = 1.5f;
+    [SerializeField] private float attackRange = 1.35f;
+
+    [Header("=== BOSS DEMON SLIME SKILLS ===")]
+    [SerializeField] private float bossDashCooldown = 5.5f;
+    [SerializeField] private float bossCataclysmCooldown = 8.5f;
+    [SerializeField] private float bossDashSpeed = 13.5f;
+    [SerializeField] private Sprite fxLavaPoolSprite;
+    [SerializeField] private Sprite fxFireballSprite;
+    [SerializeField] private Sprite fxSlashSprite;
 
     public bool IsDead { get; private set; }
+    public EnemyArchetype Archetype => archetype;
+    public int MaxHp => maxHp;
+    public int CurrentHp => currentHp;
+    public float HpNormalized => maxHp > 0 ? Mathf.Clamp01((float)currentHp / maxHp) : 0f;
+    public bool IsBoss => archetype == EnemyArchetype.BossDemonSlime;
 
-    // References set by GameSceneManager.SpawnInitialEnemies()
+    public event Action<DemonEnemy> OnDied;
+    public event Action<Vector2> OnBossEnrageSummon;
+
     private GameObject player;
     private GameSceneManager manager;
 
     private Rigidbody2D rb;
     private SpriteRenderer sr;
-    private Animator anim;              // ← BosEnemy.controller
+    private Animator anim;
 
     private float attackTimer = 0f;
-    private float slowTimer   = 0f;
-    private float slowFactor  = 1.0f;
-    private float rootTimer   = 0f;
-    private bool  isLevitating = false;
+    private float slowTimer = 0f;
+    private float slowFactor = 1.0f;
+    private float rootTimer = 0f;
+    private bool isLevitating = false;
+    private bool isDormant = false;
+    private bool isPerformingSkill = false;
 
-    // Animator parameter hashes (perf optimised for BosEnemy.controller)
+    private float bossDashTimer = 3.0f;
+    private float bossCataclysmTimer = 2.5f;
+    private bool bossEnraged = false;
+
+    private Color baseTint = Color.white;
+    private Coroutine hitFlashCo;
+
+    private GameObject hpBarRoot;
+    private RectTransform hpFillRect;
+
+    // Animator hashes for BosEnemy.controller
     private static readonly int HASH_IS_MOVING = Animator.StringToHash("isMoving");
     private static readonly int HASH_HIT       = Animator.StringToHash("Hit");
     private static readonly int HASH_DEATH     = Animator.StringToHash("Die");
     private static readonly int HASH_CLEAVE    = Animator.StringToHash("Cleave");
+    private static readonly int HASH_ROAR      = Animator.StringToHash("Roar");
 
-    // =========================================================================
-    // LIFECYCLE
-    // =========================================================================
+    // Animator hashes for Enemy.controller (Skeleton)
+    private static readonly int HASH_XVEL      = Animator.StringToHash("xVelocity");
+    private static readonly int HASH_SKEL_ATK  = Animator.StringToHash("attack");
+
     private void Awake()
     {
         rb   = GetComponent<Rigidbody2D>();
         sr   = GetComponent<SpriteRenderer>();
         anim = GetComponent<Animator>();
-        currentHp = maxHp;
+        if (sr != null) baseTint = sr.color;
+        if (currentHp <= 0) currentHp = maxHp;
     }
 
     private void Start()
     {
-        // Fallback auto-find if Init() wasn't called
         if (player == null)
         {
             player = GameObject.Find("Player_Aether");
@@ -63,67 +102,240 @@ public class DemonEnemy : MonoBehaviour
             manager = GameSceneManager.Instance ?? FindObjectOfType<GameSceneManager>();
     }
 
-    public void Init(GameObject targetPlayer, GameSceneManager sceneManager)
+    public void Configure(
+        EnemyArchetype kind,
+        GameObject targetPlayer,
+        GameSceneManager sceneManager,
+        RuntimeAnimatorController controller,
+        Sprite fallbackSprite,
+        Sprite lavaPoolSpr = null,
+        Sprite fireballSpr = null,
+        Sprite slashSpr = null,
+        bool dormant = false)
     {
-        player  = targetPlayer;
+        archetype = kind;
+        player = targetPlayer;
         manager = sceneManager;
+        isDormant = dormant;
 
-        if (rb   == null) rb   = GetComponent<Rigidbody2D>();
-        if (sr   == null) sr   = GetComponent<SpriteRenderer>();
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        if (sr == null) sr = GetComponent<SpriteRenderer>();
         if (anim == null) anim = GetComponent<Animator>();
+
+        if (controller != null && anim != null)
+            anim.runtimeAnimatorController = controller;
+        if (fallbackSprite != null && sr != null)
+            sr.sprite = fallbackSprite;
+
+        if (lavaPoolSpr != null) fxLavaPoolSprite = lavaPoolSpr;
+        if (fireballSpr != null) fxFireballSprite = fireballSpr;
+        if (slashSpr != null) fxSlashSprite = slashSpr;
+
+        if (kind == EnemyArchetype.Skeleton)
+        {
+            maxHp = 85;
+            speed = 1.38f;
+            attackDamage = 9;
+            attackCooldown = 1.35f;
+            attackRange = 1.20f;
+            baseTint = Color.white;
+            if (anim != null) anim.speed = 0.85f;
+        }
+        else if (kind == EnemyArchetype.BossDemonSlime)
+        {
+            maxHp = 950;
+            speed = 2.85f;
+            attackDamage = 18;
+            attackCooldown = 1.55f;
+            attackRange = 2.35f;
+            // Warna iblis magma ungu-merah gelap khas King Demon Slime
+            baseTint = new Color(1.06f, 0.72f, 0.96f, 1f);
+            bossDashTimer = 2.8f;
+            bossCataclysmTimer = 3.0f;
+            bossEnraged = false;
+            if (anim != null) anim.speed = 1.0f;
+        }
+        else
+        {
+            maxHp = 135;
+            speed = 2.25f;
+            attackDamage = 12;
+            attackCooldown = 1.45f;
+            attackRange = 1.40f;
+            baseTint = Color.white;
+            if (anim != null) anim.speed = 1.0f;
+        }
 
         currentHp = maxHp;
         IsDead = false;
+        isPerformingSkill = false;
+        if (sr != null) sr.color = baseTint;
+        if (rb != null) rb.gravityScale = 0f;
+
+        if (!IsBoss)
+            BuildOrUpdateWorldHPBar();
+        else if (hpBarRoot != null)
+            hpBarRoot.SetActive(false);
+    }
+
+    private void BuildOrUpdateWorldHPBar()
+    {
+        if (hpBarRoot == null)
+        {
+            hpBarRoot = new GameObject("HPBar_World");
+            hpBarRoot.transform.SetParent(transform, false);
+
+            float invScale = transform.localScale.y > 0.01f ? (1f / transform.localScale.y) : 1f;
+            hpBarRoot.transform.localScale = new Vector3(invScale, invScale, 1f);
+            hpBarRoot.transform.localPosition = new Vector3(0f, archetype == EnemyArchetype.Skeleton ? 0.62f : 1.05f, 0f);
+
+            var c = hpBarRoot.AddComponent<Canvas>();
+            c.renderMode = RenderMode.WorldSpace;
+            c.sortingOrder = 290;
+
+            var crt = hpBarRoot.GetComponent<RectTransform>();
+            crt.sizeDelta = new Vector2(1.15f, 0.14f);
+
+            var bg = new GameObject("BG", typeof(RectTransform), typeof(Image));
+            bg.transform.SetParent(hpBarRoot.transform, false);
+            var bgrt = bg.GetComponent<RectTransform>();
+            bgrt.anchorMin = Vector2.zero;
+            bgrt.anchorMax = Vector2.one;
+            bgrt.offsetMin = Vector2.zero;
+            bgrt.offsetMax = Vector2.zero;
+            bg.GetComponent<Image>().color = new Color(0.08f, 0.04f, 0.14f, 0.90f);
+
+            var border = bg.AddComponent<Outline>();
+            border.effectColor = new Color(0.55f, 0.25f, 0.85f, 0.9f);
+            border.effectDistance = new Vector2(0.02f, -0.02f);
+
+            var fillArea = new GameObject("FillArea", typeof(RectTransform));
+            fillArea.transform.SetParent(hpBarRoot.transform, false);
+            var fart = fillArea.GetComponent<RectTransform>();
+            fart.anchorMin = Vector2.zero;
+            fart.anchorMax = Vector2.one;
+            fart.offsetMin = new Vector2(0.03f, 0.025f);
+            fart.offsetMax = new Vector2(-0.03f, -0.025f);
+
+            var fill = new GameObject("Fill", typeof(RectTransform), typeof(Image));
+            fill.transform.SetParent(fillArea.transform, false);
+            hpFillRect = fill.GetComponent<RectTransform>();
+            hpFillRect.anchorMin = Vector2.zero;
+            hpFillRect.anchorMax = Vector2.one;
+            hpFillRect.offsetMin = Vector2.zero;
+            hpFillRect.offsetMax = Vector2.zero;
+            fill.GetComponent<Image>().color = new Color(0.92f, 0.22f, 0.36f, 1f);
+        }
+
+        hpBarRoot.SetActive(true);
+        RefreshWorldHPBar();
+    }
+
+    private void RefreshWorldHPBar()
+    {
+        if (hpFillRect != null)
+            hpFillRect.anchorMax = new Vector2(HpNormalized, 1f);
+    }
+
+    public void Init(GameObject targetPlayer, GameSceneManager sceneManager)
+    {
+        player = targetPlayer;
+        manager = sceneManager;
+        if (rb == null) rb = GetComponent<Rigidbody2D>();
+        if (sr == null) sr = GetComponent<SpriteRenderer>();
+        if (anim == null) anim = GetComponent<Animator>();
+        currentHp = maxHp;
+        IsDead = false;
+        if (sr != null) baseTint = sr.color;
+    }
+
+    public void WakeUpBoss()
+    {
+        isDormant = false;
+        if (IsBoss && anim != null && !IsDead)
+            anim.SetTrigger(HASH_ROAR);
     }
 
     private void Update()
     {
         if (IsDead) return;
 
-        if (attackTimer > 0f) attackTimer -= Time.deltaTime;
-        if (slowTimer   > 0f)
+        float dt = Time.deltaTime;
+        if (attackTimer > 0f) attackTimer -= dt;
+        if (bossDashTimer > 0f) bossDashTimer -= dt;
+        if (bossCataclysmTimer > 0f) bossCataclysmTimer -= dt;
+
+        if (slowTimer > 0f)
         {
-            slowTimer -= Time.deltaTime;
+            slowTimer -= dt;
             if (slowTimer <= 0f) slowFactor = 1.0f;
         }
-        if (rootTimer > 0f) rootTimer -= Time.deltaTime;
+        if (rootTimer > 0f) rootTimer -= dt;
     }
 
     private void FixedUpdate()
     {
-        if (IsDead || isLevitating || rootTimer > 0f)
+        if (IsDead || isDormant || isLevitating || rootTimer > 0f)
         {
             if (rb != null) rb.velocity = Vector2.zero;
             SetAnimMoving(false);
             return;
         }
 
+        if (isPerformingSkill) return;
+
         if (player == null) return;
 
-        float dist = Vector2.Distance(transform.position, player.transform.position);
+        Vector2 toPlayer = (Vector2)player.transform.position - (Vector2)transform.position;
+        float dist = toPlayer.magnitude;
 
-        if (dist > 1.2f)
+        if (IsBoss && rootTimer <= 0f)
         {
-            // Chase player
-            Vector2 dir = ((Vector2)player.transform.position - (Vector2)transform.position).normalized;
+            if (!bossEnraged && currentHp <= maxHp * 0.5f)
+            {
+                bossEnraged = true;
+                StartCoroutine(BossMagmaCataclysmRoutine(true));
+                return;
+            }
+
+            if (bossEnraged && bossCataclysmTimer <= 0f && dist <= 13f)
+            {
+                StartCoroutine(BossMagmaCataclysmRoutine(false));
+                return;
+            }
+
+            if (bossDashTimer <= 0f && dist > 2.8f && dist <= 11.5f)
+            {
+                StartCoroutine(BossLavaDashRoutine());
+                return;
+            }
+        }
+
+        if (dist > attackRange)
+        {
+            Vector2 dir = dist > 0.001f ? toPlayer / dist : Vector2.right;
             float spd = speed * slowFactor;
             if (rb != null) rb.velocity = dir * spd;
 
             SetAnimMoving(true);
-
-            // Flip sprite
-            if (sr != null) sr.flipX = (dir.x < 0);
+            if (sr != null && Mathf.Abs(dir.x) > 0.05f)
+                sr.flipX = (dir.x < 0f);
         }
         else
         {
-            // In range — stop & attack
             if (rb != null) rb.velocity = Vector2.zero;
             SetAnimMoving(false);
+
+            if (sr != null && Mathf.Abs(toPlayer.x) > 0.05f)
+                sr.flipX = (toPlayer.x < 0f);
 
             if (attackTimer <= 0f)
             {
                 attackTimer = attackCooldown;
                 TriggerAttackAnim();
+                if (IsBoss && fxSlashSprite != null)
+                    SpawnSimpleBossFX((Vector2)transform.position + toPlayer.normalized * 1.2f, fxSlashSprite, 1.35f, 0.25f, new Color(1f, 0.45f, 0.2f, 0.9f));
+
                 if (manager != null)
                     manager.PlayerTakeDamage(attackDamage);
             }
@@ -131,35 +343,246 @@ public class DemonEnemy : MonoBehaviour
     }
 
     // =========================================================================
-    // ANIMATION HELPERS
+    // BOSS DEMON SLIME TOP-DOWN SKILLS
+    // =========================================================================
+    private IEnumerator BossLavaDashRoutine()
+    {
+        isPerformingSkill = true;
+        bossDashTimer = bossDashCooldown;
+        if (rb != null) rb.velocity = Vector2.zero;
+        SetAnimMoving(false);
+
+        // Charge glow orange-violet
+        if (sr != null) sr.color = new Color(1.4f, 0.5f, 0.2f, 1f);
+        yield return new WaitForSeconds(0.26f);
+        if (sr != null) sr.color = baseTint;
+
+        if (IsDead || player == null) { isPerformingSkill = false; yield break; }
+
+        Vector2 dashDir = ((Vector2)player.transform.position - (Vector2)transform.position).normalized;
+        if (dashDir.sqrMagnitude < 0.01f) dashDir = Vector2.right;
+        if (sr != null && Mathf.Abs(dashDir.x) > 0.05f) sr.flipX = dashDir.x < 0f;
+
+        float elapsed = 0f;
+        float dashDur = 0.34f;
+        float poolCd = 0f;
+        bool hitPlayerThisDash = false;
+
+        while (elapsed < dashDur && !IsDead)
+        {
+            elapsed += Time.fixedDeltaTime;
+            poolCd -= Time.fixedDeltaTime;
+
+            if (rb != null) rb.velocity = dashDir * (bossDashSpeed * slowFactor);
+
+            if (poolCd <= 0f)
+            {
+                poolCd = 0.11f;
+                SpawnLavaHazardPool(transform.position);
+            }
+
+            if (!hitPlayerThisDash && player != null && Vector2.Distance(transform.position, player.transform.position) <= 1.85f)
+            {
+                hitPlayerThisDash = true;
+                if (manager != null) manager.PlayerTakeDamage(attackDamage + 6);
+                if (fxSlashSprite != null)
+                    SpawnSimpleBossFX(player.transform.position, fxSlashSprite, 1.4f, 0.25f, new Color(1f, 0.55f, 0.15f, 0.95f));
+            }
+
+            yield return new WaitForFixedUpdate();
+        }
+
+        if (rb != null) rb.velocity = Vector2.zero;
+        SpawnLavaHazardPool(transform.position);
+        if (manager != null) manager.CameraShake(0.24f, 0.22f);
+
+        yield return new WaitForSeconds(0.25f);
+        isPerformingSkill = false;
+    }
+
+    private IEnumerator BossMagmaCataclysmRoutine(bool firstEnrage)
+    {
+        isPerformingSkill = true;
+        bossCataclysmTimer = bossCataclysmCooldown;
+        if (rb != null) rb.velocity = Vector2.zero;
+        SetAnimMoving(false);
+
+        if (anim != null) anim.SetTrigger(HASH_ROAR);
+        if (sr != null) sr.color = new Color(1.5f, 0.35f, 0.55f, 1f);
+        if (manager != null)
+        {
+            manager.CameraShake(0.32f, 0.36f);
+            if (firstEnrage)
+                manager.ShowSkillBanner("KING DEMON SLIME MENGAMUK! Magma Cataclysm!");
+        }
+
+        yield return new WaitForSeconds(0.45f);
+        if (sr != null) sr.color = baseTint;
+        if (IsDead) { isPerformingSkill = false; yield break; }
+
+        if (firstEnrage)
+            OnBossEnrageSummon?.Invoke(transform.position);
+
+        // Lempar 6 bola magma radial + mengarah ke pemain
+        Vector2 toPlayer = player != null
+            ? ((Vector2)player.transform.position - (Vector2)transform.position).normalized
+            : Vector2.left;
+        float baseAng = Mathf.Atan2(toPlayer.y, toPlayer.x) * Mathf.Rad2Deg;
+
+        for (int i = 0; i < 6; i++)
+        {
+            float ang = baseAng + (i - 2.5f) * 24f;
+            float rad = ang * Mathf.Deg2Rad;
+            Vector2 fdir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
+            StartCoroutine(MagmaProjectileRoutine((Vector2)transform.position + fdir * 0.9f, fdir));
+        }
+
+        yield return new WaitForSeconds(0.40f);
+        isPerformingSkill = false;
+    }
+
+    private void SpawnLavaHazardPool(Vector2 pos)
+    {
+        if (fxLavaPoolSprite == null) return;
+        GameObject pool = new GameObject("VFX_BossLavaPool");
+        pool.transform.position = new Vector3(pos.x, pos.y - 0.35f, 0f);
+        pool.transform.localScale = new Vector3(1.5f, 1.0f, 1f);
+        var psr = pool.AddComponent<SpriteRenderer>();
+        psr.sprite = fxLavaPoolSprite;
+        psr.color = new Color(1f, 0.38f, 0.12f, 0.85f);
+        psr.sortingOrder = -295;
+        StartCoroutine(LavaPoolDamageRoutine(pool, psr));
+    }
+
+    private IEnumerator LavaPoolDamageRoutine(GameObject pool, SpriteRenderer psr)
+    {
+        float life = 2.0f;
+        float tick = 0.25f;
+        float elapsed = 0f;
+        while (elapsed < life && pool != null)
+        {
+            elapsed += Time.deltaTime;
+            tick -= Time.deltaTime;
+            if (tick <= 0f)
+            {
+                tick = 0.5f;
+                if (player != null && !IsDead && Vector2.Distance(pool.transform.position, player.transform.position) < 1.25f)
+                    manager?.PlayerTakeDamage(8);
+            }
+            if (psr != null)
+            {
+                float a = elapsed > life - 0.5f ? Mathf.Lerp(0.85f, 0f, (elapsed - (life - 0.5f)) / 0.5f) : 0.85f;
+                psr.color = new Color(1f, 0.38f, 0.12f, a);
+            }
+            yield return null;
+        }
+        if (pool != null) Destroy(pool);
+    }
+
+    private IEnumerator MagmaProjectileRoutine(Vector2 origin, Vector2 dir)
+    {
+        GameObject ball = new GameObject("VFX_BossMagmaBall");
+        ball.transform.position = new Vector3(origin.x, origin.y, 0f);
+        float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+        ball.transform.rotation = Quaternion.Euler(0f, 0f, ang);
+        ball.transform.localScale = Vector3.one * 0.85f;
+
+        var bsr = ball.AddComponent<SpriteRenderer>();
+        bsr.sprite = fxFireballSprite != null ? fxFireballSprite : fxSlashSprite;
+        bsr.color = new Color(1f, 0.45f, 0.18f, 0.96f);
+        bsr.sortingOrder = 220;
+
+        float life = 1.45f;
+        float t = 0f;
+        bool hit = false;
+        while (t < life && ball != null)
+        {
+            t += Time.deltaTime;
+            ball.transform.position += (Vector3)(dir * 7.8f * Time.deltaTime);
+            if (!hit && player != null && Vector2.Distance(ball.transform.position, player.transform.position) < 0.95f)
+            {
+                hit = true;
+                manager?.PlayerTakeDamage(14);
+                SpawnLavaHazardPool(ball.transform.position);
+                break;
+            }
+            yield return null;
+        }
+        if (ball != null) Destroy(ball);
+    }
+
+    private void SpawnSimpleBossFX(Vector2 pos, Sprite spr, float sc, float dur, Color col)
+    {
+        if (spr == null) return;
+        GameObject go = new GameObject("VFX_BossSlash");
+        go.transform.position = new Vector3(pos.x, pos.y + 0.3f, 0f);
+        go.transform.localScale = Vector3.one * sc;
+        var fsr = go.AddComponent<SpriteRenderer>();
+        fsr.sprite = spr;
+        fsr.color = col;
+        fsr.sortingOrder = 215;
+        StartCoroutine(FadeBossFX(fsr, dur));
+    }
+
+    private IEnumerator FadeBossFX(SpriteRenderer fsr, float dur)
+    {
+        float t = 0f;
+        Color start = fsr.color;
+        while (t < dur && fsr != null)
+        {
+            t += Time.deltaTime;
+            fsr.color = new Color(start.r, start.g, start.b, Mathf.Lerp(start.a, 0f, t / dur));
+            yield return null;
+        }
+        if (fsr != null) Destroy(fsr.gameObject);
+    }
+
+    // =========================================================================
+    // ANIMATION HELPERS (Enemy.controller & BosEnemy.controller)
     // =========================================================================
     private void SetAnimMoving(bool moving)
     {
-        if (anim != null) anim.SetBool(HASH_IS_MOVING, moving);
+        if (anim == null || anim.runtimeAnimatorController == null) return;
+        if (archetype == EnemyArchetype.Skeleton)
+            anim.SetFloat(HASH_XVEL, moving ? 1f : 0f);
+        else
+            anim.SetBool(HASH_IS_MOVING, moving);
     }
 
     private void TriggerAttackAnim()
     {
-        if (anim != null) anim.SetTrigger(HASH_CLEAVE);
+        if (anim == null || anim.runtimeAnimatorController == null) return;
+        if (archetype == EnemyArchetype.Skeleton)
+            anim.SetTrigger(HASH_SKEL_ATK);
+        else
+            anim.SetTrigger(HASH_CLEAVE);
     }
 
     // =========================================================================
-    // TAKE DAMAGE
+    // TAKE DAMAGE & STATUS EFFECTS
     // =========================================================================
     public void TakeDamage(int amount, DamageType type, Vector2 knockback = default)
     {
         if (IsDead) return;
+        if (isDormant) isDormant = false;
 
-        currentHp -= amount;
+        currentHp = Mathf.Max(0, currentHp - amount);
+        RefreshWorldHPBar();
 
-        if (anim != null) anim.SetTrigger(HASH_HIT);
+        if (anim != null && archetype != EnemyArchetype.Skeleton)
+            anim.SetTrigger(HASH_HIT);
 
         if (rb != null && knockback != Vector2.zero)
-            rb.AddForce(knockback * 3f, ForceMode2D.Impulse);
+        {
+            float kbMult = IsBoss ? 0.45f : 3f;
+            rb.AddForce(knockback * kbMult, ForceMode2D.Impulse);
+        }
 
-        // Hitstop flash
         if (sr != null)
-            StartCoroutine(HitFlash());
+        {
+            if (hitFlashCo != null) StopCoroutine(hitFlashCo);
+            hitFlashCo = StartCoroutine(HitFlash());
+        }
 
         if (currentHp <= 0)
             Die();
@@ -168,28 +591,30 @@ public class DemonEnemy : MonoBehaviour
     private IEnumerator HitFlash()
     {
         if (sr == null) yield break;
-        Color orig = sr.color;
         sr.color = Color.red;
         yield return new WaitForSeconds(0.1f);
-        if (sr != null) sr.color = orig;
+        if (sr != null) sr.color = baseTint;
+        hitFlashCo = null;
     }
 
-    // =========================================================================
-    // STATUS EFFECTS
-    // =========================================================================
     public void ApplySlow(float factor, float duration)
     {
-        slowFactor = factor;
-        slowTimer  = duration;
+        slowFactor = IsBoss ? Mathf.Max(0.65f, factor) : factor;
+        slowTimer = duration;
     }
 
     public void ApplyRoot(float duration)
     {
-        rootTimer = duration;
+        rootTimer = IsBoss ? duration * 0.4f : duration;
     }
 
     public void LevitateAndBind(float duration)
     {
+        if (IsBoss)
+        {
+            ApplyRoot(duration * 0.45f);
+            return;
+        }
         StartCoroutine(LevitateRoutine(duration));
     }
 
@@ -199,28 +624,27 @@ public class DemonEnemy : MonoBehaviour
         if (rb != null) rb.gravityScale = 0f;
 
         Vector3 startPos = transform.position;
-        Vector3 upPos    = startPos + Vector3.up * 1.5f;
+        Vector3 upPos = startPos + Vector3.up * 1.4f;
 
         float t = 0f;
-        while (t < 0.3f)
+        while (t < 0.25f)
         {
             t += Time.deltaTime;
-            transform.position = Vector3.Lerp(startPos, upPos, t / 0.3f);
+            transform.position = Vector3.Lerp(startPos, upPos, t / 0.25f);
             yield return null;
         }
 
         yield return new WaitForSeconds(duration);
 
-        // Drop back
         t = 0f;
-        while (t < 0.3f)
+        while (t < 0.25f)
         {
             t += Time.deltaTime;
-            transform.position = Vector3.Lerp(upPos, startPos, t / 0.3f);
+            transform.position = Vector3.Lerp(upPos, startPos, t / 0.25f);
             yield return null;
         }
 
-        if (rb != null) rb.gravityScale = 1f;
+        if (rb != null) rb.gravityScale = 0f;
         isLevitating = false;
     }
 
@@ -231,25 +655,34 @@ public class DemonEnemy : MonoBehaviour
     {
         if (IsDead) return;
         IsDead = true;
+        isPerformingSkill = false;
 
-        if (anim  != null) anim.SetTrigger(HASH_DEATH);
-        if (rb    != null) rb.velocity = Vector2.zero;
+        if (anim != null && anim.runtimeAnimatorController != null)
+            anim.SetTrigger(HASH_DEATH);
+        if (rb != null) rb.velocity = Vector2.zero;
 
-        // Reward Resonance stack to player
+        var col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
+
+        if (hpBarRoot != null) hpBarRoot.SetActive(false);
+
         if (manager != null) manager.AddResonanceStack();
+        OnDied?.Invoke(this);
 
         StartCoroutine(DeathFade());
     }
 
     private IEnumerator DeathFade()
     {
-        yield return new WaitForSeconds(0.8f);
+        yield return new WaitForSeconds(0.85f);
 
         float t = 0f;
+        Color startC = sr != null ? sr.color : Color.white;
         while (t < 0.5f)
         {
             t += Time.deltaTime;
-            if (sr != null) sr.color = new Color(sr.color.r, sr.color.g, sr.color.b, 1f - t / 0.5f);
+            if (sr != null)
+                sr.color = new Color(startC.r, startC.g, startC.b, 1f - t / 0.5f);
             yield return null;
         }
 
