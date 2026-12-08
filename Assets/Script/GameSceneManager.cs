@@ -243,6 +243,16 @@ public class GameSceneManager : MonoBehaviour
     private float? cutsceneCameraOrthoSize = null;
     public bool IsCutsceneActive => isCutsceneActive;
 
+    // Progresi Cerita: mencegah Aether langsung OP di awal (buka bertahap per tahap cerita)
+    private bool isBasicAttackUnlocked = true;
+    private bool isSkill1Unlocked = true;
+    private bool isSkill2Unlocked = true;
+    private bool isSkill3Unlocked = true;
+    public bool IsBasicAttackUnlocked => isBasicAttackUnlocked;
+    public bool IsSkill1Unlocked => isSkill1Unlocked;
+    public bool IsSkill2Unlocked => isSkill2Unlocked;
+    public bool IsSkill3Unlocked => isSkill3Unlocked;
+
     private Vector2 moveInput;
     private Vector2 smoothVelocity;
     private int facingDirection = 1;
@@ -673,9 +683,21 @@ public class GameSceneManager : MonoBehaviour
         if (animVelocitySmooth < 0.015f && moveInput.sqrMagnitude < 0.01f)
             animVelocitySmooth = 0f;
 
-        animMoveDirSmooth = Vector2.Lerp(animMoveDirSmooth, lastMoveDir, blendRate);
-        if (animMoveDirSmooth.sqrMagnitude > 0.0001f)
-            animMoveDirSmooth.Normalize();
+        // Cegah vektor berlawanan 180 derajat terkunci selamanya oleh Lerp+Normalize
+        // (misal saat berbalik dari hadap kamera (0,-1) menjadi jalan ke atas (0,+1))
+        if (lastMoveDir.sqrMagnitude > 0.001f)
+        {
+            if (isCutsceneActive || animMoveDirSmooth.sqrMagnitude < 0.01f || Vector2.Dot(animMoveDirSmooth, lastMoveDir) < 0.25f)
+            {
+                animMoveDirSmooth = lastMoveDir;
+            }
+            else
+            {
+                animMoveDirSmooth = Vector2.Lerp(animMoveDirSmooth, lastMoveDir, blendRate);
+                if (animMoveDirSmooth.sqrMagnitude > 0.0001f)
+                    animMoveDirSmooth.Normalize();
+            }
+        }
 
         if (!isGrounded || isAnticipatingJump)
         {
@@ -696,7 +718,7 @@ public class GameSceneManager : MonoBehaviour
             playerAnimator.SetBool("isGrounded", true);
             if (!isAttacking && !isDashing)
             {
-                Vector2 animDir = landAnimTimer > 0f
+                Vector2 animDir = (landAnimTimer > 0f || isCutsceneActive)
                     ? LocomotionJuiceUtility.SnapToCardinal4(lastMoveDir, lastMoveDir, facingDirection)
                     : animMoveDirSmooth;
                 playerAnimator.SetFloat("xVelocity", animVelocitySmooth);
@@ -713,8 +735,9 @@ public class GameSceneManager : MonoBehaviour
             else if (IsInFreeLocomotion && animVelocitySmooth > 0.06f)
             {
                 bool inWalkBand = animVelocitySmooth < 0.60f;
+                float minWalkSpeedRatio = isCutsceneActive ? 0.72f : 0.78f;
                 float speedRatio = inWalkBand
-                    ? Mathf.Clamp(animVelocitySmooth / Mathf.Max(0.1f, walkSpeedMultiplier), 0.78f, 1.12f)
+                    ? Mathf.Clamp(animVelocitySmooth / Mathf.Max(0.1f, walkSpeedMultiplier), minWalkSpeedRatio, 1.08f)
                     : Mathf.Clamp(0.76f + animVelocitySmooth * 0.34f, 0.85f, 1.12f);
                 playerAnimator.speed = speedRatio;
             }
@@ -730,11 +753,12 @@ public class GameSceneManager : MonoBehaviour
         // - Saat menghadap Kiri/Kanan atau Dash, mirror sesuai facing.
         if (playerSpriteRenderer != null)
         {
-            bool usingVerticalSprite = !isDashing && Mathf.Abs(lastMoveDir.y) > 0.5f;
+            Vector2 resolvedFacing = LocomotionJuiceUtility.SnapToCardinal4(lastMoveDir, lastMoveDir, facingDirection);
+            bool usingVerticalSprite = !isDashing && Mathf.Abs(resolvedFacing.y) > 0.5f;
             if (usingVerticalSprite)
                 playerSpriteRenderer.flipX = false;
-            else if (!isDashing && Mathf.Abs(lastMoveDir.x) > 0.5f)
-                playerSpriteRenderer.flipX = (lastMoveDir.x < 0f);
+            else if (!isDashing && Mathf.Abs(resolvedFacing.x) > 0.5f)
+                playerSpriteRenderer.flipX = (resolvedFacing.x < 0f);
             else
                 playerSpriteRenderer.flipX = (facingDirection < 0);
         }
@@ -891,24 +915,18 @@ public class GameSceneManager : MonoBehaviour
 
         if (isCutsceneActive)
         {
-            float csSpeed = moveSpeed * Mathf.Max(0.1f, cutsceneSpeedMultiplier);
-            if (playerBoxCollider != null && !playerBoxCollider.enabled)
-            {
-                smoothVelocity = moveInput * csSpeed;
-                playerRigidbody.velocity = smoothVelocity;
-            }
-            else
-            {
-                smoothVelocity = LocomotionJuiceUtility.StepSmoothVelocity(
-                    smoothVelocity,
-                    moveInput,
-                    csSpeed,
-                    moveAcceleration,
-                    moveDeceleration,
-                    turnaroundAcceleration,
-                    Time.fixedDeltaTime);
-                playerRigidbody.velocity = smoothVelocity;
-            }
+            float csSpeed = moveInput.sqrMagnitude > 0.001f ? moveSpeed * Mathf.Max(0f, cutsceneSpeedMultiplier) : 0f;
+            float csAccel = moveAcceleration * 0.68f;
+            float csDecel = moveDeceleration * 0.75f;
+            smoothVelocity = LocomotionJuiceUtility.StepSmoothVelocity(
+                smoothVelocity,
+                moveInput,
+                csSpeed,
+                csAccel,
+                csDecel,
+                turnaroundAcceleration,
+                Time.fixedDeltaTime);
+            playerRigidbody.velocity = smoothVelocity;
             return;
         }
 
@@ -1002,7 +1020,7 @@ public class GameSceneManager : MonoBehaviour
     // =========================================================================
     public void PerformFullComboPreview()
     {
-        if (isDead || isAttacking || isDashing) return;
+        if (isDead || isCutsceneActive || isAttacking || isDashing || !isBasicAttackUnlocked) return;
         ResetProceduralLocomotionVisuals(true);
         Vector2 previewDir = GetCardinalAttackDirection();
         SetFacingFromDirection(previewDir);
@@ -1481,6 +1499,11 @@ public class GameSceneManager : MonoBehaviour
     public void PerformVoidSlash()
     {
         if (isDead || isCutsceneActive || isDashing) return;
+        if (!isBasicAttackUnlocked)
+        {
+            ShowSkillBanner("Pedang masih tertidur — dengarkan gema ingatan di depan!");
+            return;
+        }
 
         // Buffer next combo hit if player clicks mid-swing
         if (isAttacking)
@@ -1632,6 +1655,11 @@ public class GameSceneManager : MonoBehaviour
     public void PerformShadowStep()
     {
         if (isDead || isCutsceneActive || isCastingSkill || isDashing) return;
+        if (!isSkill1Unlocked)
+        {
+            ShowSkillBanner("Shadow Step masih tersegel (Bangkitkan setelah Wave 1)");
+            return;
+        }
         if (skill1Timer > 0f)
         {
             ShowSkillBanner($"Skill 1 Cooldown ({skill1Timer:F1}s)");
@@ -1999,7 +2027,13 @@ public class GameSceneManager : MonoBehaviour
     // =========================================================================
     public void PerformDarkBind()
     {
-        if (isDead || isCutsceneActive || isCastingSkill || isDashing || skill2Timer > 0f) return;
+        if (isDead || isCutsceneActive || isCastingSkill || isDashing) return;
+        if (!isSkill2Unlocked)
+        {
+            ShowSkillBanner("Dark Bind masih tersegel (Bangkitkan setelah Wave 2)");
+            return;
+        }
+        if (skill2Timer > 0f) return;
         if (currentMana < skill2ManaCost)
         {
             ShowSkillBanner($"MP Kurang! Butuh {skill2ManaCost} MP");
@@ -2108,6 +2142,11 @@ public class GameSceneManager : MonoBehaviour
     public void PerformShadowBlitz()
     {
         if (isDead || isCutsceneActive || isCastingSkill || isDashing) return;
+        if (!isSkill3Unlocked)
+        {
+            ShowSkillBanner("Shadow Blitz masih tersegel (Bangkitkan di Zona Terakhir)");
+            return;
+        }
         if (skill3Timer > 0f)
         {
             ShowSkillBanner($"Skill 3 Cooldown ({skill3Timer:F1}s)");
@@ -2835,11 +2874,7 @@ public class GameSceneManager : MonoBehaviour
         if (hpSlider != null) { hpSlider.minValue = 0; hpSlider.maxValue = maxHealth; }
         if (mpSlider != null) { mpSlider.minValue = 0; mpSlider.maxValue = maxMana; }
         if (xpSlider != null) { xpSlider.minValue = 0; xpSlider.maxValue = GetRequiredXpForNextLevel(); }
-        if (btnSkill3 != null) btnSkill3.interactable = true;
-
-        SetCDOverlay(skill1CooldownOverlay, skill1CooldownText, 0f, skill1Cooldown);
-        SetCDOverlay(skill2CooldownOverlay, skill2CooldownText, 0f, skill2Cooldown);
-        SetCDOverlay(skill3CooldownOverlay, skill3CooldownText, 0f, skill3Cooldown);
+        RefreshSkillLockVisuals();
         UpdateResonanceUI();
         UpdateHUDValues();
         EnsureMinimapPlayerMarker();
@@ -3231,13 +3266,25 @@ public class GameSceneManager : MonoBehaviour
         skill2Timer    = Mathf.Max(0, skill2Timer    - dt);
         skill3Timer    = Mathf.Max(0, skill3Timer    - dt);
 
-        SetCDOverlay(skill1CooldownOverlay,   skill1CooldownText,   skill1Timer,   skill1Cooldown);
-        SetCDOverlay(skill2CooldownOverlay,   skill2CooldownText,   skill2Timer,   skill2Cooldown);
-        SetCDOverlay(skill3CooldownOverlay,   skill3CooldownText,   skill3Timer,   skill3Cooldown);
+        SetCDOverlay(skill1CooldownOverlay,   skill1CooldownText,   skill1Timer,   skill1Cooldown, isSkill1Unlocked);
+        SetCDOverlay(skill2CooldownOverlay,   skill2CooldownText,   skill2Timer,   skill2Cooldown, isSkill2Unlocked);
+        SetCDOverlay(skill3CooldownOverlay,   skill3CooldownText,   skill3Timer,   skill3Cooldown, isSkill3Unlocked);
     }
 
-    private void SetCDOverlay(Image overlay, TextMeshProUGUI label, float current, float max)
+    private void SetCDOverlay(Image overlay, TextMeshProUGUI label, float current, float max, bool isUnlocked = true)
     {
+        if (!isUnlocked)
+        {
+            if (overlay != null)
+            {
+                overlay.enabled = true;
+                overlay.fillAmount = 1f;
+            }
+            if (label != null)
+                label.text = "TERKUNCI";
+            return;
+        }
+
         if (overlay != null)
         {
             bool active = current > 0.05f;
@@ -3285,11 +3332,13 @@ public class GameSceneManager : MonoBehaviour
             ? new Vector3(cutsceneCameraFocus.Value.x, cutsceneCameraFocus.Value.y, 0f)
             : playerObject.transform.position;
         Vector3 target = GetClampedCameraTarget(focusPos);
-        mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, target, (isCutsceneActive ? 4.5f : 8f) * Time.deltaTime);
+        float camLerp = 1f - Mathf.Exp(-(isCutsceneActive ? 3.8f : 8f) * Time.deltaTime);
+        mainCamera.transform.position = Vector3.Lerp(mainCamera.transform.position, target, camLerp);
 
         if (isCutsceneActive && cutsceneCameraOrthoSize.HasValue && mainCamera.orthographic)
         {
-            mainCamera.orthographicSize = Mathf.Lerp(mainCamera.orthographicSize, cutsceneCameraOrthoSize.Value, 3.2f * Time.deltaTime);
+            float zoomLerp = 1f - Mathf.Exp(-2.8f * Time.deltaTime);
+            mainCamera.orthographicSize = Mathf.Lerp(mainCamera.orthographicSize, cutsceneCameraOrthoSize.Value, zoomLerp);
         }
     }
 
@@ -3310,6 +3359,11 @@ public class GameSceneManager : MonoBehaviour
         walkToggle = false;
         moveInput = Vector2.zero;
         smoothVelocity = Vector2.zero;
+        animVelocitySmooth = 0f;
+        landAnimTimer = 0f;
+        cutsceneSuspendProceduralVisuals = false;
+        cutsceneCameraFocus = null;
+        cutsceneCameraOrthoSize = null;
 
         if (attackCoroutine != null)
         {
@@ -3343,12 +3397,27 @@ public class GameSceneManager : MonoBehaviour
 
         if (moveInput.sqrMagnitude > 0.01f)
         {
-            if (Mathf.Abs(moveInput.x) > 0.1f)
-                facingDirection = moveInput.x > 0f ? 1 : -1;
-            UpdateCardinalFacing(moveInput.x, moveInput.y);
-            aimDirection = moveInput;
+            // Sesuaikan arah badan dengan arah vektor gerak aktual agar tidak pernah jalan mundur
+            Vector2 faceDir = (smoothVelocity.sqrMagnitude > 0.09f && Vector2.Dot(smoothVelocity, moveInput) > 0f)
+                ? smoothVelocity.normalized
+                : moveInput;
+
+            if (Mathf.Abs(faceDir.x) > 0.1f)
+                facingDirection = faceDir.x > 0f ? 1 : -1;
+
+            if (Mathf.Abs(faceDir.y) >= Mathf.Abs(faceDir.x) * 1.12f)
+                lastMoveDir = new Vector2(0f, Mathf.Sign(faceDir.y));
+            else if (Mathf.Abs(faceDir.x) >= Mathf.Abs(faceDir.y) * 1.12f)
+                lastMoveDir = new Vector2(Mathf.Sign(faceDir.x), 0f);
+            else
+                UpdateCardinalFacing(faceDir.x, faceDir.y);
+
+            if (animMoveDirSmooth.sqrMagnitude < 0.01f || Vector2.Dot(animMoveDirSmooth, lastMoveDir) < 0.35f)
+                animMoveDirSmooth = lastMoveDir;
+
+            aimDirection = faceDir;
         }
-        else if (playerRigidbody != null && ignoreCollisions)
+        else if (playerRigidbody != null && ignoreCollisions && speedMul <= 0.001f)
         {
             smoothVelocity = Vector2.zero;
             playerRigidbody.velocity = Vector2.zero;
@@ -3367,6 +3436,11 @@ public class GameSceneManager : MonoBehaviour
             playerAnimator.SetFloat("moveY", lastMoveDir.y);
             playerAnimator.SetFloat("xVelocity", 0f);
         }
+        if (playerSpriteRenderer != null)
+        {
+            bool usingVertical = Mathf.Abs(lastMoveDir.y) > 0.5f;
+            playerSpriteRenderer.flipX = !usingVertical && lastMoveDir.x < 0f;
+        }
     }
 
     public void SetCutsceneCamera(Vector2? focusWorldPos, float? targetOrthoSize = null)
@@ -3378,6 +3452,90 @@ public class GameSceneManager : MonoBehaviour
     public void SuspendProceduralVisualsForCutscene(bool suspend)
     {
         cutsceneSuspendProceduralVisuals = suspend;
+    }
+
+    public void EndCutsceneControl()
+    {
+        isCutsceneActive = false;
+        isInvincible = false;
+        moveInput = Vector2.zero;
+        smoothVelocity = Vector2.zero;
+        cutsceneCameraFocus = null;
+        cutsceneCameraOrthoSize = null;
+        cutsceneSuspendProceduralVisuals = false;
+        cutsceneSpeedMultiplier = 0.85f;
+
+        if (playerBoxCollider != null)
+            playerBoxCollider.enabled = true;
+        if (playerRigidbody != null)
+            playerRigidbody.velocity = Vector2.zero;
+
+        ResetProceduralLocomotionVisuals(true);
+
+        if (btnAttack != null) btnAttack.interactable = isBasicAttackUnlocked;
+        if (btnSkill1 != null) btnSkill1.interactable = isSkill1Unlocked;
+        if (btnSkill2 != null) btnSkill2.interactable = isSkill2Unlocked;
+        if (btnSkill3 != null) btnSkill3.interactable = isSkill3Unlocked;
+        RefreshSkillLockVisuals();
+    }
+
+    public void ApplyStoryProgressionLocks(bool basic, bool skill1, bool skill2, bool skill3)
+    {
+        isBasicAttackUnlocked = basic;
+        isSkill1Unlocked = skill1;
+        isSkill2Unlocked = skill2;
+        isSkill3Unlocked = skill3;
+        RefreshSkillLockVisuals();
+    }
+
+    public void UnlockSkillSlot(int slotIndex, string unlockBannerMessage = null)
+    {
+        if (slotIndex == 0) isBasicAttackUnlocked = true;
+        else if (slotIndex == 1) { isSkill1Unlocked = true; skill1Timer = 0f; }
+        else if (slotIndex == 2) { isSkill2Unlocked = true; skill2Timer = 0f; }
+        else if (slotIndex == 3) { isSkill3Unlocked = true; skill3Timer = 0f; }
+
+        RefreshSkillLockVisuals();
+        if (playerObject != null)
+        {
+            Vector2 pPos = playerObject.transform.position;
+            ShowZoneBurstFX(pPos);
+            CameraShake(0.14f, 0.16f);
+        }
+        AudioClip unlockClip = Resources.Load<AudioClip>("Audio/star_2");
+        if (unlockClip != null && audioSource != null)
+            audioSource.PlayOneShot(unlockClip, 0.90f);
+
+        if (!string.IsNullOrEmpty(unlockBannerMessage))
+            ShowSkillBanner(unlockBannerMessage);
+    }
+
+    private void RefreshSkillLockVisuals()
+    {
+        SetButtonLockVisual(btnAttack, isBasicAttackUnlocked);
+        SetButtonLockVisual(btnSkill1, isSkill1Unlocked);
+        SetButtonLockVisual(btnSkill2, isSkill2Unlocked);
+        SetButtonLockVisual(btnSkill3, isSkill3Unlocked);
+
+        SetCDOverlay(skill1CooldownOverlay, skill1CooldownText, skill1Timer, skill1Cooldown, isSkill1Unlocked);
+        SetCDOverlay(skill2CooldownOverlay, skill2CooldownText, skill2Timer, skill2Cooldown, isSkill2Unlocked);
+        SetCDOverlay(skill3CooldownOverlay, skill3CooldownText, skill3Timer, skill3Cooldown, isSkill3Unlocked);
+    }
+
+    private static void SetButtonLockVisual(Button btn, bool unlocked)
+    {
+        if (btn == null) return;
+        btn.interactable = unlocked;
+        var img = btn.GetComponent<Image>();
+        if (img != null)
+            img.color = unlocked ? Color.white : new Color(0.32f, 0.28f, 0.44f, 0.80f);
+        var iconChild = btn.transform.Find("Icon_Surge");
+        if (iconChild != null)
+        {
+            var iconImg = iconChild.GetComponent<Image>();
+            if (iconImg != null)
+                iconImg.color = unlocked ? Color.white : new Color(0.35f, 0.30f, 0.45f, 0.65f);
+        }
     }
 
     private Coroutine shakeCoroutine;
@@ -4055,7 +4213,7 @@ public class GameSceneManager : MonoBehaviour
             return;
         }
 
-        bool walking = isWalking || walkToggle;
+        bool walking = isCutsceneActive ? (cutsceneSpeedMultiplier < 0.65f) : (isWalking || walkToggle);
         Vector2 footPos = (Vector2)playerObject.transform.position + new Vector2(0f, 0.04f);
 
         LocomotionJuiceUtility.StepStrideAndDust(

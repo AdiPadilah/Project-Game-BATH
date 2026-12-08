@@ -102,14 +102,25 @@ public class StoryScene : MonoBehaviour
     private bool isTransitioning = false;
     private bool isTyping = false;
     private Coroutine typingCoroutine;
-    private string selectedHeroName = "Kaelen";
+    private string selectedHeroName = "Aether";
+    private bool usePlayableChildhoodFlashback = true;
 
     private void Awake()
     {
+        selectedHeroName = PlayerPrefs.GetString("SelectedCharacterName", "Aether");
+        string targetScene = PlayerPrefs.GetString("TargetSceneName", "");
+        usePlayableChildhoodFlashback = (selectedHeroName != "Valeria") || (targetScene == "Stage1_Prologue");
+
+        if (usePlayableChildhoodFlashback)
+        {
+            if (FindFirstObjectByType<ChildhoodFlashbackController>() == null)
+                gameObject.AddComponent<ChildhoodFlashbackController>();
+            return;
+        }
+
         audioSource = gameObject.AddComponent<AudioSource>();
         audioSource.playOnAwake = false;
 
-        selectedHeroName = PlayerPrefs.GetString("SelectedCharacterName", "Kaelen");
         LoadAssets();
         BuildStoryBeats();
     }
@@ -281,6 +292,8 @@ public class StoryScene : MonoBehaviour
 
     private void Start()
     {
+        if (usePlayableChildhoodFlashback) return;
+
         FindOrBuildCanvas();
         BuildAtmosphere();
         BuildTopHeader();
@@ -828,6 +841,8 @@ public class StoryScene : MonoBehaviour
 
     private void Update()
     {
+        if (usePlayableChildhoodFlashback) return;
+
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.RightArrow))
         {
             OnNextClicked();

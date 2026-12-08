@@ -57,7 +57,7 @@ public class StageSelectScene : MonoBehaviour
     };
     private readonly string[] stageSubNames = {
         "Hutan Terlarang & Demon Slime",
-        "Ancient Ruins - Chapter I",
+        "Kisah Aether & Lembah Terkutuk",
         "Inferno Crater (Segera Hadir)",
         "Eternal Throne (Segera Hadir)"
     };
@@ -800,9 +800,20 @@ public class StageSelectScene : MonoBehaviour
             // Stage 0: Langsung ke GamePlay Tutorial
             StartCoroutine(LoadSceneByNameRoutine("GamePlay"));
         }
+        else if (idx == 1)
+        {
+            // Stage 1: Mulai dari Flashback Aether Kecil -> Stage1_Prologue -> GameScene
+            PlayerPrefs.SetInt("TargetStageIndex", idx);
+            PlayerPrefs.SetString("TargetStageName", stageNames[idx]);
+            PlayerPrefs.SetString("SelectedCharacterName", "Aether");
+            PlayerPrefs.SetString("TargetSceneName", "Stage1_Prologue");
+            PlayerPrefs.Save();
+
+            StartCoroutine(LoadSceneByNameRoutine("StoryScene"));
+        }
         else
         {
-            // Stage 1 dan seterusnya: Masuk ke Scene Pemilihan Karakter
+            // Stage 2+: Masuk ke Scene Pemilihan Karakter
             PlayerPrefs.SetInt("TargetStageIndex", idx);
             PlayerPrefs.SetString("TargetStageName", stageNames[idx]);
             PlayerPrefs.SetString("TargetSceneName", "Next");

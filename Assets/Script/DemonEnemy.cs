@@ -905,4 +905,9 @@ public class DemonEnemy : MonoBehaviour
 
         Destroy(gameObject);
     }
+
+    // Harmless receivers for AnimationEvents baked in enemyAttack.anim
+    public void DisableMovementAndJump() { }
+    public void EnableMovementAndJump() { }
+    public void DamageTargets() { }
 }

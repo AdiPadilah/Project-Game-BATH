@@ -372,7 +372,8 @@ public static class LocomotionJuiceUtility
                 state.prevStrideHalfCount = halfCount;
                 state.strideFootSide = state.strideFootSide <= 0 ? 1 : -1;
                 onFootstep?.Invoke(walking);
-                state.AddSquash(walking ? 0.025f : 0.055f, walking ? -0.025f : -0.050f);
+                // Saat berjalan tenang, kurangi squash agar karakter tetap ramping dan tidak bergoyang melebar seperti pinguin
+                state.AddSquash(walking ? 0.008f : 0.048f, walking ? -0.008f : -0.042f);
 
                 if (!walking && speedNorm > 0.52f && smoothVelocity.sqrMagnitude > 0.01f)
                 {
@@ -406,16 +407,20 @@ public static class LocomotionJuiceUtility
 
         state.squashOffset *= Mathf.Exp(-squashSpringRate * deltaTime);
 
+        // Hanya miringkan tubuh saat benar-benar berlari cepat ke samping; saat jalan pelan tubuh tetap tegak natural
+        float runLeanWeight = Mathf.InverseLerp(0.54f, 0.92f, speedNorm);
         float vxNorm = moveSpeed > 0.01f ? Mathf.Clamp(smoothVelocity.x / moveSpeed, -1f, 1f) : 0f;
-        float targetLean = -vxNorm * maxLeanAngle;
+        float targetLean = -vxNorm * maxLeanAngle * runLeanWeight;
         state.leanAngle = Mathf.Lerp(state.leanAngle, targetLean, ExpFactor(14f, deltaTime));
 
-        outBobBlend = Mathf.InverseLerp(0.06f, 0.45f, speedNorm);
+        outBobBlend = Mathf.InverseLerp(0.10f, 0.72f, speedNorm);
         outStrideLift = Mathf.Abs(Mathf.Sin(state.stridePhase));
         float bobWave = (outStrideLift - 0.38f) * outBobBlend;
 
-        outScaleX = Mathf.Clamp(1f + state.squashOffset.x - bobWave * strideBobScaleX, 0.84f, 1.18f);
-        outScaleY = Mathf.Clamp(1f + state.squashOffset.y + bobWave * strideBobScaleY, 0.84f, 1.18f);
+        // Jangan melebarkan sumbu X saat jalan santai agar siluet mantel tidak melebar-mengecil kaku
+        float walkWidthAtten = Mathf.Lerp(0.22f, 1.0f, runLeanWeight);
+        outScaleX = Mathf.Clamp(1f + state.squashOffset.x - bobWave * strideBobScaleX * walkWidthAtten, 0.90f, 1.12f);
+        outScaleY = Mathf.Clamp(1f + state.squashOffset.y + bobWave * strideBobScaleY * Mathf.Lerp(0.42f, 1.0f, runLeanWeight), 0.90f, 1.12f);
         outLeanDeg = state.leanAngle;
         state.active = true;
     }
