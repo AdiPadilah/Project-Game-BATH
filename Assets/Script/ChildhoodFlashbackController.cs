@@ -39,8 +39,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private SpriteRenderer interiorBackdropSr;
     private GameObject motesRoot;
 
-    private Sprite sprAetherFront, sprAetherSide, sprAetherBack;
-    private Sprite sprEloraFront, sprEloraSide, sprEloraBack;
+    private Sprite sprAetherFront, sprEloraFront;
+    private Sprite[][] aetherDirs; // 0=Down, 1=Left, 2=Right, 3=Up (masing-masing 4 frame)
+    private Sprite[][] eloraDirs;
     private Sprite radialGlowSprite;
 
     private AudioSource bgmSource;
@@ -70,8 +71,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private bool isCutscene = false;
     private Vector2 moveInput = Vector2.zero;
     private Vector2 lastFacing = Vector2.down;
+    private int playerDir = 0;
+    private int eloraDir = 0;
+    private bool isPlayerMoving = false;
+    private bool eloraIsMoving = false;
     private float walkAnimPhase = 0f;
-    private Vector3 playerBaseScale = new Vector3(0.52f, 0.52f, 1f);
+    private float idleAnimPhase = 0f;
+    private Vector3 playerBaseScale = new Vector3(0.44f, 0.44f, 1f);
+    private Vector3 eloraBaseScale = new Vector3(0.43f, 0.43f, 1f);
     private const float MoveSpeed = 5.45f;
 
     // Monumental Exterior Courtyard Bounds & Landmarks
@@ -173,16 +180,28 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private void LoadCharacterSprites()
     {
-        Sprite aeChibi = Resources.Load<Sprite>("Story/Childhood/Chars/aether_kid_chibi");
-        Sprite elChibi = Resources.Load<Sprite>("Story/Childhood/Chars/elora_kid_chibi");
+        aetherDirs = Load4DirFrames("aether_chibi", "Story/Childhood/Chars/aether_kid_chibi");
+        eloraDirs  = Load4DirFrames("elora_chibi",  "Story/Childhood/Chars/elora_kid_chibi");
 
-        sprAetherFront = aeChibi != null ? aeChibi : Resources.Load<Sprite>("Story/Childhood/Chars/aether_kid_front");
-        sprAetherSide  = sprAetherFront;
-        sprAetherBack  = sprAetherFront;
+        sprAetherFront = aetherDirs[0][0];
+        sprEloraFront  = eloraDirs[0][0];
+    }
 
-        sprEloraFront  = elChibi != null ? elChibi : Resources.Load<Sprite>("Story/Childhood/Chars/elora_kid_front");
-        sprEloraSide   = sprEloraFront;
-        sprEloraBack   = sprEloraFront;
+    private Sprite[][] Load4DirFrames(string prefix, string fallbackResource)
+    {
+        string[] dirKeys = { "down", "left", "right", "up" };
+        Sprite fallback = Resources.Load<Sprite>(fallbackResource);
+        var table = new Sprite[4][];
+        for (int d = 0; d < 4; d++)
+        {
+            table[d] = new Sprite[4];
+            for (int f = 0; f < 4; f++)
+            {
+                Sprite s = Resources.Load<Sprite>($"Story/Childhood/Chars/{prefix}_{dirKeys[d]}_{f}");
+                table[d][f] = s != null ? s : (f > 0 && table[d][0] != null ? table[d][0] : fallback);
+            }
+        }
+        return table;
     }
 
     // =========================================================================
@@ -238,12 +257,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (eloraTr == null) BuildYoungElora();
         else
         {
+            eloraBaseScale = eloraTr.localScale;
             eloraSr = eloraTr.GetComponent<SpriteRenderer>();
             if (eloraSr != null && eloraSr.sprite == null) eloraSr.sprite = sprEloraFront;
             Transform mk = eloraTr.Find("Marker_Talk");
             eloraPromptMarker = mk != null
                 ? EnsureWorldMarkerText(mk.gameObject, "[ ! BICARA ]", 3.0f, 200)
-                : CreateWorldMarker(eloraTr, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.35f, 0f), 3.0f, 200);
+                : CreateWorldMarker(eloraTr, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.56f, 0f), 3.0f, 200);
         }
 
         if (gateBeaconMarker == null)
@@ -653,14 +673,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var go = new GameObject("YoungAether");
         playerTr = go.transform;
         playerTr.position = new Vector3(courtyardSpawnPos.x, courtyardSpawnPos.y, 0f);
-        playerBaseScale = new Vector3(0.52f, 0.52f, 1f);
+        playerBaseScale = new Vector3(0.44f, 0.44f, 1f);
         playerTr.localScale = playerBaseScale;
 
         playerSr = go.AddComponent<SpriteRenderer>();
         playerSr.sprite = sprAetherFront;
 
         var ys = go.AddComponent<YSortSprite>();
-        ys.Configure(-0.50f, 5, true);
+        ys.Configure(-0.55f, 5, true);
 
         playerRb = go.AddComponent<Rigidbody2D>();
         playerRb.bodyType = RigidbodyType2D.Dynamic;
@@ -671,13 +691,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
         playerRb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         var col = go.AddComponent<BoxCollider2D>();
-        col.offset = new Vector2(0f, -0.62f);
-        col.size = new Vector2(0.72f, 0.52f);
+        col.offset = new Vector2(0f, -0.82f);
+        col.size = new Vector2(0.80f, 0.62f);
 
         var sh = new GameObject("Shadow");
         sh.transform.SetParent(playerTr, false);
-        sh.transform.localPosition = new Vector3(0f, -0.88f, 0f);
-        sh.transform.localScale = new Vector3(1.05f, 0.34f, 1f);
+        sh.transform.localPosition = new Vector3(0f, -1.24f, 0f);
+        sh.transform.localScale = new Vector3(1.20f, 0.38f, 1f);
         var shSr = sh.AddComponent<SpriteRenderer>();
         shSr.sprite = GetRadialGlowSprite();
         shSr.color = new Color(0.05f, 0.02f, 0.12f, 0.65f);
@@ -689,24 +709,25 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var go = new GameObject("YoungElora");
         eloraTr = go.transform;
         eloraTr.position = new Vector3(spotGardenTraining.x, spotGardenTraining.y, 0f);
-        eloraTr.localScale = new Vector3(0.50f, 0.50f, 1f);
+        eloraBaseScale = new Vector3(0.43f, 0.43f, 1f);
+        eloraTr.localScale = eloraBaseScale;
 
         eloraSr = go.AddComponent<SpriteRenderer>();
         eloraSr.sprite = sprEloraFront;
 
         var ys = go.AddComponent<YSortSprite>();
-        ys.Configure(-0.49f, 4, true);
+        ys.Configure(-0.54f, 4, true);
 
         var sh = new GameObject("Shadow");
         sh.transform.SetParent(eloraTr, false);
-        sh.transform.localPosition = new Vector3(0f, -0.88f, 0f);
-        sh.transform.localScale = new Vector3(1.05f, 0.34f, 1f);
+        sh.transform.localPosition = new Vector3(0f, -1.24f, 0f);
+        sh.transform.localScale = new Vector3(1.20f, 0.38f, 1f);
         var shSr = sh.AddComponent<SpriteRenderer>();
         shSr.sprite = GetRadialGlowSprite();
         shSr.color = new Color(0.05f, 0.02f, 0.12f, 0.62f);
         shSr.sortingOrder = -290;
 
-        eloraPromptMarker = CreateWorldMarker(eloraTr, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.35f, 0f), 3.0f, 200);
+        eloraPromptMarker = CreateWorldMarker(eloraTr, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.56f, 0f), 3.0f, 200);
     }
 
     private void SetObjectiveText(string text)
@@ -970,13 +991,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SetZoneActive(inside: true, instant: false);
         playerTr.position = new Vector3(interiorSpawnPos.x, interiorSpawnPos.y, 0f);
         lastFacing = Vector2.up;
+        playerDir = 3;
         UpdateKidSpriteDirection(lastFacing);
 
         if (eloraTr != null)
         {
             eloraTr.gameObject.SetActive(true);
             eloraTr.position = new Vector3(spotThroneRoom.x, spotThroneRoom.y, 0f);
-            if (eloraSr != null) eloraSr.sprite = sprEloraFront;
+            eloraDir = 0;
+            if (eloraSr != null) { eloraSr.sprite = sprEloraFront; eloraSr.flipX = false; }
             if (eloraPromptMarker != null) eloraPromptMarker.SetActive(true);
         }
 
@@ -1077,13 +1100,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         if (eloraPromptMarker != null && eloraPromptMarker.activeInHierarchy)
-            eloraPromptMarker.transform.localPosition = new Vector3(0f, 1.35f + Mathf.Sin(t * 3.8f) * 0.08f, 0f);
+            eloraPromptMarker.transform.localPosition = new Vector3(0f, 1.56f + Mathf.Sin(t * 3.8f) * 0.08f, 0f);
 
         if (gateBeaconMarker != null && gateBeaconMarker.activeInHierarchy)
         {
             Vector3 p = gateBeaconMarker.transform.position;
             gateBeaconMarker.transform.position = new Vector3(castleKeepDoorPos.x, castleKeepDoorPos.y + 1.35f + Mathf.Sin(t * 3.5f) * 0.10f, p.z);
         }
+
+        idleAnimPhase += Time.deltaTime;
+        AnimateEloraIdle();
 
         if (Input.GetKeyDown(KeyCode.Escape) && !isCutscene)
         {
@@ -1096,6 +1122,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (isCutscene || playerTr == null)
         {
             moveInput = Vector2.zero;
+            isPlayerMoving = false;
+            AnimateAetherIdle();
             return;
         }
 
@@ -1137,28 +1165,65 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (dir.sqrMagnitude > 1f) dir.Normalize();
         moveInput = dir;
 
-        bool moving = dir.sqrMagnitude > 0.01f;
-        if (moving)
+        isPlayerMoving = dir.sqrMagnitude > 0.01f;
+        if (isPlayerMoving)
         {
             lastFacing = dir;
-            walkAnimPhase += Time.deltaTime * 11f;
-            float bob = Mathf.Abs(Mathf.Sin(walkAnimPhase)) * 0.05f;
-            playerTr.localScale = new Vector3(playerBaseScale.x, playerBaseScale.y + bob * 0.35f, 1f);
+            playerDir = VectorToDirIndex(dir);
+            walkAnimPhase += Time.deltaTime * 9.5f;
+            float bob = Mathf.Abs(Mathf.Sin(walkAnimPhase * Mathf.PI * 0.5f)) * 0.03f;
+            playerTr.localScale = new Vector3(playerBaseScale.x, playerBaseScale.y + bob, 1f);
+            UpdateKidSpriteDirection(lastFacing);
         }
         else
         {
-            playerTr.localScale = Vector3.Lerp(playerTr.localScale, playerBaseScale, Time.deltaTime * 10f);
+            AnimateAetherIdle();
         }
+    }
 
-        UpdateKidSpriteDirection(lastFacing);
+    private int VectorToDirIndex(Vector2 dir)
+    {
+        if (Mathf.Abs(dir.y) > Mathf.Abs(dir.x) * 1.15f)
+            return dir.y > 0f ? 3 : 0; // 3=Up, 0=Down
+        if (Mathf.Abs(dir.x) > 0.05f)
+            return dir.x < 0f ? 1 : 2; // 1=Left, 2=Right
+        return 0;
+    }
+
+    private void AnimateAetherIdle()
+    {
+        if (playerSr == null || aetherDirs == null) return;
+        int frame = Mathf.FloorToInt(idleAnimPhase * 3.6f) % 4;
+        Sprite s = aetherDirs[playerDir][frame];
+        if (s != null) playerSr.sprite = s;
+        playerSr.flipX = false;
+        if (playerTr != null)
+        {
+            float breath = 1f + Mathf.Sin(idleAnimPhase * 3.0f) * 0.015f;
+            playerTr.localScale = new Vector3(playerBaseScale.x, playerBaseScale.y * breath, 1f);
+        }
+    }
+
+    private void AnimateEloraIdle()
+    {
+        if (eloraIsMoving || eloraTr == null || !eloraTr.gameObject.activeInHierarchy) return;
+        if (eloraSr == null || eloraDirs == null) return;
+        int frame = Mathf.FloorToInt((idleAnimPhase + 0.35f) * 3.4f) % 4;
+        Sprite s = eloraDirs[eloraDir][frame];
+        if (s != null) eloraSr.sprite = s;
+        eloraSr.flipX = false;
+        float breath = 1f + Mathf.Sin((idleAnimPhase + 0.5f) * 2.8f) * 0.015f;
+        eloraTr.localScale = new Vector3(eloraBaseScale.x, eloraBaseScale.y * breath, 1f);
     }
 
     private void UpdateKidSpriteDirection(Vector2 dir)
     {
-        if (playerSr == null) return;
-        playerSr.sprite = sprAetherFront;
-        if (Mathf.Abs(dir.x) > 0.1f)
-            playerSr.flipX = dir.x < 0f;
+        if (playerSr == null || aetherDirs == null) return;
+        playerDir = VectorToDirIndex(dir);
+        int frame = isPlayerMoving ? (Mathf.FloorToInt(walkAnimPhase) % 4) : (Mathf.FloorToInt(idleAnimPhase * 3.6f) % 4);
+        Sprite s = aetherDirs[playerDir][frame];
+        if (s != null) playerSr.sprite = s;
+        playerSr.flipX = false;
     }
 
     private Vector3 ComputeClampedCameraTarget(Vector3 focusPos, bool inside)
@@ -1453,42 +1518,50 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private void FaceEachOther()
     {
         if (playerTr == null || eloraTr == null) return;
-        float dx = eloraTr.position.x - playerTr.position.x;
-        if (playerSr != null)
+        Vector2 delta = (Vector2)(eloraTr.position - playerTr.position);
+        playerDir = VectorToDirIndex(delta);
+        eloraDir  = VectorToDirIndex(-delta);
+
+        if (playerSr != null && aetherDirs != null)
         {
-            playerSr.sprite = sprAetherFront;
-            playerSr.flipX = dx < 0f;
+            playerSr.sprite = aetherDirs[playerDir][0];
+            playerSr.flipX = false;
         }
-        if (eloraSr != null)
+        if (eloraSr != null && eloraDirs != null)
         {
-            eloraSr.sprite = sprEloraFront;
-            eloraSr.flipX = dx < 0f; // elora_kid_chibi default menghadap kiri-depan
+            eloraSr.sprite = eloraDirs[eloraDir][0];
+            eloraSr.flipX = false;
         }
     }
 
     private IEnumerator MoveEloraTo(Vector2 target, float speed)
     {
         if (eloraTr == null) yield break;
+        eloraIsMoving = true;
         if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
 
+        float ePhase = 0f;
         while (Vector2.Distance(eloraTr.position, target) > 0.14f)
         {
             Vector2 cur = eloraTr.position;
             Vector2 to = (target - cur).normalized;
             eloraTr.position = Vector2.MoveTowards(cur, target, speed * Time.deltaTime);
 
-            if (eloraSr != null)
+            ePhase += Time.deltaTime * 9.5f;
+            eloraDir = VectorToDirIndex(to);
+            if (eloraSr != null && eloraDirs != null)
             {
-                eloraSr.sprite = sprEloraFront;
-                if (Mathf.Abs(to.x) > 0.1f)
-                    eloraSr.flipX = to.x > 0f; // elora_kid_chibi menghadap kiri saat flipX=false
+                eloraSr.sprite = eloraDirs[eloraDir][Mathf.FloorToInt(ePhase) % 4];
+                eloraSr.flipX = false;
             }
             yield return null;
         }
 
-        if (eloraSr != null)
+        eloraDir = 0;
+        eloraIsMoving = false;
+        if (eloraSr != null && eloraDirs != null)
         {
-            eloraSr.sprite = sprEloraFront;
+            eloraSr.sprite = eloraDirs[0][0];
             eloraSr.flipX = false;
         }
         if (eloraPromptMarker != null) eloraPromptMarker.SetActive(true);

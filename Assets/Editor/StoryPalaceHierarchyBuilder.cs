@@ -446,11 +446,11 @@ public static class StoryPalaceHierarchyBuilder
     {
         var go = new GameObject("YoungAether");
         go.transform.position = new Vector3(-21.2f, -2.5f, 0f);
-        go.transform.localScale = new Vector3(0.52f, 0.52f, 1f);
+        go.transform.localScale = new Vector3(0.44f, 0.44f, 1f);
         var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = LoadChar("aether_kid_chibi");
+        sr.sprite = LoadChar("aether_chibi_down_0");
         var ys = go.AddComponent<YSortSprite>();
-        ys.Configure(-0.50f, 5, true);
+        ys.Configure(-0.55f, 5, true);
 
         var rb = go.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Dynamic;
@@ -461,10 +461,10 @@ public static class StoryPalaceHierarchyBuilder
         rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
 
         var col = go.AddComponent<BoxCollider2D>();
-        col.offset = new Vector2(0f, -0.62f);
-        col.size = new Vector2(0.72f, 0.52f);
+        col.offset = new Vector2(0f, -0.82f);
+        col.size = new Vector2(0.80f, 0.62f);
 
-        CreateChildSprite(go.transform, "Shadow", "radial_glow_48", new Vector3(0f, -0.88f, 0f), new Vector3(1.05f, 0.34f, 1f), -290, new Color(0.05f, 0.02f, 0.12f, 0.65f));
+        CreateChildSprite(go.transform, "Shadow", "radial_glow_48", new Vector3(0f, -1.24f, 0f), new Vector3(1.20f, 0.38f, 1f), -290, new Color(0.05f, 0.02f, 0.12f, 0.65f));
         return go;
     }
 
@@ -472,14 +472,14 @@ public static class StoryPalaceHierarchyBuilder
     {
         var go = new GameObject("YoungElora");
         go.transform.position = new Vector3(-9.5f, -1.8f, 0f);
-        go.transform.localScale = new Vector3(0.50f, 0.50f, 1f);
+        go.transform.localScale = new Vector3(0.43f, 0.43f, 1f);
         var sr = go.AddComponent<SpriteRenderer>();
-        sr.sprite = LoadChar("elora_kid_chibi");
+        sr.sprite = LoadChar("elora_chibi_down_0");
         var ys = go.AddComponent<YSortSprite>();
-        ys.Configure(-0.49f, 4, true);
+        ys.Configure(-0.54f, 4, true);
 
-        CreateChildSprite(go.transform, "Shadow", "radial_glow_48", new Vector3(0f, -0.88f, 0f), new Vector3(1.05f, 0.34f, 1f), -290, new Color(0.05f, 0.02f, 0.12f, 0.62f));
-        CreateWorldText(go.transform, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.35f, 0f), 3.0f, 200);
+        CreateChildSprite(go.transform, "Shadow", "radial_glow_48", new Vector3(0f, -1.24f, 0f), new Vector3(1.20f, 0.38f, 1f), -290, new Color(0.05f, 0.02f, 0.12f, 0.62f));
+        CreateWorldText(go.transform, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.56f, 0f), 3.0f, 200);
         return go;
     }
 
