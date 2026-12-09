@@ -63,6 +63,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public float waitTimer;
         public int facingDir;
         public float walkPhase;
+        public Vector2 logicalPos;
     }
 
     private Camera mainCam;
@@ -712,7 +713,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
             wpIndex = townNpcs.Count % (spec.route != null && spec.route.Length > 0 ? spec.route.Length : 1),
             waitTimer = (townNpcs.Count % 4) * 0.55f,
             facingDir = spec.pauseDir,
-            walkPhase = townNpcs.Count * 0.9f
+            walkPhase = townNpcs.Count * 0.9f,
+            logicalPos = new Vector2(tr.position.x, tr.position.y)
         });
     }
 
@@ -1688,16 +1690,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
             bool isTalking = (activeTalkingNpc == n);
             bool isSaluting = n.saluteTimer > 0f;
-            float distToPlayer = playerTr != null ? Vector2.Distance(playerTr.position, n.tr.position) : 99f;
+            float distToPlayer = playerTr != null ? Vector2.Distance((Vector2)playerTr.position, n.logicalPos) : 99f;
             bool playerNear = distToPlayer < (n.isGuard ? 3.25f : 2.35f);
             bool isMoving = false;
-            Vector2 toPlayer = playerTr != null ? (Vector2)(playerTr.position - n.tr.position) : Vector2.down;
+            Vector2 toPlayer = playerTr != null ? ((Vector2)playerTr.position - n.logicalPos) : Vector2.down;
 
             if (isTalking || isSaluting || playerNear || isCutscene)
             {
+                n.tr.position = new Vector3(n.logicalPos.x, n.logicalPos.y, 0f);
                 if (n.isGuard && playerTr != null)
                 {
-                    // Prajurit selalu berdiri tegak (zero kuda-kuda serang) sekaligus terus mengamati arah MC di dekatnya!
                     bool playerBehind = !isSaluting && toPlayer.y > 0.65f && Mathf.Abs(toPlayer.y) >= Mathf.Abs(toPlayer.x) * 0.72f;
                     n.facingDir = playerBehind ? 3 : 0;
                 }
@@ -1712,14 +1714,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 {
                     n.waitTimer -= dt;
                     n.facingDir = n.isGuard ? 0 : n.pauseDir;
+                    n.tr.position = new Vector3(n.logicalPos.x, n.logicalPos.y, 0f);
                 }
                 else
                 {
-                    Vector2 cur = n.tr.position;
                     Vector2 target = n.route[n.wpIndex];
-                    Vector2 toTarget = target - cur;
+                    Vector2 toTarget = target - n.logicalPos;
                     if (toTarget.sqrMagnitude < 0.0025f)
                     {
+                        n.logicalPos = target;
                         n.tr.position = new Vector3(target.x, target.y, 0f);
                         n.wpIndex = (n.wpIndex + 1) % n.route.Length;
                         n.waitTimer = n.pauseDuration;
@@ -1727,10 +1730,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
                     }
                     else
                     {
-                        Vector2 next = Vector2.MoveTowards(cur, target, n.moveSpeed * dt);
-                        n.tr.position = new Vector3(next.x, next.y, 0f);
+                        // Kecepatan berdenyut halus sesuai irama dorongan kaki + pelan lembut saat tiba di titik berhenti
+                        float preArc = Mathf.Abs(Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f));
+                        float edgeEase = Mathf.Clamp01(toTarget.magnitude * 1.6f);
+                        float curSpeed = n.moveSpeed * (0.76f + 0.44f * preArc) * Mathf.Max(0.45f, edgeEase);
+                        n.logicalPos = Vector2.MoveTowards(n.logicalPos, target, curSpeed * dt);
                         n.facingDir = VectorToDirIndex(toTarget);
-                        n.walkPhase += dt * (5.6f + n.moveSpeed * 1.9f);
+                        n.walkPhase += dt * (5.8f + n.moveSpeed * 1.8f);
+                        float stepY = Mathf.Abs(Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f)) * (n.isGuard ? 0.045f : 0.065f);
+                        n.tr.position = new Vector3(n.logicalPos.x, n.logicalPos.y + stepY, 0f);
                         isMoving = true;
                     }
                 }
@@ -1744,9 +1752,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             }
             else
             {
-                int frame = isMoving
-                    ? (Mathf.FloorToInt(n.walkPhase) % 4)
-                    : (n.isGuard ? 0 : ((Mathf.FloorToInt(phase * 1.05f) % 2) == 0 ? 0 : 2));
+                int frame = isMoving ? (Mathf.FloorToInt(n.walkPhase) % 4) : 0;
                 Sprite spr = n.dirFrames[dir][frame];
                 if (spr != null) n.sr.sprite = spr;
 
@@ -1771,11 +1777,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
             }
             else if (isMoving)
             {
-                float hop = Mathf.Abs(Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f));
-                float tilt = Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f) * 2.4f;
+                float strideSin = Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f);
+                float liftArc = Mathf.Abs(strideSin);
+                // Sedikit memantul padat saat kaki menapak tanah (1-liftArc), tidak ditarik melar ke bawah
+                float contactSquash = (1f - liftArc) * 0.022f;
+                float tilt = strideSin * 2.0f;
                 n.tr.localScale = new Vector3(
-                    n.baseScale.x * (1f - hop * 0.024f),
-                    n.baseScale.y * (1f + hop * 0.055f),
+                    n.baseScale.x * (1f + contactSquash * 0.5f),
+                    n.baseScale.y * (1f - contactSquash),
                     1f);
                 n.tr.localRotation = Quaternion.Euler(0f, 0f, tilt);
             }
