@@ -17,7 +17,7 @@ public class StoryChildhoodImporter : AssetPostprocessor
         if (ti == null) return;
 
         string fileName = System.IO.Path.GetFileNameWithoutExtension(norm);
-        bool isPixelEnv = norm.Contains("/Env/");
+        bool isPixelEnv = norm.Contains("/Env/") || norm.Contains("/Town/");
         bool isSoftGlow = fileName.StartsWith("radial_glow");
         ti.textureType = TextureImporterType.Sprite;
         ti.spriteImportMode = SpriteImportMode.Single;

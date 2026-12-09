@@ -42,8 +42,8 @@ public static class StoryPalaceHierarchyBuilder
         }
         cam.orthographic = true;
         cam.orthographicSize = 4.6f;
-        cam.backgroundColor = new Color(0.08f, 0.05f, 0.16f, 1f);
-        cam.transform.position = new Vector3(-20.0f, -1.5f, -10f);
+        cam.backgroundColor = new Color(0.54f, 0.76f, 0.94f, 1f);
+        cam.transform.position = new Vector3(-21.0f, -1.5f, -10f);
 
         // Pastikan StoryController memiliki StoryScene & ChildhoodFlashbackController
         GameObject scGo = GameObject.Find("StoryController");
@@ -52,6 +52,7 @@ public static class StoryPalaceHierarchyBuilder
         ChildhoodFlashbackController ctrl = scGo.GetComponent<ChildhoodFlashbackController>();
         if (ctrl == null) ctrl = scGo.AddComponent<ChildhoodFlashbackController>();
 
+        GameObject townRoot      = BuildArea0Town(out GameObject townBeacon);
         GameObject courtyardRoot = BuildArea1Courtyard(out GameObject keepBeacon);
         GameObject interiorRoot  = BuildArea2Interior(out GameObject riftRoot);
         GameObject aetherGo      = BuildYoungAether();
@@ -59,18 +60,25 @@ public static class StoryPalaceHierarchyBuilder
         GameObject waypointsRoot = BuildWaypointsAndTriggers();
         BuildAmbientMotes();
 
-        // Mulai dengan Area 1 aktif di Edit Mode & Area 2 siap di-toggle
-        courtyardRoot.SetActive(true);
+        // Mulai dengan Area 0 (Kota Asteria Siang) aktif di Edit Mode
+        townRoot.SetActive(true);
+        courtyardRoot.SetActive(false);
         interiorRoot.SetActive(false);
 
         // Sambungkan semua referensi SerializeField pada ChildhoodFlashbackController
         var so = new SerializedObject(ctrl);
-        so.FindProperty("courtyardRoot").objectReferenceValue = courtyardRoot;
-        so.FindProperty("interiorRoot").objectReferenceValue  = interiorRoot;
-        so.FindProperty("playerTr").objectReferenceValue      = aetherGo.transform;
-        so.FindProperty("eloraTr").objectReferenceValue       = eloraGo.transform;
-        so.FindProperty("gateBeaconMarker").objectReferenceValue = keepBeacon;
-        so.FindProperty("riftVortexRoot").objectReferenceValue   = riftRoot;
+        so.FindProperty("townRoot").objectReferenceValue              = townRoot;
+        so.FindProperty("courtyardRoot").objectReferenceValue         = courtyardRoot;
+        so.FindProperty("interiorRoot").objectReferenceValue          = interiorRoot;
+        so.FindProperty("playerTr").objectReferenceValue              = aetherGo.transform;
+        so.FindProperty("eloraTr").objectReferenceValue               = eloraGo.transform;
+        so.FindProperty("townGateBeaconMarker").objectReferenceValue  = townBeacon;
+        so.FindProperty("gateBeaconMarker").objectReferenceValue      = keepBeacon;
+        so.FindProperty("riftVortexRoot").objectReferenceValue        = riftRoot;
+        so.FindProperty("townSpawnTr").objectReferenceValue           = waypointsRoot.transform.Find("Spawn_TownStart");
+        so.FindProperty("spotMarketTr").objectReferenceValue          = waypointsRoot.transform.Find("Spot_0_MarketPlay");
+        so.FindProperty("spotNoblePlazaTr").objectReferenceValue      = waypointsRoot.transform.Find("Spot_0b_NoblePlaza");
+        so.FindProperty("triggerTownExitTr").objectReferenceValue     = waypointsRoot.transform.Find("Trigger_EnterCourtyard");
         so.FindProperty("courtyardSpawnTr").objectReferenceValue      = waypointsRoot.transform.Find("Spawn_CourtyardStart");
         so.FindProperty("spotTrainingTr").objectReferenceValue        = waypointsRoot.transform.Find("Spot_1_TrainingYard");
         so.FindProperty("spotFountainTr").objectReferenceValue        = waypointsRoot.transform.Find("Spot_2_FountainPlaza");
@@ -82,31 +90,40 @@ public static class StoryPalaceHierarchyBuilder
 
         EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         EditorSceneManager.SaveScene(SceneManager.GetActiveScene());
-        Debug.Log("[StoryPalaceHierarchyBuilder] Berhasil membangun Istana Asteria Raksasa langsung di Hierarchy StoryScene!");
+        Debug.Log("[StoryPalaceHierarchyBuilder] Berhasil membangun Kota Asteria & Istana Raksasa langsung di Hierarchy StoryScene!");
+    }
+
+    [MenuItem("Tools/Story/Preview Area 0 - Kota Asteria (Siang-Sore)")]
+    public static void PreviewArea0Town()
+    {
+        ToggleAreaPreview(0);
     }
 
     [MenuItem("Tools/Story/Preview Area 1 - Halaman Istana (Luar)")]
     public static void PreviewArea1Courtyard()
     {
-        ToggleAreaPreview(showInside: false);
+        ToggleAreaPreview(1);
     }
 
     [MenuItem("Tools/Story/Preview Area 2 - Dalam Istana (Aula Tahta)")]
     public static void PreviewArea2Interior()
     {
-        ToggleAreaPreview(showInside: true);
+        ToggleAreaPreview(2);
     }
 
-    private static void ToggleAreaPreview(bool showInside)
+    private static void ToggleAreaPreview(int zoneIndex)
     {
+        var a0 = FindInActiveScene("Area0_KotaAsteria");
         var a1 = FindInActiveScene("Area1_HalamanIstana");
         var a2 = FindInActiveScene("Area2_DalamIstana");
-        if (a1 != null) a1.SetActive(!showInside);
-        if (a2 != null) a2.SetActive(showInside);
+        if (a0 != null) a0.SetActive(zoneIndex == 0);
+        if (a1 != null) a1.SetActive(zoneIndex == 1);
+        if (a2 != null) a2.SetActive(zoneIndex == 2);
 
         if (SceneView.lastActiveSceneView != null)
         {
-            SceneView.lastActiveSceneView.LookAt(showInside ? new Vector3(0f, 1.5f, 0f) : new Vector3(0f, 2.0f, 0f));
+            Vector3 focus = zoneIndex == 0 ? new Vector3(-6f, 0f, 0f) : (zoneIndex == 1 ? new Vector3(0f, 2f, 0f) : new Vector3(0f, 1.5f, 0f));
+            SceneView.lastActiveSceneView.LookAt(focus);
             SceneView.lastActiveSceneView.Repaint();
         }
     }
@@ -124,7 +141,7 @@ public static class StoryPalaceHierarchyBuilder
     {
         string[] names =
         {
-            "Area1_HalamanIstana", "Area2_DalamIstana", "YoungAether",
+            "Area0_KotaAsteria", "Area1_HalamanIstana", "Area2_DalamIstana", "YoungAether",
             "YoungElora", "Story_Waypoints_And_Triggers", "Palace_AmbientMotes"
         };
         foreach (string n in names)
@@ -140,9 +157,153 @@ public static class StoryPalaceHierarchyBuilder
         return AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Story/Childhood/Env/" + fileName + ".png");
     }
 
+    private static Sprite LoadTown(string fileName)
+    {
+        return AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Story/Childhood/Town/" + fileName + ".png");
+    }
+
     private static Sprite LoadChar(string fileName)
     {
         return AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Resources/Story/Childhood/Chars/" + fileName + ".png");
+    }
+
+    private static GameObject BuildArea0Town(out GameObject townBeacon)
+    {
+        var rootGo = new GameObject("Area0_KotaAsteria");
+        Transform root = rootGo.transform;
+
+        CreateChildSprite(root, "TownSky", "solid_white_4x4", new Vector3(0f, 1.5f, 5f), new Vector3(92f, 46f, 1f), -500, new Color(0.56f, 0.78f, 0.96f, 1f));
+        CreateChildSprite(root, "TownSunsetVeil", "solid_white_4x4", new Vector3(0f, 0f, -1f), new Vector3(92f, 46f, 1f), 175, new Color(1f, 0.46f, 0.12f, 0f));
+
+        // 1. Lantai Kota (Pasar Barat Cobblestone & Plaza Bangsawan Timur Marble)
+        var floorGroup = new GameObject("Town_Floor").transform;
+        floorGroup.SetParent(root, false);
+        Sprite cobble = LoadEnv("tile_cobble_path");
+        Sprite cross  = LoadEnv("tile_crossroad");
+        Sprite crest  = LoadEnv("tile_crest_gold");
+        Sprite marble = LoadEnv("tile_marble_check");
+        for (int ix = -9; ix <= 5; ix++)
+        {
+            float gx = ix * 3.15f;
+            for (int iy = -2; iy <= 1; iy++)
+            {
+                float gy = iy * 2.75f - 0.65f;
+                Sprite s = ix >= 1 && marble != null ? marble : cobble;
+                if (ix == -4 && iy == 0 && cross != null) s = cross;
+                else if (ix == 3 && iy == 0 && crest != null) s = crest;
+                CreateTile(floorGroup, "TownFloor_" + ix + "_" + iy, s, new Vector2(gx, gy), 3.15f, -420);
+            }
+        }
+        for (int ix = 6; ix <= 9; ix++)
+        {
+            for (int iy = -2; iy <= 1; iy++)
+                CreateTile(floorGroup, "EastFloor_" + ix + "_" + iy, cobble, new Vector2(ix * 3.15f, iy * 2.75f - 0.65f), 3.15f, -420);
+        }
+
+        // 2. Kawasan Pasar & Toko Kota (Skala Seimbang vs Anak 1.10 unit!)
+        var marketGroup = new GameObject("Market_Wing").transform;
+        marketGroup.SetParent(root, false);
+        SpawnTownProp(marketGroup, "Bldg_Bakery",        "bldg_bakery",         new Vector2(-14.6f,  5.2f), 2.25f, 0, true, -2.5f);
+        SpawnTownProp(marketGroup, "Bldg_FlowerShop",    "bldg_flower_shop",    new Vector2( -5.2f,  5.3f), 2.15f, 0, true, -2.5f);
+        SpawnTownProp(marketGroup, "Bldg_PotteryShop",   "bldg_pottery_shop",   new Vector2(-18.2f, -5.0f), 2.20f, 0, true, -2.1f);
+        SpawnTownProp(marketGroup, "Bldg_ArmoryShop",    "bldg_armory_shop",    new Vector2( -4.2f, -5.0f), 2.25f, 0, true, -2.1f);
+
+        SpawnTownProp(marketGroup, "Stall_Bakery",       "stall_bakery",        new Vector2(-14.2f,  0.9f), 1.85f, 0, true, -0.95f);
+        SpawnTownProp(marketGroup, "Bakery_Oven",        "bakery_oven",         new Vector2(-17.4f,  1.3f), 1.65f, 0, true, -0.85f);
+        SpawnTownProp(marketGroup, "Bakery_CounterPie",  "bakery_counter_pie",  new Vector2(-11.4f,  0.6f), 1.65f, 0, true, -0.55f);
+        SpawnTownProp(marketGroup, "Bakery_ShelfBread",  "bakery_shelf_bread",  new Vector2(-17.3f,  2.8f), 1.70f, 0, true, -0.75f);
+        SpawnTownProp(marketGroup, "Bakery_DoughTable",  "bakery_dough_table",  new Vector2(-11.0f,  2.2f), 1.60f, 0, true, -0.60f);
+        SpawnTownProp(marketGroup, "Bakery_Baskets",     "bakery_baskets",      new Vector2(-15.9f,  0.3f), 1.55f, 0, true, -0.45f);
+        SpawnTownProp(marketGroup, "Sign_Bakery",        "sign_bakery",         new Vector2(-16.1f, -0.35f),1.65f, 0, true, -0.45f);
+
+        SpawnTownProp(marketGroup, "Stall_Flower",       "stall_flower",        new Vector2( -4.6f,  1.0f), 1.85f, 0, true, -0.85f);
+        SpawnTownProp(marketGroup, "Flower_Cart",        "flower_cart",         new Vector2( -1.8f,  0.7f), 1.70f, 0, true, -0.75f);
+        SpawnTownProp(marketGroup, "Flower_Trellis",     "flower_trellis_arch", new Vector2( -8.0f,  1.2f), 1.95f, 0, true, -0.85f);
+        SpawnTownProp(marketGroup, "Table_Tiara",        "table_tiara",         new Vector2( -6.6f,  1.8f), 1.65f, 0, true, -0.55f);
+        SpawnTownProp(marketGroup, "Table_Ribbons",      "table_ribbons",       new Vector2( -2.6f,  2.1f), 1.65f, 0, true, -0.55f);
+        SpawnTownProp(marketGroup, "Bench_PurpleTown",   "bench_purple_town",   new Vector2( -5.8f, -0.4f), 1.65f, 0, true, -0.45f);
+        SpawnTownProp(marketGroup, "Sign_FlowerBoard",   "sign_flower_board",   new Vector2( -7.6f, -0.2f), 1.60f, 0, true, -0.45f);
+
+        SpawnTownProp(marketGroup, "Stall_Pottery",      "stall_pottery",       new Vector2(-14.8f, -4.7f), 1.85f, 0, true, -0.75f);
+        SpawnTownProp(marketGroup, "Pottery_Shelf",      "pottery_shelf",       new Vector2(-12.2f, -5.4f), 1.65f, 0, true, -0.55f);
+        SpawnTownProp(marketGroup, "Jewel_Case",         "jewel_case",          new Vector2(-10.0f, -5.4f), 1.65f, 0, true, -0.50f);
+        SpawnTownProp(marketGroup, "Jewel_Table",        "jewel_table",         new Vector2( -7.8f, -5.4f), 1.65f, 0, true, -0.50f);
+        SpawnTownProp(marketGroup, "Armory_Workbench",   "armory_workbench",    new Vector2( -0.9f, -5.6f), 1.65f, 0, true, -0.50f);
+        SpawnTownProp(marketGroup, "Town_BarrelsStack",  "town_barrels_stack",  new Vector2(-21.2f, -5.6f), 1.65f, 0, true, -0.55f);
+        SpawnTownProp(marketGroup, "Town_CratesStack",   "town_crates_stack",   new Vector2(-23.2f, -5.6f), 1.65f, 0, true, -0.55f);
+        SpawnTownProp(marketGroup, "Town_CartHay",       "town_cart_hay",       new Vector2(-20.4f,  1.3f), 2.00f, 0, true, -0.70f);
+        SpawnTownProp(marketGroup, "Town_CartBarrels",   "town_cart_barrels",   new Vector2(-23.5f,  1.3f), 2.00f, 0, true, -0.70f);
+
+        // 3. Plaza Bangsawan & Rumah Megah Timur
+        var plazaGroup = new GameObject("NoblePlaza_Wing").transform;
+        plazaGroup.SetParent(root, false);
+        SpawnTownProp(plazaGroup, "Bldg_ManorCity",      "bldg_manor_city",     new Vector2(  4.2f,  5.2f), 2.35f, 0, true, -2.4f);
+        SpawnTownProp(plazaGroup, "Bldg_ManorTower",     "bldg_manor_tower",    new Vector2( 13.6f,  5.4f), 2.30f, 0, true, -2.6f);
+        SpawnTownProp(plazaGroup, "Gate_NobleGriffin",   "gate_noble_griffin",  new Vector2(  8.8f,  3.3f), 2.45f, 0, true, -0.85f);
+        SpawnTownProp(plazaGroup, "Fence_Noble_L",       "fence_noble",         new Vector2(  3.4f,  2.9f), 2.20f, 0, true, -0.60f);
+        SpawnTownProp(plazaGroup, "Fence_Noble_R",       "fence_noble",         new Vector2( 14.2f,  2.9f), 2.20f, 0, true, -0.60f);
+        SpawnTownProp(plazaGroup, "Fountain_Noble",      "fountain_noble",      new Vector2(  8.8f,  0.35f),2.45f, 0, true, -0.90f);
+        SpawnTownProp(plazaGroup, "Topiary_Cypress_L",   "topiary_cypress",     new Vector2(  6.0f,  1.8f), 2.15f, 0, true, -0.80f);
+        SpawnTownProp(plazaGroup, "Topiary_Cypress_R",   "topiary_cypress",     new Vector2( 11.6f,  1.8f), 2.15f, 0, true, -0.80f);
+        SpawnTownProp(plazaGroup, "Topiary_Round_L",     "topiary_round_noble", new Vector2(  6.0f, -0.6f), 2.15f, 0, true, -0.75f);
+        SpawnTownProp(plazaGroup, "Topiary_Round_R",     "topiary_round_noble", new Vector2( 11.6f, -0.6f), 2.15f, 0, true, -0.75f);
+        SpawnTownProp(plazaGroup, "Statue_Noble_L",      "statue_noble",        new Vector2(  4.6f,  0.6f), 2.15f, 0, true, -0.75f);
+        SpawnTownProp(plazaGroup, "Statue_Noble_R",      "statue_noble",        new Vector2( 13.0f,  0.6f), 2.15f, 0, true, -0.75f);
+        SpawnTownProp(plazaGroup, "Bench_Noble_L",       "bench_noble",         new Vector2(  6.2f, -2.5f), 1.85f, 0, true, -0.45f);
+        SpawnTownProp(plazaGroup, "Bench_Noble_R",       "bench_noble",         new Vector2( 11.4f, -2.5f), 1.85f, 0, true, -0.45f);
+        SpawnTownProp(plazaGroup, "Town_WellRoof",       "town_well_roof",      new Vector2(  0.2f, -3.5f), 2.10f, 0, true, -0.75f);
+        SpawnTownProp(plazaGroup, "Town_NoticeBoard",    "town_notice_board",   new Vector2(  2.2f,  1.5f), 2.00f, 0, true, -0.65f);
+        SpawnTownProp(plazaGroup, "Town_CarriageSide",   "town_carriage_side",  new Vector2( 12.2f, -5.8f), 2.15f, 0, true, -0.80f);
+
+        SpawnTownGlowProp(plazaGroup, "Town_Lamp_W",  "town_lamp_double", new Vector2(-18.5f,  1.4f), 2.25f, new Vector3(0f, 0.35f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
+        SpawnTownGlowProp(plazaGroup, "Town_Lamp_M",  "town_lamp_double", new Vector2( -9.5f, -3.5f), 2.25f, new Vector3(0f, 0.35f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
+        SpawnTownGlowProp(plazaGroup, "Town_Lamp_PL", "lamp_noble",       new Vector2(  4.2f, -3.2f), 2.15f, new Vector3(0f, 0.25f, 0f), new Color(1f, 0.76f, 0.38f, 0.14f));
+        SpawnTownGlowProp(plazaGroup, "Town_Lamp_PR", "lamp_noble",       new Vector2( 13.4f, -3.2f), 2.15f, new Vector3(0f, 0.25f, 0f), new Color(1f, 0.76f, 0.38f, 0.14f));
+        SpawnTownGlowProp(plazaGroup, "Town_Lamp_E",  "town_lamp_double", new Vector2( 15.2f,  1.4f), 2.25f, new Vector3(0f, 0.35f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
+
+        // 4. Jembatan Batu & Gerbang Kota Timur -> Istana
+        var gateGroup = new GameObject("Town_EastGate").transform;
+        gateGroup.SetParent(root, false);
+        SpawnProp(gateGroup, "Town_Moat_N",       "water_moat",         new Vector2(18.2f,  2.5f), 3.8f, -430, false);
+        SpawnProp(gateGroup, "Town_Moat_M",       "water_moat",         new Vector2(18.2f, -1.3f), 3.8f, -430, false);
+        SpawnProp(gateGroup, "Town_Moat_S",       "water_moat",         new Vector2(18.2f, -5.1f), 3.8f, -430, false);
+        SpawnTownProp(gateGroup, "Town_Bridge_Main",  "town_bridge_large", new Vector2(18.2f, -1.2f), 2.55f, -350, false);
+        SpawnTownProp(gateGroup, "Town_Bridge_South", "town_bridge_stone", new Vector2(18.2f, -5.2f), 2.45f, -350, false);
+        SpawnTownProp(gateGroup, "Town_Drawbridge",   "town_drawbridge",   new Vector2(18.2f,  2.5f), 2.45f, -350, false);
+        SpawnTownProp(gateGroup, "Town_Wall_N",       "town_wall_rampart", new Vector2(21.4f,  2.2f), 2.95f, -265, false);
+        SpawnTownProp(gateGroup, "Town_Gatehouse",    "town_gatehouse",    new Vector2(24.6f,  2.1f), 3.15f, -260, false);
+        SpawnTownProp(gateGroup, "Town_Tower_R",      "town_tower",        new Vector2(28.0f,  2.2f), 2.95f, -258, false);
+        townBeacon = CreateWorldText(gateGroup, "TownGate_EnterMarker", ">> PULANG KE HALAMAN ISTANA <<", new Vector3(24.6f, 1.75f, 0f), 3.4f, 220);
+        townBeacon.SetActive(false);
+
+        // 5. Warga, Pedagang, & Prajurit Kota Asteria
+        var npcGroup = new GameObject("Town_NPCs").transform;
+        npcGroup.SetParent(root, false);
+        SpawnTownProp(npcGroup, "NPC_Baker",              "npc_baker_down_0",        new Vector2(-15.0f,  0.25f), 2.25f, 0, true, -0.55f);
+        SpawnTownProp(npcGroup, "NPC_BreadWoman",         "npc_bread_woman_down_0",  new Vector2(-10.8f, -0.35f), 2.18f, 0, true, -0.55f);
+        SpawnTownProp(npcGroup, "NPC_Florist",            "npc_florist_down_0",      new Vector2( -4.8f,  0.35f), 2.85f, 0, true, -0.55f);
+        SpawnTownProp(npcGroup, "NPC_TownBoy",            "npc_town_boy_down_0",     new Vector2( -1.0f, -4.45f), 1.34f, 0, true, -0.55f);
+        SpawnTownProp(npcGroup, "NPC_TownWoman",          "npc_town_woman_down_0",   new Vector2(  5.4f,  0.15f), 1.60f, 0, true, -0.55f);
+        SpawnTownProp(npcGroup, "NPC_TownMan",            "npc_town_man_down_0",     new Vector2( 12.0f, -4.35f), 1.65f, 0, true, -0.55f);
+        SpawnTownProp(npcGroup, "NPC_Guard_Spear_Gate",   "npc_guard_spear_down_0",  new Vector2( 21.6f,  0.95f), 1.72f, 0, true, -0.55f);
+        SpawnTownProp(npcGroup, "NPC_Guard_Shield_Gate",  "npc_guard_shield_down_0", new Vector2( 21.6f, -2.55f), 1.74f, 0, true, -0.55f);
+
+        // 6. Colliders Area 0
+        var colGroup = new GameObject("Town_Colliders").transform;
+        colGroup.SetParent(root, false);
+        CreateBoxCol(colGroup, "Col_NorthTown",      new Vector2( -2.0f,  4.8f), new Vector2(46.0f, 2.0f));
+        CreateBoxCol(colGroup, "Col_SouthTown",      new Vector2(  0.0f, -8.2f), new Vector2(58.0f, 1.8f));
+        CreateBoxCol(colGroup, "Col_WestTown",       new Vector2(-28.0f, -1.5f), new Vector2( 2.0f,18.0f));
+        CreateBoxCol(colGroup, "Col_EastTown",       new Vector2( 28.0f, -1.5f), new Vector2( 2.0f,18.0f));
+        CreateBoxCol(colGroup, "Col_NobleFountain",  new Vector2(  8.8f,  0.3f), new Vector2( 2.6f, 1.6f));
+        CreateBoxCol(colGroup, "Col_CanalGap_N",     new Vector2( 18.2f,  0.8f), new Vector2( 2.2f, 1.1f));
+        CreateBoxCol(colGroup, "Col_CanalGap_M",     new Vector2( 18.2f, -3.2f), new Vector2( 2.2f, 1.6f));
+        CreateBoxCol(colGroup, "Col_PotteryShop",    new Vector2(-18.2f, -5.0f), new Vector2( 7.6f, 2.4f));
+        CreateBoxCol(colGroup, "Col_ArmoryShop",     new Vector2( -4.2f, -5.0f), new Vector2( 7.2f, 2.4f));
+        CreateBoxCol(colGroup, "Col_TownWell",       new Vector2(  0.2f, -3.5f), new Vector2( 1.5f, 1.1f));
+        CreateBoxCol(colGroup, "Col_Carriage",       new Vector2( 12.2f, -5.8f), new Vector2( 4.1f, 1.4f));
+
+        return rootGo;
     }
 
     private static GameObject BuildArea1Courtyard(out GameObject keepBeacon)
@@ -445,7 +606,7 @@ public static class StoryPalaceHierarchyBuilder
     private static GameObject BuildYoungAether()
     {
         var go = new GameObject("YoungAether");
-        go.transform.position = new Vector3(-21.2f, -2.5f, 0f);
+        go.transform.position = new Vector3(-22.2f, -2.4f, 0f);
         go.transform.localScale = new Vector3(0.44f, 0.44f, 1f);
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = LoadChar("aether_chibi_down_0");
@@ -471,7 +632,7 @@ public static class StoryPalaceHierarchyBuilder
     private static GameObject BuildYoungElora()
     {
         var go = new GameObject("YoungElora");
-        go.transform.position = new Vector3(-9.5f, -1.8f, 0f);
+        go.transform.position = new Vector3(-12.6f, -1.6f, 0f);
         go.transform.localScale = new Vector3(0.43f, 0.43f, 1f);
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = LoadChar("elora_chibi_down_0");
@@ -486,6 +647,13 @@ public static class StoryPalaceHierarchyBuilder
     private static GameObject BuildWaypointsAndTriggers()
     {
         var root = new GameObject("Story_Waypoints_And_Triggers");
+        CreatePoint(root.transform, "Spawn_TownStart", new Vector2(-22.2f, -2.4f));
+        CreatePoint(root.transform, "Spot_0_MarketPlay", new Vector2(-12.6f, -1.6f));
+        CreatePoint(root.transform, "Spot_0b_NoblePlaza", new Vector2(8.8f, -1.4f));
+        CreatePoint(root.transform, "Trigger_EnterCourtyard", new Vector2(24.6f, 0.25f));
+        CreatePoint(root.transform, "Bounds_Town_SW", new Vector2(-26.8f, -7.0f));
+        CreatePoint(root.transform, "Bounds_Town_NE", new Vector2( 26.8f,  3.8f));
+
         CreatePoint(root.transform, "Spawn_CourtyardStart", new Vector2(-21.2f, -2.5f));
         CreatePoint(root.transform, "Spot_1_TrainingYard", new Vector2(-9.5f, -1.8f));
         CreatePoint(root.transform, "Spot_2_FountainPlaza", new Vector2(12.0f, -2.6f));
@@ -564,7 +732,16 @@ public static class StoryPalaceHierarchyBuilder
 
     private static Transform SpawnProp(Transform parent, string name, string envSprite, Vector2 pos, float scale, int fixedOrder, bool useYSort, float footOffset = 0f)
     {
-        Sprite s = LoadEnv(envSprite);
+        return SpawnSpriteProp(parent, name, LoadEnv(envSprite), pos, scale, fixedOrder, useYSort, footOffset);
+    }
+
+    private static Transform SpawnTownProp(Transform parent, string name, string townSprite, Vector2 pos, float scale, int fixedOrder, bool useYSort, float footOffset = 0f)
+    {
+        return SpawnSpriteProp(parent, name, LoadTown(townSprite), pos, scale, fixedOrder, useYSort, footOffset);
+    }
+
+    private static Transform SpawnSpriteProp(Transform parent, string name, Sprite s, Vector2 pos, float scale, int fixedOrder, bool useYSort, float footOffset = 0f)
+    {
         if (s == null) return null;
         var go = new GameObject(name);
         go.transform.SetParent(parent, false);
@@ -587,6 +764,13 @@ public static class StoryPalaceHierarchyBuilder
     private static void SpawnGlowProp(Transform parent, string name, string envSprite, Vector2 pos, float scale, Vector3 haloOffset, Color haloColor)
     {
         Transform tr = SpawnProp(parent, name, envSprite, pos, scale, 0, true, -0.95f);
+        if (tr == null) return;
+        CreateChildSprite(tr, "PropHalo", "radial_glow_48", haloOffset, new Vector3(1.55f, 1.55f, 1f), -220, haloColor);
+    }
+
+    private static void SpawnTownGlowProp(Transform parent, string name, string townSprite, Vector2 pos, float scale, Vector3 haloOffset, Color haloColor)
+    {
+        Transform tr = SpawnTownProp(parent, name, townSprite, pos, scale, 0, true, -0.95f);
         if (tr == null) return;
         CreateChildSprite(tr, "PropHalo", "radial_glow_48", haloOffset, new Vector3(1.55f, 1.55f, 1f), -220, haloColor);
     }
