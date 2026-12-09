@@ -16,13 +16,17 @@ public class StoryChildhoodImporter : AssetPostprocessor
         var ti = assetImporter as TextureImporter;
         if (ti == null) return;
 
+        string fileName = System.IO.Path.GetFileNameWithoutExtension(norm);
         bool isPixelEnv = norm.Contains("/Env/");
+        bool isSoftGlow = fileName.StartsWith("radial_glow");
         ti.textureType = TextureImporterType.Sprite;
         ti.spriteImportMode = SpriteImportMode.Single;
         ti.alphaIsTransparency = true;
         ti.mipmapEnabled = false;
-        ti.filterMode = isPixelEnv ? FilterMode.Point : FilterMode.Bilinear;
-        ti.spritePixelsPerUnit = 100f;
+        ti.filterMode = (isPixelEnv && !isSoftGlow) ? FilterMode.Point : FilterMode.Bilinear;
+        if (fileName == "solid_white_4x4") ti.spritePixelsPerUnit = 4f;
+        else if (isSoftGlow) ti.spritePixelsPerUnit = 48f;
+        else ti.spritePixelsPerUnit = 100f;
         ti.textureCompression = TextureImporterCompression.Uncompressed;
     }
 
