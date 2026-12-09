@@ -116,15 +116,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private const float MoveSpeed = 2.85f;
     private const float EloraWalkSpeed = 2.35f;
 
-    // Grand Capital City Bounds & Landmarks (Area0_KotaAsteria)
-    private float townMinX = -37.2f;
-    private float townMaxX =  37.8f;
-    private float townMinY = -12.0f;
-    private float townMaxY =  11.4f;
-    private Vector2 townSpawnPos        = new Vector2(-31.5f, -1.2f);
-    private Vector2 spotMarketPlay      = new Vector2(-18.5f, -0.8f);
-    private Vector2 spotNoblePlaza      = new Vector2( 12.2f, -1.5f);
-    private Vector2 townEastGateDoorPos = new Vector2( 35.0f, -1.0f);
+    // Grand Walled Capital City Bounds & Landmarks (Area0_KotaAsteria)
+    private float townMinX = -34.2f;
+    private float townMaxX =  34.2f;
+    private float townMinY = -20.5f;
+    private float townMaxY =  18.8f;
+    private Vector2 townSpawnPos        = new Vector2(  0.0f, -17.0f);
+    private Vector2 spotMarketPlay      = new Vector2(  6.5f,  -0.8f);
+    private Vector2 spotNoblePlaza      = new Vector2(  0.0f,  13.2f);
+    private Vector2 townEastGateDoorPos = new Vector2(  0.0f,  17.8f);
 
     // Monumental Exterior Courtyard Bounds & Landmarks (Area1_HalamanIstana)
     private float outMinX = -25.2f;
@@ -512,112 +512,88 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var specs = new TownNpcSpec[]
         {
             new TownNpcSpec {
-                objName="NPC_Baker", displayName="Tukang Roti Pasar", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_baker", hasSideOnly=true, isGuard=false, pos=new Vector2(-22.2f, 0.3f), scale=2.25f, badge=cBaker,
-                dayLines=new[]{ "Selamat siang, Pangeran Aether & Putri Elora! Roti madu panggangan pagi masih hangat—aroma pasar selatan pun kalah wangi!", "Roti yang lezat butuh kesabaran menunggu... sama seperti menjaga masa damai kota sebesar Asteria." },
-                sunsetLines=new[]{ "Sudah mulai sore, Yang Mulia! Bara oven terakhir sedang kami rapikan sebelum lentera malam menyala.", "Lekaslah pulang lewat jembatan timur sebelum angin senja terasa dingin!" }
+                objName="NPC_Guard_Spear_SouthL", displayName="Prajurit Tombak Gerbang Selatan", portrait="Story/Childhood/Town/portrait_guard_spear",
+                prefix="npc_guard_spear", hasSideOnly=false, isGuard=true, pos=new Vector2(-3.2f, -17.2f), scale=1.72f, badge=cGuard,
+                dayLines=new[]{ "Selamat datang kembali ke dalam Tembok Kota Asteria, Pangeran Aether!", "Jalan utama ini lurus menuju Alun-Alun Air Mancur di pusat kota dan Gerbang Istana di utara." },
+                sunsetLines=new[]{ "Gerbang Selatan mulai ditutup untuk senja sore. Silakan naik lurus ke Gerbang Istana di utara, Pangeran!" }
             },
             new TownNpcSpec {
-                objName="NPC_BreadWoman", displayName="Bibi Penjual Kue", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, pos=new Vector2(-16.2f, -0.1f), scale=2.18f, badge=cBaker,
-                dayLines=new[]{ "Hihi, Tuan Muda selalu mempersilakan Putri Elora memilih kue pai beri termanis duluan!", "Jangan lupa berkeliling sampai Jalan Utara dan Distrik Pengrajin Selatan!" },
-                sunsetLines=new[]{ "Wah, langit barat sudah jingga keemasan! Dagangan Bibi hampir ludes diborong warga.", "Hati-hati di jembatan batu timur, Pangeran!" }
+                objName="NPC_Guard_Shield_SouthR", displayName="Prajurit Perisai Gerbang Selatan", portrait="Story/Childhood/Town/portrait_guard_shield",
+                prefix="npc_guard_shield", hasSideOnly=false, isGuard=true, pos=new Vector2(3.2f, -17.2f), scale=1.74f, badge=cGuard,
+                dayLines=new[]{ "Di sisi kiri kota terdapat Kawasan Bangsawan dan Kafilah Barat; di sisi kanan adalah Alun-Alun Pasar dan Pengrajin." },
+                sunsetLines=new[]{ "Sudah sore hari, Tuan Muda. Semoga berjalan-jalan di kota hari ini menyenangkan!" }
             },
             new TownNpcSpec {
-                objName="NPC_Florist", displayName="Penjual Bunga Asteria", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_florist", hasSideOnly=false, isGuard=false, pos=new Vector2(-10.8f, 0.5f), scale=2.85f, badge=cFlorist,
-                dayLines=new[]{ "Lavender Asteria sedang mekar di setiap sudut distrik hari ini! Ungunya persis mata keluarga kerajaan.", "Coba juga berjalan ke Jalan Atas Utara atau ke Plaza Air Mancur di timur nanti!" },
-                sunsetLines=new[]{ "Saat sore menyapa, kelopak lavender perlahan mengatup menjaga wanginya sampai fajar esok.", "Semoga esok pagi tetap damai dan hangat, Pangeran." }
+                objName="NPC_TownBoy", displayName="Anak Alun-Alun Tengah", portrait="Story/Childhood/Town/portrait_town_boy",
+                prefix="npc_town_boy", hasSideOnly=false, isGuard=false, pos=new Vector2(-3.8f, -2.5f), scale=1.34f, badge=cCitizen,
+                dayLines=new[]{ "Pangeran Aether! Air mancur di pusat kota ini membagi seluruh empat penjuru jalan Asteria dengan rapi!", "Aku paling suka melihat pasar timur yang penuh tenda bunga dan roti manis!" },
+                sunsetLines=new[]{ "Sebentar lagi sore gelap nih! Ibuku nyuruh aku cepat pulang dari alun-alun." }
             },
             new TownNpcSpec {
-                objName="NPC_TownBoy", displayName="Bocah Jalanan Kota", portrait="Story/Childhood/Town/portrait_town_boy",
-                prefix="npc_town_boy", hasSideOnly=false, isGuard=false, pos=new Vector2(-4.2f, -2.5f), scale=1.34f, badge=cCitizen,
-                dayLines=new[]{ "Pangeran Aether! Aku dengar kakak setiap hari berlatih pedang kayu di halaman istana!", "Kota kita luas banget kan? Dari gerbang barat sampai jembatan sungai timur ramai terus!" },
-                sunsetLines=new[]{ "Ibuku udah manggil dari blok barat gara-gara langit jadi merah oranye! Sampai jumpa besok, Pangeran!" }
+                objName="NPC_TownWoman", displayName="Nyonya Alun-Alun Pusat", portrait="Story/Childhood/Town/portrait_town_woman",
+                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(-5.2f, 1.8f), scale=1.60f, badge=cFlorist,
+                dayLines=new[]{ "Betapa indahnya tata kota Kerajaan Asteria saat dilihat dari Alun-Alun Tengah... rapi, sejuk, dan damai." },
+                sunsetLines=new[]{ "Ketika senja jatuh, lentera marmer di sepanjang poros utara-selatan menyala bagai bintang jatuh ke bumi." }
             },
             new TownNpcSpec {
-                objName="NPC_TownWoman", displayName="Nyonya Bangsawan Plaza", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(8.0f, 0.2f), scale=1.60f, badge=cFlorist,
-                dayLines=new[]{ "Plaza Bangsawan dan Taman Marmer ini dibangun megah agar warga dari pasar barat maupun pengrajin selatan bisa berkumpul di satu tempat." },
-                sunsetLines=new[]{ "Pemandangan menara jam dan rumah bangsawan saat senja sore begini selalu menenangkan hati..." }
+                objName="NPC_Baker", displayName="Tukang Roti Blok Barat", portrait="Story/Childhood/Town/portrait_town_man",
+                prefix="npc_baker", hasSideOnly=true, isGuard=false, pos=new Vector2(-11.5f, -13.8f), scale=2.25f, badge=cBaker,
+                dayLines=new[]{ "Selamat siang, Pangeran! Oven di blok bakery selatan ini terus memanggang roti madu untuk seluruh distrik barat!", "Roti yang hangat harus disantap bersama orang terkasih sebelum dingin dimakan waktu." },
+                sunsetLines=new[]{ "Bara panggangan kami matikan karena hari sudah sore. Segeralah pulang ke istana ya, Yang Mulia!" }
             },
             new TownNpcSpec {
-                objName="NPC_TownMan", displayName="Saudagar Plaza Timur", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(15.8f, -2.4f), scale=1.65f, badge=cCitizen,
-                dayLines=new[]{ "Kafilah kereta bangsawan baru saja tiba membawa guci porselen dan sutra dari tiga jembatan sungai!" },
-                sunsetLines=new[]{ "Lentera kristal sepanjang sungai mulai menyala satu per satu. Saatnya bersiap pulang ke istana, Yang Mulia." }
+                objName="NPC_BreadWoman", displayName="Bibi Kue Pasar Barat", portrait="Story/Childhood/Town/portrait_town_woman",
+                prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, pos=new Vector2(-14.2f, -13.6f), scale=2.18f, badge=cBaker,
+                dayLines=new[]{ "Silakan mampir ke blok roti, Tuan Muda! Pai buah di etalase depan baru saja matang!" },
+                sunsetLines=new[]{ "Hari mulai sore, jangan lupa membawa pulang Putri Elora sebelum malam turun." }
             },
             new TownNpcSpec {
-                objName="NPC_TownMan_West", displayName="Penjaga Kafilah Barat", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-28.4f, -0.6f), scale=1.65f, badge=cCitizen,
-                dayLines=new[]{ "Selamat datang di Gerbang Dagang Barat, Pangeran! Sepanjang jalan raya ini berjejer toko roti, bengkel zirah, sampai alun-alun." },
-                sunsetLines=new[]{ "Semua gerobak jerami sudah diparkir untuk malam ini. Jangan pulang kemalaman ya, Yang Mulia!" }
+                objName="NPC_TownMan_WestTrade", displayName="Kepala Kafilah Barat", portrait="Story/Childhood/Town/portrait_town_man",
+                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-24.8f, -14.2f), scale=1.65f, badge=cCitizen,
+                dayLines=new[]{ "Kereta barang kami baru tiba dari gerbang luar, siap menyuplai bahan pangan ke seluruh distrik!" },
+                sunsetLines=new[]{ "Semua gerobak kuda telah dirapikan sebelum petang. Selamat kembali ke istana, Pangeran!" }
             },
             new TownNpcSpec {
-                objName="NPC_TownMan_Pottery", displayName="Pengrajin Tembikar & Permata", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-21.2f, -3.4f), scale=1.65f, badge=cBaker,
-                dayLines=new[]{ "Di blok selatan ini kami menempa perhiasan kerajaan dan guci biru untuk seluruh Ibu Kota Asteria." },
-                sunsetLines=new[]{ "Tungku tembikar mulai dingin di sore hari—indah sekali melihat warna oranye di sungai timur." }
+                objName="NPC_TownMan_NobleNW", displayName="Penjaga Taman Bangsawan", portrait="Story/Childhood/Town/portrait_town_man",
+                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-11.3f, 2.2f), scale=1.65f, badge=cFlorist,
+                dayLines=new[]{ "Kawasan Kediaman Menara Barat Laut ini selalu terjaga kebersihan tamannya oleh pengurus istana." },
+                sunsetLines=new[]{ "Dari taman atas ini, menara istana di utara tampak berkilau keemasan saat senja." }
             },
             new TownNpcSpec {
-                objName="NPC_TownWoman_Armory", displayName="Asisten Toko Zirah", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(-10.4f, -3.4f), scale=1.60f, badge=cCitizen,
-                dayLines=new[]{ "Pedang kayu latihan Pangeran juga dibuat dengan keseimbangan persis baja asli agar tangan terbiasa melindungi!" },
-                sunsetLines=new[]{ "Bengkel selatan akan segera tutup sebelum malam tiba. Selamat kembali ke halaman istana!" }
+                objName="NPC_Florist", displayName="Penjual Bunga Pasar Timur", portrait="Story/Childhood/Town/portrait_town_woman",
+                prefix="npc_florist", hasSideOnly=false, isGuard=false, pos=new Vector2(9.2f, -13.6f), scale=2.85f, badge=cFlorist,
+                dayLines=new[]{ "Pasar Timur selalu paling hidup di siang hari! Bunga lavender, pita ungu, hingga keramik indah tersusun rapi di sini!", "Putri Elora paling suka mampir ke meja pita sebelah sini." },
+                sunsetLines=new[]{ "Sore telah tiba—kelopak bunga kami kumpulkan sebelum malam menyapa." }
             },
             new TownNpcSpec {
-                objName="NPC_Baker_South", displayName="Pemanggang Roti Selatan", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_baker", hasSideOnly=true, isGuard=false, pos=new Vector2(-16.6f, -9.6f), scale=2.25f, badge=cBaker,
-                dayLines=new[]{ "Bahkan di Jalan Kafilah Selatan sini pun wangi roti manis Asteria tak pernah putus sejak pagi!" },
-                sunsetLines=new[]{ "Sore begini para kusir kereta biasa beristirahat dulu di sini sebelum pulang." }
+                objName="NPC_TownMan_Pottery", displayName="Pedagang Permata & Keramik", portrait="Story/Childhood/Town/portrait_town_man",
+                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(14.5f, -13.6f), scale=1.65f, badge=cBaker,
+                dayLines=new[]{ "Kotak perhiasan dan guci biru di sisi timur pasar ini dikirim langsung ke ruang perjamuan istana." },
+                sunsetLines=new[]{ "Saat langit sore berubah oranye, permata di etalase ini berkilau indah sekali." }
             },
             new TownNpcSpec {
-                objName="NPC_BreadWoman_South", displayName="Pedagang Jajanan Kafilah", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, pos=new Vector2(-25.6f, -9.8f), scale=2.18f, badge=cBaker,
-                dayLines=new[]{ "Di sisi selatan kota ini ramai sekali kereta dagang menuju jembatan gantung!" },
-                sunsetLines=new[]{ "Lampu jalan sudah menyala hangat ya, Tuan Muda! Ayo lekas ajak Putri Elora pulang!" }
+                objName="NPC_TownWoman_EastPlaza", displayName="Warga Plaza Katedral Timur", portrait="Story/Childhood/Town/portrait_town_woman",
+                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(11.3f, 2.2f), scale=1.60f, badge=cFlorist,
+                dayLines=new[]{ "Alun-Alun Katedral dan Rumah Agung di sisi timur laut ini menjadi tempat warga berdoa untuk kedamaian Asteria." },
+                sunsetLines=new[]{ "Semoga doa di malam hari ini selalu melindungi keluarga kerajaan." }
             },
             new TownNpcSpec {
-                objName="NPC_Florist_North", displayName="Perangkai Bunga Promenade", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_florist", hasSideOnly=false, isGuard=false, pos=new Vector2(-13.8f, 9.6f), scale=2.85f, badge=cFlorist,
-                dayLines=new[]{ "Jalan Atas Utara ini tempat warga bersantai memandangi atap-atap pasar dan rumah menara dari dekat!" },
-                sunsetLines=new[]{ "Dari atas promenade ini, matahari terbenam di balik atap kota terlihat bagai lukisan emas." }
+                objName="NPC_TownBoy_East", displayName="Anak Latihan Timur", portrait="Story/Childhood/Town/portrait_town_boy",
+                prefix="npc_town_boy", hasSideOnly=false, isGuard=false, pos=new Vector2(25.2f, 2.2f), scale=1.34f, badge=cCitizen,
+                dayLines=new[]{ "Lihat lapangan tempa & zirah di distrik timur laut ini! Rapi banget berjejer di sebelah bengkel senjata!" },
+                sunsetLines=new[]{ "Latihan sore udah selesai, aku mau pulang dulu ke blok timur!" }
             },
             new TownNpcSpec {
-                objName="NPC_TownWoman_North", displayName="Nyonya Promenade Utara", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(2.4f, 9.8f), scale=1.60f, badge=cFlorist,
-                dayLines=new[]{ "Udara siang di Promenade Utara sejuk sekali! Di timur sana ada jembatan batu kecil ke benteng." },
-                sunsetLines=new[]{ "Ah, lonceng senja segera berbunyi... sudah waktunya kembali ke istana." }
+                objName="NPC_Guard_Spear_Gate", displayName="Komandan Jaga Gerbang Istana", portrait="Story/Childhood/Town/portrait_guard_spear",
+                prefix="npc_guard_spear", hasSideOnly=false, isGuard=true, pos=new Vector2(-3.2f, 16.5f), scale=1.72f, badge=cGuard,
+                dayLines=new[]{ "Siap hormat, Pangeran Aether! Teras Utara langsung menghadap gerbang Halaman Istana Asteria.", "Silakan berkeliling menikmati kota dulu bersama Putri Elora sampai puas!" },
+                sunsetLines=new[]{ "Sudah sore, Pangeran! Gerbang menuju Halaman Istana di puncak tangga utara siap menyambut kepulangan Yang Mulia berdua." }
             },
             new TownNpcSpec {
-                objName="NPC_TownBoy_Plaza", displayName="Anak Bangsawan Plaza", portrait="Story/Childhood/Town/portrait_town_boy",
-                prefix="npc_town_boy", hasSideOnly=false, isGuard=false, pos=new Vector2(14.5f, -0.6f), scale=1.34f, badge=cCitizen,
-                dayLines=new[]{ "Lihat air mancur dan gerbang griffin di sebelah utara! Nanti kalau aku besar aku mau ikut ke halaman istana!" },
-                sunsetLines=new[]{ "Langitnya udah sore nih! Ayah nyuruh aku pulang begitu lentera kristal nyala!" }
-            },
-            new TownNpcSpec {
-                objName="NPC_Guard_Spear_Gate", displayName="Prajurit Tombak Gerbang Utama", portrait="Story/Childhood/Town/portrait_guard_spear",
-                prefix="npc_guard_spear", hasSideOnly=false, isGuard=true, pos=new Vector2(31.8f, 0.2f), scale=1.72f, badge=cGuard,
-                dayLines=new[]{ "Siap hormat, Pangeran! Ketiga jembatan menuju Halaman Istana aman terkendali.", "Bermainlah dulu bersama Putri Elora menyusuri seluruh blok kota sebelum hari menjadi sore!" },
-                sunsetLines=new[]{ "Sudah sore, Pangeran Aether! Gerbang Benteng Timur telah dibuka agar Yang Mulia berdua langsung masuk ke Halaman Istana." }
-            },
-            new TownNpcSpec {
-                objName="NPC_Guard_Shield_Gate", displayName="Prajurit Perisai Gerbang Utama", portrait="Story/Childhood/Town/portrait_guard_shield",
-                prefix="npc_guard_shield", hasSideOnly=false, isGuard=true, pos=new Vector2(31.8f, -2.5f), scale=1.74f, badge=cGuard,
-                dayLines=new[]{ "Dari gerbang benteng ini seluruh kota Asteria tampak sibuk, makmur, dan terlindungi." },
-                sunsetLines=new[]{ "Senja telah turun, Tuan Muda. Silakan melintasi Gerbang Timur menuju Halaman Istana." }
-            },
-            new TownNpcSpec {
-                objName="NPC_Guard_Spear_North", displayName="Pengawal Jembatan Utara", portrait="Story/Childhood/Town/portrait_guard_spear",
-                prefix="npc_guard_spear", hasSideOnly=false, isGuard=true, pos=new Vector2(24.5f, 9.4f), scale=1.72f, badge=cGuard,
-                dayLines=new[]{ "Jembatan batu utara menghubungkan Promenade Bangsawan dengan Benteng Timur Istana." },
-                sunsetLines=new[]{ "Semua pengawal sedang bersiap pergantian jaga senja. Silakan turun lewat Jalan Raya Utama!" }
-            },
-            new TownNpcSpec {
-                objName="NPC_Guard_Shield_South", displayName="Pengawal Jembatan Kafilah", portrait="Story/Childhood/Town/portrait_guard_shield",
-                prefix="npc_guard_shield", hasSideOnly=false, isGuard=true, pos=new Vector2(24.5f, -9.8f), scale=1.74f, badge=cGuard,
-                dayLines=new[]{ "Jembatan kayu rantai ini dipakai pedagang dan kereta menuju jalur selatan istana." },
-                sunsetLines=new[]{ "Hari mulai sore—kereta terakhir sudah lewat dan gerbang utama timur terbuka untuk Yang Mulia." }
+                objName="NPC_Guard_Shield_Gate", displayName="Prajurit Perisai Teras Istana", portrait="Story/Childhood/Town/portrait_guard_shield",
+                prefix="npc_guard_shield", hasSideOnly=false, isGuard=true, pos=new Vector2(3.2f, 16.5f), scale=1.74f, badge=cGuard,
+                dayLines=new[]{ "Selama perisai kami berdiri di Teras Utara ini, seluruh kota di bawah benteng terjaga penuh." },
+                sunsetLines=new[]{ "Senja telah tiba, Tuan Muda. Silakan naik menuju Halaman Istana di sebelah utara." }
             }
         };
 
@@ -1554,7 +1530,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.15f)
         });
 
-        SetObjectiveText("Kota Asteria (1 / 4)  |  Temui Elora di Area Pasar & Toko Roti (Bisa ngobrol dgn [E])");
+        SetObjectiveText("Kota Asteria (1 / 4)  |  Berjalan ke Utara menuju Alun-Alun Tengah & temui Elora (Ngobrol dgn [E])");
         isCutscene = false;
     }
 
@@ -1891,8 +1867,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         float camMaxX = maxX - halfW + 2.4f;
         if (camMinX > camMaxX) camMinX = camMaxX = (minX + maxX) * 0.5f;
 
-        float camMinY = minY + halfH - 1.6f;
-        float camMaxY = maxY - halfH + 6.2f; // Beri ruang agar atap toko, puncak menara & tahta terlihat megah!
+        float camMinY = zone == 0 ? (minY + halfH - 4.2f) : (minY + halfH - 1.6f);
+        float camMaxY = zone == 0 ? (maxY - halfH + 7.2f) : (maxY - halfH + 6.2f); // Tampak jelas gerbang selatan & citadel istana utara!
         if (camMinY > camMaxY) camMinY = camMaxY = (minY + maxY) * 0.5f;
 
         float tx = Mathf.Clamp(focusPos.x, camMinX, camMaxX);
@@ -1997,12 +1973,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return MoveEloraPath(new Vector2[]
         {
-            new Vector2(spotMarketPlay.x, -1.2f),
-            new Vector2(spotNoblePlaza.x, -1.2f),
-            spotNoblePlaza
-        }, EloraWalkSpeed * 1.10f);
+            new Vector2(spotMarketPlay.x, 0.0f),
+            new Vector2(0.0f, 3.6f),
+            new Vector2(0.0f, spotNoblePlaza.y)
+        }, EloraWalkSpeed * 1.15f);
 
-        SetObjectiveText("Kota Asteria (2 / 4)  |  Jelajahi seluruh kota (Jalan Atas/Bawah, Pasar, & Warga [E]), lalu susul Elora di Plaza");
+        SetObjectiveText("Kota Asteria (2 / 4)  |  Jelajahi blok kota (Pasar Timur, Blok Roti Barat, & Taman [E]), lalu susul Elora di Teras Utara");
         isCutscene = false;
     }
 
@@ -2038,15 +2014,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.14f),
             new StoryDialogueUI.DialogueLine(
                 "AETHER (KECIL)",
-                "Lihat, sudah sore dan lentera kota mulai menyala. Ayo kita pulang masuk ke istana lewat jembatan dan gerbang timur sekarang, nanti pengawal mencari kita.",
+                "Lihat, sudah sore dan lentera marmer sepanjang poros istana mulai menyala. Ayo kita pulang naik melewati Gerbang Teras Utara sekarang, nanti para pengawal mencari kita.",
                 "Story/Childhood/Chars/aether_kid_expr_serious",
-                "Plaza Bangsawan — Senja Hari",
+                "Teras Utara — Senja Hari",
                 new Color(0.45f, 0.35f, 0.88f, 1f),
                 isFlashbackTint: true,
                 voicePitch: 1.13f),
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Siap, Kak! Ayo lari menyeberangi jembatan batu! Siapa duluan sampai Gerbang Istana!",
+                "Siap, Kak! Ayo lari menaiki tangga Gerbang Istana di depan! Siapa duluan sampai halaman!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
                 "Jalan Pulang Ke Istana",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
@@ -2056,16 +2032,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return MoveEloraPath(new Vector2[]
         {
-            new Vector2(spotNoblePlaza.x, -1.1f),
-            new Vector2(28.0f, -1.1f),
-            new Vector2(32.5f, -1.0f),
+            new Vector2(0.0f, spotNoblePlaza.y + 1.5f),
             townEastGateDoorPos
         }, EloraWalkSpeed * 1.15f);
 
         if (eloraTr != null) eloraTr.gameObject.SetActive(false);
         if (townGateBeaconMarker != null) townGateBeaconMarker.SetActive(true);
 
-        SetObjectiveText("Sudah sore! Seberangi jembatan & masuk Gerbang Timur menuju Halaman Istana");
+        SetObjectiveText("Sudah sore! Naik melalui Gerbang Utama Teras Utara menuju Halaman Istana");
         isCutscene = false;
     }
 
