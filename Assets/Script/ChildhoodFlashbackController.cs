@@ -631,6 +631,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
             baseScale = tr.localScale;
         }
 
+        if (tr.GetComponent<Collider2D>() == null)
+        {
+            var npcCol = tr.gameObject.AddComponent<BoxCollider2D>();
+            float sx = Mathf.Max(0.25f, Mathf.Abs(baseScale.x));
+            float sy = Mathf.Max(0.25f, Mathf.Abs(baseScale.y));
+            npcCol.offset = new Vector2(0f, -0.24f);
+            npcCol.size = new Vector2(0.56f / sx, 0.36f / sy);
+        }
+
         Sprite[][] dirs = new Sprite[4][];
         string[] dirKeys = hasSideOnly
             ? new[] { "down", "side", "side", "up" }
@@ -1120,16 +1129,27 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private GameObject EnsureWorldMarkerText(GameObject go, string label, float fontSize, int sortingOrder)
     {
-        bool wasActive = go.activeSelf;
-        if (!wasActive) go.SetActive(true);
+        if (go == null) return null;
+        Transform origParent = go.transform.parent;
+        Vector3 origLocalPos = go.transform.localPosition;
+        Quaternion origLocalRot = go.transform.localRotation;
+        Vector3 origLocalScale = go.transform.localScale;
+        bool wasActiveSelf = go.activeSelf;
+
+        bool detachedForInit = !go.activeInHierarchy;
+        if (detachedForInit)
+        {
+            go.transform.SetParent(null, false);
+            if (!wasActiveSelf) go.SetActive(true);
+        }
 
         var tmp = go.GetComponent<TextMeshPro>();
         if (tmp == null) tmp = go.AddComponent<TextMeshPro>();
         TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
         if (font != null)
         {
-            tmp.font = font;
-            if (tmp.fontSharedMaterial == null)
+            if (tmp.font != font) tmp.font = font;
+            if (tmp.fontSharedMaterial == null && font.material != null)
                 tmp.fontSharedMaterial = font.material;
         }
         tmp.text = label;
@@ -1145,7 +1165,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var mr = go.GetComponent<MeshRenderer>();
         if (mr != null) mr.sortingOrder = sortingOrder;
 
-        if (!wasActive) go.SetActive(false);
+        if (detachedForInit)
+        {
+            if (!wasActiveSelf) go.SetActive(false);
+            go.transform.SetParent(origParent, false);
+            go.transform.localPosition = origLocalPos;
+            go.transform.localRotation = origLocalRot;
+            go.transform.localScale = origLocalScale;
+        }
         return go;
     }
 

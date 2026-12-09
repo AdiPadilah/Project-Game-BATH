@@ -189,32 +189,47 @@ public static class StoryPalaceHierarchyBuilder
         CreateChildSprite(root, "TownSky", "solid_white_4x4", new Vector3(0f, 0f, 5f), new Vector3(135f, 85f, 1f), -500, new Color(0.56f, 0.78f, 0.96f, 1f));
         CreateChildSprite(root, "TownSunsetVeil", "solid_white_4x4", new Vector3(0f, 0f, -1f), new Vector3(135f, 85f, 1f), 175, new Color(1f, 0.46f, 0.12f, 0f));
 
-        // 1. Lantai Kota Modern: Jalan Kota Ber-Trotoar, Perempatan, Rumput Taman & Halaman Tanah (grid 3.08 x 3.08 dari sprite 44x44)
+        // 1. Lantai Kota Modern: Jalan Kota Ber-Trotoar, Perempatan, Rumput Taman & Marmer (grid 3.00 x 3.00 dari sprite 42x42)
         var floorGroup = new GameObject("Town_Floor").transform;
         floorGroup.SetParent(root, false);
         Sprite crest  = LoadEnv("tile_crest_gold");
         Sprite marble = LoadEnv("tile_marble_check");
-        const float tileStep = 3.08f;
-        const float tileScale = 7.06f; // Sedikit overlap 2px bebas celah anti-seam!
+        const float tileStep = 3.00f;
+        const float tileScale = 7.18f; // 0.42 * 7.18 = 3.0156 unit (tumpang 1.5px bebas celah!)
 
         int[] roadYs = { -6, 0, 5 };
         for (int ix = -13; ix <= 13; ix++)
         {
             float gx = ix * tileStep;
             bool outerSide = Mathf.Abs(ix) >= 12;
+            int pxWrap = ((ix % 3) + 3) % 3;
             for (int iy = -9; iy <= 8; iy++)
             {
                 float gy = iy * tileStep;
+                int pyWrap = (2 - (((iy % 3) + 3) % 3)) % 3;
+
                 if (outerSide || iy <= -8 || iy >= 7)
                 {
-                    int v = Mathf.Abs(ix * 3 + iy * 7) % 3;
-                    string gName = (v == 0) ? "grass_park_0_0" : (v == 1 ? "grass_flower_violet" : "grass_flower_yellow");
+                    int v = Mathf.Abs(ix * 5 + iy * 7) % 11;
+                    string gName = (v == 0) ? "grass_flower_violet" : (v == 1 ? "grass_flower_blue" : (v == 2 ? "grass_flower_yellow" : ("grass_park_" + pyWrap + "_" + pxWrap)));
                     CreateTile(floorGroup, "OuterLawn_" + ix + "_" + iy, LoadTown(gName), new Vector2(gx, gy), tileScale, -435);
                     continue;
                 }
 
+                // Poros Kerajaan Tengah (X = -3..+3 Marmer + Krest Emas) & Alun-Alun Tengah
+                if (Mathf.Abs(ix) <= 1 || (Mathf.Abs(ix) <= 2 && Mathf.Abs(iy) <= 1))
+                {
+                    if (ix == 0 && (iy == -5 || iy == -3 || iy == 3 || iy == 6) && crest != null)
+                        CreateTileScaled(floorGroup, "TownFloor_" + ix + "_" + iy, crest, new Vector2(gx, gy), new Vector2(3.15f, 3.74f), -416);
+                    else if (marble != null)
+                        CreateTileScaled(floorGroup, "TownFloor_" + ix + "_" + iy, marble, new Vector2(gx, gy), new Vector2(3.12f, 3.74f), -416);
+                    else
+                        CreateTile(floorGroup, "TownFloor_" + ix + "_" + iy, LoadTown("road_sidewalk_flat"), new Vector2(gx, gy), tileScale, -420);
+                    continue;
+                }
+
                 Sprite s = null;
-                // A) Cek Perempatan 3x3 di Persimpangan X = ±6 dan Y in {-6, 0, 5}
+                // A) Perempatan 3x3 di Persimpangan Avenue Vertikal (ix = ±6) dan Jalan Horizontal (iy in {-6, 0, 5})
                 for (int rIdx = 0; rIdx < roadYs.Length && s == null; rIdx++)
                 {
                     int ry = roadYs[rIdx];
@@ -234,71 +249,56 @@ public static class StoryPalaceHierarchyBuilder
                     }
                 }
 
-                // B) Poros Kerajaan Tengah (X = -3..+3 Marmer + Krest Emas) & Air Mancur Pusat
-                if (s == null && (Mathf.Abs(ix) <= 1 || (Mathf.Abs(ix) <= 2 && Mathf.Abs(iy) <= 1)))
-                {
-                    if (ix == 0 && (iy == -5 || iy == -3 || iy == 3 || iy == 6)) s = crest;
-                    else s = marble != null ? marble : LoadTown("road_cobble_1_1");
-                }
-
-                // C) Jalan Horizontal Utama & Trotoar Atas/Bawah
+                // B) Jalan Horizontal Utama & Trotoar Atas/Bawah
                 if (s == null)
                 {
                     bool onHoriz = (iy == -6 || iy == 0 || iy == 5);
                     bool topCurb = (iy == -5 || iy == 1 || iy == 6);
                     bool botCurb = (iy == -7 || iy == -1 || iy == 4);
                     if (onHoriz)
-                        s = LoadTown((Mathf.Abs(ix) % 3 == 0) ? "road_street_mid_grate" : "road_street_mid_0");
-                    else if (topCurb && Mathf.Abs(ix) > 1)
+                        s = LoadTown((Mathf.Abs(ix) % 3 == 0) ? "road_street_mid_grate" : ("road_street_mid_" + (Mathf.Abs(ix) % 2)));
+                    else if (topCurb)
                         s = LoadTown("road_sidewalk_top_" + (Mathf.Abs(ix) % 3));
-                    else if (botCurb && Mathf.Abs(ix) > 1)
+                    else if (botCurb)
                         s = LoadTown((Mathf.Abs(ix) % 4 == 0) ? "road_sidewalk_bot_grate" : ("road_sidewalk_bot_" + (Mathf.Abs(ix) % 2)));
                 }
 
-                // D) Jalan Vertikal Utama (ix = ±6, ±11)
-                if (s == null && (Mathf.Abs(ix) == 6 || Mathf.Abs(ix) == 11))
-                {
-                    s = LoadTown((Mathf.Abs(iy) % 2 == 0) ? "road_cross_n" : "road_cobble_1_1");
-                }
-
-                // E) Isi Petak Kota: Taman Rumput Hijau / Halaman Tanah / Plaza Pasar Batu Hangat!
+                // C) Avenue Vertikal Ber-Trotoar Penuh (ix in {-7,-6,-5} & {5,6,7})
                 if (s == null)
                 {
-                    // Arena Guild Latihan Timur Laut (ix in 8..10, iy in 2..3 -> lingkaran tanah!)
-                    if (ix >= 8 && ix <= 10 && iy >= 2 && iy <= 3)
+                    int dxL = ix - (-6);
+                    int dxR = ix - 6;
+                    int dx = Mathf.Abs(dxL) <= 1 ? dxL : (Mathf.Abs(dxR) <= 1 ? dxR : 99);
+                    if (dx == -1) s = LoadTown("road_vert_curb_l");
+                    else if (dx == 0) s = LoadTown("road_street_mid_" + (Mathf.Abs(iy) % 2));
+                    else if (dx == 1) s = LoadTown("road_vert_curb_r");
+                }
+
+                // D) Isi Petak Kota (Semua Satu Palet Sejuk / Rumput Taman Y-Up Mulus)
+                if (s == null)
+                {
+                    // Plaza Pasar Besar Timur & Blok Bakery/Kerajinan Selatan -> Batu Trotoar Datar Seragam!
+                    if (iy <= -2 && (ix >= 2 || (ix >= -4 && ix <= -2)))
                     {
-                        s = LoadTown("dirt_circle_" + (3 - iy) + "_" + (ix - 8));
+                        s = LoadTown("road_sidewalk_flat");
                     }
-                    // Plaza Pasar Besar Timur & Blok Tembikar Selatan (ix >= 2 && iy <= -2 -> paving hangat bersih!)
-                    else if (ix >= 2 && iy <= -2)
-                    {
-                        s = LoadTown(((ix + iy) % 4 == 0) ? "road_mossy_1_1" : ("road_cobble_" + (Mathf.Abs(iy) % 3) + "_" + (Mathf.Abs(ix) % 3)));
-                    }
-                    // Sisanya: Taman Hijau Rumput & Bunga + Jalan Setapak Tanah ke Depan Rumah!
                     else
                     {
-                        if ((ix == -4 || ix == 4 || ix == -9) && iy >= 2 && iy <= 3)
-                            s = LoadTown("dirt_path_vert");
-                        else if (iy == -3 && Mathf.Abs(ix + 4) <= 1)
-                            s = LoadTown("dirt_cross_w");
-                        else
-                        {
-                            int fl = Mathf.Abs(ix * 5 + iy * 11) % 7;
-                            string gKey = fl == 0 ? "grass_flower_violet" : (fl == 1 ? "grass_flower_blue" : (fl == 2 ? "grass_flower_yellow" : ("grass_park_" + (Mathf.Abs(iy) % 3) + "_" + (Mathf.Abs(ix) % 3))));
-                            s = LoadTown(gKey);
-                        }
+                        int fl = Mathf.Abs(ix * 5 + iy * 11) % 9;
+                        string gKey = fl == 0 ? "grass_flower_violet" : (fl == 1 ? "grass_flower_blue" : (fl == 2 ? "grass_flower_yellow" : ("grass_park_" + pyWrap + "_" + pxWrap)));
+                        s = LoadTown(gKey);
                     }
                 }
 
                 CreateTile(floorGroup, "TownFloor_" + ix + "_" + iy, s, new Vector2(gx, gy), tileScale, -420);
             }
         }
-        CreateTile(floorGroup, "CentralPlaza_Crest", crest, new Vector2(  0.0f,  0.0f), 4.9f, -385);
+        CreateTileScaled(floorGroup, "CentralPlaza_Crest", crest, new Vector2(  0.0f,  0.0f), new Vector2(4.9f, 5.2f), -385);
         CreateTile(floorGroup, "WestPlaza_Crest",    crest, new Vector2(-11.4f,  4.4f), 3.2f, -385);
         CreateTile(floorGroup, "EastPlaza_Crest",    crest, new Vector2( 11.4f,  4.4f), 3.2f, -385);
         CreateTile(floorGroup, "Market_Crest",       crest, new Vector2( 11.4f,-12.2f), 3.6f, -385);
 
-        // 2. Tembok Keliling Kota, Parit Luar, Gerbang Selatan & Gerbang Istana Utara
+        // 2. Tembok Keliling Kota Rapat Tanpa Celah, Parit Luar, Gerbang Selatan & Gerbang Istana Utara
         var wallsGroup = new GameObject("City_Walls_And_Moats").transform;
         wallsGroup.SetParent(root, false);
         for (int mx = -11; mx <= 11; mx++)
@@ -309,43 +309,63 @@ public static class StoryPalaceHierarchyBuilder
             SpawnProp(wallsGroup, "EastMoat_" + my, "water_moat", new Vector2( 39.6f, my * 3.6f), 3.8f, -430, false);
         }
 
-        SpawnTownProp(wallsGroup, "SouthGate_Bridge",     "town_bridge_large", new Vector2(  0.0f, -23.0f), 2.85f, -350, false);
-        SpawnTownProp(wallsGroup, "SouthGate_Gatehouse",  "town_gatehouse",    new Vector2(  0.0f, -20.2f), 3.30f, -240, false);
-        SpawnTownProp(wallsGroup, "SouthWall_L1",         "town_wall_rampart", new Vector2( -6.8f, -20.5f), 2.95f, -245, false);
-        SpawnTownProp(wallsGroup, "SouthTower_L1",        "town_tower",        new Vector2(-10.5f, -20.2f), 2.95f, -238, false);
-        SpawnTownProp(wallsGroup, "SouthWall_L2",         "town_wall_rampart", new Vector2(-15.5f, -20.5f), 2.95f, -245, false);
-        SpawnTownProp(wallsGroup, "SouthWall_L3",         "town_wall_rampart", new Vector2(-21.0f, -20.5f), 2.95f, -245, false);
-        SpawnTownProp(wallsGroup, "SouthTower_L2",        "town_tower",        new Vector2(-24.8f, -20.2f), 2.95f, -238, false);
-        SpawnTownProp(wallsGroup, "SouthWall_L4",         "town_wall_rampart", new Vector2(-30.0f, -20.5f), 2.95f, -245, false);
-        SpawnTownProp(wallsGroup, "SouthWall_R1",         "town_wall_rampart", new Vector2(  6.8f, -20.5f), 2.95f, -245, false);
-        SpawnTownProp(wallsGroup, "SouthTower_R1",        "town_tower",        new Vector2( 10.5f, -20.2f), 2.95f, -238, false);
-        SpawnTownProp(wallsGroup, "SouthWall_R2",         "town_wall_rampart", new Vector2( 15.5f, -20.5f), 2.95f, -245, false);
-        SpawnTownProp(wallsGroup, "SouthWall_R3",         "town_wall_rampart", new Vector2( 21.0f, -20.5f), 2.95f, -245, false);
-        SpawnTownProp(wallsGroup, "SouthTower_R2",        "town_tower",        new Vector2( 24.8f, -20.2f), 2.95f, -238, false);
-        SpawnTownProp(wallsGroup, "SouthWall_R4",         "town_wall_rampart", new Vector2( 30.0f, -20.5f), 2.95f, -245, false);
+        SpawnTownProp(wallsGroup, "SouthGate_Bridge",     "town_bridge_large",   new Vector2(  0.0f, -23.0f), 2.85f, -350, false);
+        SpawnTownProp(wallsGroup, "SouthGate_Gatehouse",  "fort_gatehouse_main", new Vector2(  0.0f, -20.2f), 3.20f, -240, false);
+        SpawnTownProp(wallsGroup, "SouthGate_BannerL",    "fort_banner_1",       new Vector2( -2.6f, -19.2f), 1.95f, -235, false);
+        SpawnTownProp(wallsGroup, "SouthGate_BannerR",    "fort_banner_2",       new Vector2(  2.6f, -19.2f), 1.95f, -235, false);
+        SpawnTownGlowProp(wallsGroup, "SouthGate_BrazierL", "fort_brazier_1", new Vector2(-4.4f, -20.8f), 2.10f, new Vector3(0f, 0.15f, 0f), new Color(0.85f, 0.38f, 1f, 0.25f));
+        SpawnTownGlowProp(wallsGroup, "SouthGate_BrazierR", "fort_brazier_2", new Vector2( 4.4f, -20.8f), 2.10f, new Vector3(0f, 0.15f, 0f), new Color(0.85f, 0.38f, 1f, 0.25f));
+        SpawnTownProp(wallsGroup, "SouthWall_StairL", "fort_stair_l", new Vector2( -7.8f, -19.6f), 2.15f, 0, true, -0.75f);
+        SpawnTownProp(wallsGroup, "SouthWall_StairR", "fort_stair_r", new Vector2(  7.8f, -19.6f), 2.15f, 0, true, -0.75f);
 
-        for (int wy = -2; wy <= 2; wy++)
+        for (int si = 1; si <= 10; si++)
         {
-            SpawnTownProp(wallsGroup, "WestWallTower_" + wy, "town_tower", new Vector2(-36.4f, wy * 8.2f), 2.95f, 0, true, -1.2f);
-            SpawnTownProp(wallsGroup, "EastWallTower_" + wy, "town_tower", new Vector2( 36.4f, wy * 8.2f), 2.95f, 0, true, -1.2f);
+            float sx = 4.9f + (si - 1) * 2.98f; // lebar masonry 3.13 -> overlap seamless bebas celah
+            string wSeg = (si % 3 == 0) ? "fort_wall_buttress" : ((si % 2 == 0) ? "fort_wall_straight_2" : "fort_wall_straight_3");
+            SpawnTownProp(wallsGroup, "SouthWall_L" + si, wSeg, new Vector2(-sx, -20.5f), 2.95f, -245, false);
+            SpawnTownProp(wallsGroup, "SouthWall_R" + si, wSeg, new Vector2( sx, -20.5f), 2.95f, -245, false);
+        }
+        SpawnTownProp(wallsGroup, "SouthTower_L1", "fort_tower_round",  new Vector2(-10.8f, -20.2f), 2.95f, -236, false);
+        SpawnTownProp(wallsGroup, "SouthTower_L2", "fort_tower_round",  new Vector2(-24.2f, -20.2f), 2.95f, -236, false);
+        SpawnTownProp(wallsGroup, "SouthTower_R1", "fort_tower_round",  new Vector2( 10.8f, -20.2f), 2.95f, -236, false);
+        SpawnTownProp(wallsGroup, "SouthTower_R2", "fort_tower_round",  new Vector2( 24.2f, -20.2f), 2.95f, -236, false);
+        SpawnTownProp(wallsGroup, "CornerTower_SW","fort_tower_roof_l", new Vector2(-36.2f, -20.0f), 3.05f, -232, false);
+        SpawnTownProp(wallsGroup, "CornerTower_SE","fort_tower_roof_r", new Vector2( 36.2f, -20.0f), 3.05f, -232, false);
+
+        for (int wy = -7; wy <= 7; wy++)
+        {
+            float vy = wy * 2.68f; // fort_wall_side_w/e tinggi 2.89 -> tembok vertikal menerus tanpa celah
+            SpawnTownProp(wallsGroup, "WestWallSeg_" + wy, "fort_wall_side_w", new Vector2(-36.4f, vy), 2.95f, -246, false);
+            SpawnTownProp(wallsGroup, "EastWallSeg_" + wy, "fort_wall_side_e", new Vector2( 36.4f, vy), 2.95f, -246, false);
+        }
+        int[] midTowerYs = { -10, 0, 10 };
+        for (int mti = 0; mti < midTowerYs.Length; mti++)
+        {
+            SpawnTownProp(wallsGroup, "WestWallTower_" + mti, "fort_tower_square", new Vector2(-36.4f, midTowerYs[mti]), 2.95f, 0, true, -1.1f);
+            SpawnTownProp(wallsGroup, "EastWallTower_" + mti, "fort_tower_square", new Vector2( 36.4f, midTowerYs[mti]), 2.95f, 0, true, -1.1f);
         }
 
-        // Sisi Utara: Benteng Atas & Gerbang Menuju Halaman Istana (X = 0, Y = +19..+22)
+        // Sisi Utara: Benteng Atas Rapat & Gerbang Menuju Halaman Istana (X = 0, Y = +19..+22)
         SpawnProp(wallsGroup, "NorthPalace_Stairs",       "stairs_stone_short", new Vector2(  0.0f,  17.8f), 3.30f, -350, false);
         SpawnProp(wallsGroup, "NorthPalace_CitadelGate",  "castle_gatehouse",   new Vector2(  0.0f,  21.4f), 4.60f, -265, false);
-        SpawnTownProp(wallsGroup, "NorthTower_AxisL",     "town_tower",         new Vector2( -5.2f,  19.8f), 3.05f, -255, false);
-        SpawnTownProp(wallsGroup, "NorthTower_AxisR",     "town_tower",         new Vector2(  5.2f,  19.8f), 3.05f, -255, false);
-        for (int nx = 1; nx <= 5; nx++)
+        SpawnTownProp(wallsGroup, "NorthTower_AxisL",     "fort_tower_roof_l",  new Vector2( -5.2f,  20.6f), 3.05f, -252, false);
+        SpawnTownProp(wallsGroup, "NorthTower_AxisR",     "fort_tower_roof_r",  new Vector2(  5.2f,  20.6f), 3.05f, -252, false);
+        SpawnTownProp(wallsGroup, "NorthGate_BannerL",    "fort_banner_3",      new Vector2( -4.2f,  20.2f), 1.90f, -248, false);
+        SpawnTownProp(wallsGroup, "NorthGate_BannerR",    "fort_banner_3",      new Vector2(  4.2f,  20.2f), 1.90f, -248, false);
+        for (int nx = 0; nx <= 9; nx++)
         {
-            float px = 8.8f + (nx - 1) * 6.2f;
-            SpawnTownProp(wallsGroup, "NorthWall_L" + nx, "town_wall_rampart", new Vector2(-px, 20.6f), 2.95f, -268, false);
-            SpawnTownProp(wallsGroup, "NorthWall_R" + nx, "town_wall_rampart", new Vector2( px, 20.6f), 2.95f, -268, false);
-            if (nx % 2 == 0)
+            float px = 7.4f + nx * 2.98f;
+            string nSeg = (nx % 3 == 0) ? "fort_wall_buttress" : ((nx % 2 == 0) ? "fort_wall_straight_2" : "fort_wall_straight_3");
+            SpawnTownProp(wallsGroup, "NorthWall_L" + nx, nSeg, new Vector2(-px, 20.6f), 2.95f, -268, false);
+            SpawnTownProp(wallsGroup, "NorthWall_R" + nx, nSeg, new Vector2( px, 20.6f), 2.95f, -268, false);
+            if (nx == 3 || nx == 6)
             {
-                SpawnTownProp(wallsGroup, "NorthTower_L" + nx, "town_tower", new Vector2(-px - 2.6f, 20.9f), 2.95f, -258, false);
-                SpawnTownProp(wallsGroup, "NorthTower_R" + nx, "town_tower", new Vector2( px + 2.6f, 20.9f), 2.95f, -258, false);
+                SpawnTownProp(wallsGroup, "NorthTower_L" + nx, "fort_tower_round", new Vector2(-px, 20.9f), 2.95f, -258, false);
+                SpawnTownProp(wallsGroup, "NorthTower_R" + nx, "fort_tower_round", new Vector2( px, 20.9f), 2.95f, -258, false);
             }
         }
+        SpawnTownProp(wallsGroup, "CornerTower_NW", "fort_tower_roof_l", new Vector2(-36.2f, 20.8f), 3.05f, -252, false);
+        SpawnTownProp(wallsGroup, "CornerTower_NE", "fort_tower_roof_r", new Vector2( 36.2f, 20.8f), 3.05f, -252, false);
         townBeacon = CreateWorldText(wallsGroup, "TownGate_EnterMarker", ">> NAIK KE HALAMAN ISTANA <<", new Vector3(0.0f, 19.2f, 0f), 3.4f, 220);
         townBeacon.SetActive(false);
 
@@ -354,21 +374,23 @@ public static class StoryPalaceHierarchyBuilder
         spineGroup.SetParent(root, false);
         SpawnTownBatch(spineGroup, new[] {
             new TownPlacement("Central_Fountain",   "fountain_noble",      0.0f,  0.2f, 2.75f, -0.95f),
-            new TownPlacement("Plaza_Topiary_NW",   "topiary_round_noble",-4.4f,  2.8f, 2.15f, -0.75f),
-            new TownPlacement("Plaza_Topiary_NE",   "topiary_round_noble", 4.4f,  2.8f, 2.15f, -0.75f),
-            new TownPlacement("Plaza_Topiary_SW",   "topiary_round_noble",-4.4f, -2.6f, 2.15f, -0.75f),
-            new TownPlacement("Plaza_Topiary_SE",   "topiary_round_noble", 4.4f, -2.6f, 2.15f, -0.75f),
+            new TownPlacement("Plaza_Topiary_NW",   "topiary_round_noble",-4.8f,  2.8f, 2.15f, -0.75f),
+            new TownPlacement("Plaza_Topiary_NE",   "topiary_round_noble", 4.8f,  2.8f, 2.15f, -0.75f),
+            new TownPlacement("Plaza_Topiary_SW",   "topiary_round_noble",-4.8f, -2.6f, 2.15f, -0.75f),
+            new TownPlacement("Plaza_Topiary_SE",   "topiary_round_noble", 4.8f, -2.6f, 2.15f, -0.75f),
             new TownPlacement("Plaza_Statue_W",     "statue_noble",       -4.8f,  0.2f, 2.15f, -0.75f),
             new TownPlacement("Plaza_Statue_E",     "statue_noble",        4.8f,  0.2f, 2.15f, -0.75f),
-            new TownPlacement("Plaza_Bench_NL",     "bench_noble",        -3.2f,  3.8f, 1.85f, -0.45f),
-            new TownPlacement("Plaza_Bench_NR",     "bench_noble",         3.2f,  3.8f, 1.85f, -0.45f),
-            new TownPlacement("Plaza_Bench_SL",     "bench_noble",        -3.2f, -3.5f, 1.85f, -0.45f),
-            new TownPlacement("Plaza_Bench_SR",     "bench_noble",         3.2f, -3.5f, 1.85f, -0.45f),
+            new TownPlacement("Plaza_Bench_NL",     "bench_noble",        -3.4f,  3.8f, 1.85f, -0.45f),
+            new TownPlacement("Plaza_Bench_NR",     "bench_noble",         3.4f,  3.8f, 1.85f, -0.45f),
+            new TownPlacement("Plaza_Bench_SL",     "bench_noble",        -3.4f, -3.5f, 1.85f, -0.45f),
+            new TownPlacement("Plaza_Bench_SR",     "bench_noble",         3.4f, -3.5f, 1.85f, -0.45f),
             new TownPlacement("NorthApproach_L",    "topiary_cypress",    -4.0f, 15.8f, 2.15f, -0.80f),
             new TownPlacement("NorthApproach_R",    "topiary_cypress",     4.0f, 15.8f, 2.15f, -0.80f)
         });
-        SpawnProp(spineGroup, "Plaza_FlowerBed_N", "flower_bed_long", new Vector2(0.0f,  4.4f), 2.65f, -340, false);
-        SpawnProp(spineGroup, "Plaza_FlowerBed_S", "flower_bed_long", new Vector2(0.0f, -4.1f), 2.65f, -340, false);
+        SpawnProp(spineGroup, "Plaza_FlowerBed_NW", "flower_bed_long", new Vector2(-4.4f,  4.9f), 1.80f, 0, true, -0.45f);
+        SpawnProp(spineGroup, "Plaza_FlowerBed_NE", "flower_bed_long", new Vector2( 4.4f,  4.9f), 1.80f, 0, true, -0.45f);
+        SpawnProp(spineGroup, "Plaza_FlowerBed_SW", "flower_bed_long", new Vector2(-4.4f, -4.8f), 1.80f, 0, true, -0.45f);
+        SpawnProp(spineGroup, "Plaza_FlowerBed_SE", "flower_bed_long", new Vector2( 4.4f, -4.8f), 1.80f, 0, true, -0.45f);
 
         float[] spineLampYs = { -15.2f, -10.4f, -5.8f, 6.2f, 10.8f, 14.8f };
         for (int i = 0; i < spineLampYs.Length; i++)
@@ -393,7 +415,7 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("NW_Statue",           "statue_noble",        -11.4f,  4.8f, 2.15f, -0.75f),
             new TownPlacement("NW_Topiary_RL",       "topiary_round_noble", -13.8f,  3.8f, 2.15f, -0.75f),
             new TownPlacement("NW_Topiary_RR",       "topiary_round_noble",  -9.0f,  3.8f, 2.15f, -0.75f),
-            new TownPlacement("NW_Carriage",         "town_carriage_side",  -15.4f,  3.4f, 2.00f, -0.80f),
+            new TownPlacement("NW_Carriage",         "town_carriage_side",  -11.4f, 15.0f, 2.00f, -0.80f),
             // NE-Inner: Katedral / Plaza Agung Timur Laut
             new TownPlacement("Bldg_ManorTower_NE",  "bldg_manor_tower",     11.4f,  9.0f, 2.18f, -2.6f),
             new TownPlacement("NE_Statue_L",         "statue_noble",          8.4f,  4.8f, 2.15f, -0.75f),
@@ -442,11 +464,11 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("SE_JewelCase",        "jewel_case",           14.6f,-13.2f, 1.65f, -0.50f),
             new TownPlacement("SE_BenchMarket",      "bench_purple_town",    11.4f,-14.4f, 1.65f, -0.45f),
             new TownPlacement("SE_SignFlower",       "sign_flower_board",     6.4f,-13.2f, 1.60f, -0.45f),
-            // SE-Outer: Blok Tembikar & Kerajinan Timur
+            // SE-Outer: Blok Tembikar & Kerajinan Timur (ditempatkan rapi di pelataran datar bebas trotoar)
             new TownPlacement("Bldg_PotteryShop_SE", "bldg_pottery_shop",    26.5f, -7.2f, 2.10f, -2.1f),
-            new TownPlacement("SE_PotteryShelf",     "pottery_shelf",        24.2f,-11.8f, 1.65f, -0.55f),
-            new TownPlacement("SE_JewelTable",       "jewel_table",          27.0f,-11.8f, 1.65f, -0.50f),
-            new TownPlacement("SE_Carriage",         "town_carriage_side",   26.5f,-13.6f, 2.05f, -0.80f)
+            new TownPlacement("SE_PotteryShelf",     "pottery_shelf",        24.2f,-10.2f, 1.65f, -0.55f),
+            new TownPlacement("SE_JewelTable",       "jewel_table",          28.4f,-10.2f, 1.65f, -0.50f),
+            new TownPlacement("SE_Carriage",         "town_carriage_side",   26.2f,-12.2f, 2.00f, -0.80f)
         });
 
         // Lampu Jalan di Perempatan Jalan Kota
@@ -459,18 +481,16 @@ public static class StoryPalaceHierarchyBuilder
         for (int li = 0; li < avenueLampPts.Length; li++)
             SpawnTownGlowProp(northDistricts, "AvenueLamp_" + li, "town_lamp_double", avenueLampPts[li], 2.20f, new Vector3(0f, 0.32f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
 
-        // 5b. Pohon Rindang, Pohon Bunga Ungu, Pergola Wisteria, Semak & Kotak Bunga Kota
+        // 5b. Pohon Rindang, Pohon Bunga Ungu, Pergola Wisteria, Semak & Kotak Bunga Kota (tanpa tunggul terpotong)
         var floraGroup = new GameObject("City_Trees_And_Parks").transform;
         floraGroup.SetParent(root, false);
         SpawnTownBatch(floraGroup, new[] {
-            // 4 Pohon Wisteria Ungu Agung di Sudut Alun-Alun Tengah & Poros Spine
             new TownPlacement("Wisteria_Plaza_NW",  "tree_wisteria_large", -5.8f,  4.4f, 2.85f, -1.65f),
             new TownPlacement("Wisteria_Plaza_NE",  "tree_wisteria_large",  5.8f,  4.4f, 2.85f, -1.65f),
             new TownPlacement("Wisteria_Plaza_SW",  "tree_wisteria_large", -5.8f, -4.4f, 2.85f, -1.65f),
             new TownPlacement("Wisteria_Plaza_SE",  "tree_wisteria_large",  5.8f, -4.4f, 2.85f, -1.65f),
             new TownPlacement("Wisteria_North_L",   "tree_wisteria_large", -5.6f, 12.6f, 2.75f, -1.65f),
             new TownPlacement("Wisteria_North_R",   "tree_wisteria_large",  5.6f, 12.6f, 2.75f, -1.65f),
-            // Pohon Ek Hijau Rindang di Sudut Blok Kota & Tepi Sungai Luar
             new TownPlacement("Oak_NW_OuterL",      "tree_oak_large",     -30.8f,  5.6f, 2.85f, -1.65f),
             new TownPlacement("Oak_NW_Inner",       "tree_oak_large",     -16.4f,  6.2f, 2.80f, -1.65f),
             new TownPlacement("Oak_NE_Plaza",       "tree_oak_large",      16.2f,  6.2f, 2.80f, -1.65f),
@@ -479,23 +499,20 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("Oak_SE_Craft",       "tree_oak_large",      31.0f, -5.8f, 2.85f, -1.65f),
             new TownPlacement("Oak_SouthGate_L",    "tree_oak_large",      -6.2f,-13.6f, 2.75f, -1.65f),
             new TownPlacement("Oak_SouthGate_R",    "tree_oak_large",       6.2f,-13.6f, 2.75f, -1.65f),
-            // Pohon Taman di Luar Tembok Selatan (Berseberangan Jembatan Masuk)
             new TownPlacement("OutWall_Oak_L1",     "tree_oak_large",     -10.0f,-27.2f, 2.95f, -1.65f),
             new TownPlacement("OutWall_Wist_L2",    "tree_wisteria_large",-20.0f,-27.2f, 2.90f, -1.65f),
             new TownPlacement("OutWall_Oak_L3",     "tree_oak_large",     -30.0f,-27.2f, 2.95f, -1.65f),
             new TownPlacement("OutWall_Oak_R1",     "tree_oak_large",      10.0f,-27.2f, 2.95f, -1.65f),
             new TownPlacement("OutWall_Wist_R2",    "tree_wisteria_large", 20.0f,-27.2f, 2.90f, -1.65f),
             new TownPlacement("OutWall_Oak_R3",     "tree_oak_large",      30.0f,-27.2f, 2.95f, -1.65f),
-            // Pergola Bunga Wisteria di Pintu Masuk Taman & Pasar
             new TownPlacement("Arch_Garden_NW",     "arch_wisteria",      -26.5f,  2.8f, 2.35f, -1.00f),
             new TownPlacement("Arch_Estate_NW",     "arch_wisteria",      -11.4f,  2.8f, 2.35f, -1.00f),
             new TownPlacement("Arch_Cathedral_NE",  "arch_wisteria",       11.4f,  2.8f, 2.35f, -1.00f),
             new TownPlacement("Arch_Market_SE",     "arch_wisteria",       11.4f, -3.2f, 2.35f, -1.00f),
-            // Bangku Kayu Pohon, Semak Berbunga, Pagar Tanaman L, & Pot Trotoar
-            new TownPlacement("TreeBench_NW",       "bench_tree_wrap",    -15.6f,  2.4f, 2.00f, -0.70f),
-            new TownPlacement("TreeBench_NE",       "bench_tree_open",     15.6f,  2.4f, 2.00f, -0.70f),
-            new TownPlacement("TreePlanter_SW",     "planter_tree_stone", -21.8f, -14.2f,1.95f, -0.70f),
-            new TownPlacement("TreePlanter_SE",     "planter_tree_stone",  21.8f, -14.2f,1.95f, -0.70f),
+            new TownPlacement("BenchPark_NW",       "bench_noble",        -15.4f,  3.2f, 1.85f, -0.45f),
+            new TownPlacement("BenchPark_NE",       "bench_noble",         15.4f,  3.2f, 1.85f, -0.45f),
+            new TownPlacement("FlowerPlanter_SW",   "flower_wood_box",    -21.8f,-14.0f, 1.80f, -0.45f),
+            new TownPlacement("FlowerPlanter_SE",   "flower_wood_box",     21.8f,-14.0f, 1.80f, -0.45f),
             new TownPlacement("HedgeLPink_NW",      "hedge_L_pink",       -29.8f,  2.6f, 1.95f, -0.60f),
             new TownPlacement("HedgeLGreen_NE",     "hedge_L_green",       23.4f,  2.6f, 1.95f, -0.60f),
             new TownPlacement("BushRed_NW",         "bush_flowers_red",   -22.2f,  6.2f, 1.85f, -0.60f),
@@ -510,13 +527,13 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("PottedTree_N2",      "tree_potted_box",      4.4f, 13.8f, 1.85f, -0.55f)
         });
 
-        // 6. 14 NPC Warga & Prajurit di Alun-Alun, Pasar, & Gerbang
+        // 6. 14 NPC Warga & Prajurit di Alun-Alun, Pasar, & Gerbang (masing-masing punya BoxCollider2D kaki!)
         var npcGroup = new GameObject("Town_NPCs").transform;
         npcGroup.SetParent(root, false);
         SpawnTownBatch(npcGroup, new[] {
             new TownPlacement("NPC_Guard_Spear_SouthL",  "npc_guard_spear_down_0",  -3.2f,-17.2f, 1.72f, -0.55f),
             new TownPlacement("NPC_Guard_Shield_SouthR", "npc_guard_shield_down_0",  3.2f,-17.2f, 1.74f, -0.55f),
-            new TownPlacement("NPC_TownBoy",             "npc_town_boy_down_0",     -3.8f, -2.5f, 1.34f, -0.55f),
+            new TownPlacement("NPC_TownBoy",             "npc_town_boy_down_0",     -2.8f, -2.2f, 1.34f, -0.55f),
             new TownPlacement("NPC_TownWoman",           "npc_town_woman_down_0",   -5.2f,  1.8f, 1.60f, -0.55f),
             new TownPlacement("NPC_Baker",               "npc_baker_down_0",       -11.5f,-14.6f, 2.25f, -0.55f),
             new TownPlacement("NPC_BreadWoman",          "npc_bread_woman_down_0", -14.2f,-14.6f, 2.18f, -0.55f),
@@ -530,7 +547,7 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("NPC_Guard_Shield_Gate",   "npc_guard_shield_down_0",  3.2f, 16.5f, 1.74f, -0.55f)
         });
 
-        // 7. Colliders Ketat per Blok Bangunan & Tembok Keliling (Seluruh Jalan Lurus Terbuka Penuh!)
+        // 7. Colliders Batas Tembok Keliling (Seluruh Bangunan, Pohon, Prop, & NPC sudah memiliki BoxCollider2D langsung di objeknya!)
         var colGroup = new GameObject("Town_Colliders").transform;
         colGroup.SetParent(root, false);
         CreateBoxCol(colGroup, "Col_NorthWall_L",       new Vector2(-21.0f, 19.6f), new Vector2(36.0f, 2.2f));
@@ -541,26 +558,6 @@ public static class StoryPalaceHierarchyBuilder
         CreateBoxCol(colGroup, "Col_SouthGateStop",     new Vector2(  0.0f,-21.4f), new Vector2( 6.0f, 1.0f));
         CreateBoxCol(colGroup, "Col_WestWall",          new Vector2(-36.4f,  0.0f), new Vector2( 2.4f,42.0f));
         CreateBoxCol(colGroup, "Col_EastWall",          new Vector2( 36.4f,  0.0f), new Vector2( 2.4f,42.0f));
-
-        CreateBoxCol(colGroup, "Col_CentralFountain",   new Vector2(  0.0f,  0.2f), new Vector2( 3.0f, 2.0f));
-        CreateBoxCol(colGroup, "Col_Bldg_ManorCity_NW", new Vector2(-26.5f,  8.5f), new Vector2( 8.4f, 3.2f));
-        CreateBoxCol(colGroup, "Col_Bldg_ManorTower_NW",new Vector2(-11.4f,  8.7f), new Vector2( 9.4f, 3.4f));
-        CreateBoxCol(colGroup, "Col_Bldg_ManorTower_NE",new Vector2( 11.4f,  8.7f), new Vector2( 9.6f, 3.4f));
-        CreateBoxCol(colGroup, "Col_Bldg_Armory_NE",    new Vector2( 26.5f,  8.5f), new Vector2( 7.4f, 3.2f));
-        CreateBoxCol(colGroup, "Col_Bldg_Bakery_SW",    new Vector2(-26.5f, -7.5f), new Vector2( 7.4f, 3.2f));
-        CreateBoxCol(colGroup, "Col_Bldg_Bakery_Main",  new Vector2(-11.4f, -7.3f), new Vector2( 7.6f, 3.2f));
-        CreateBoxCol(colGroup, "Col_Bldg_FlowerShop_SE",new Vector2( 11.4f, -7.1f), new Vector2( 9.8f, 3.2f));
-        CreateBoxCol(colGroup, "Col_Bldg_Pottery_SE",   new Vector2( 26.5f, -7.5f), new Vector2( 8.0f, 3.2f));
-
-        // Batang Pohon Rindang & Wisteria (Kaki batang solid, daun atas tembus & Y-Sorted!)
-        Vector2[] treeTrunkRoots = {
-            new Vector2(-5.8f, 3.0f), new Vector2( 5.8f, 3.0f), new Vector2(-5.8f,-5.8f), new Vector2( 5.8f,-5.8f),
-            new Vector2(-5.6f,11.2f), new Vector2( 5.6f,11.2f), new Vector2(-30.8f,4.2f), new Vector2(-16.4f,4.8f),
-            new Vector2(16.2f, 4.8f), new Vector2(31.0f, 4.2f), new Vector2(-30.8f,-7.2f),new Vector2( 31.0f,-7.2f),
-            new Vector2(-6.2f,-15.0f),new Vector2( 6.2f,-15.0f)
-        };
-        for (int ti = 0; ti < treeTrunkRoots.Length; ti++)
-            CreateBoxCol(colGroup, "Col_TreeTrunk_" + ti, treeTrunkRoots[ti], new Vector2(0.95f, 0.70f));
 
         return rootGo;
     }
@@ -976,6 +973,18 @@ public static class StoryPalaceHierarchyBuilder
         return go;
     }
 
+    private static void CreateTileScaled(Transform parent, string name, Sprite sprite, Vector2 pos, Vector2 scale, int sortingOrder)
+    {
+        if (sprite == null) return;
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = new Vector3(pos.x, pos.y, 0f);
+        go.transform.localScale = new Vector3(scale.x, scale.y, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = sprite;
+        sr.sortingOrder = sortingOrder;
+    }
+
     private static void CreateTile(Transform parent, string name, Sprite sprite, Vector2 pos, float scale, int sortingOrder, Color? color = null)
     {
         if (sprite == null) return;
@@ -991,12 +1000,92 @@ public static class StoryPalaceHierarchyBuilder
 
     private static Transform SpawnProp(Transform parent, string name, string envSprite, Vector2 pos, float scale, int fixedOrder, bool useYSort, float footOffset = 0f)
     {
-        return SpawnSpriteProp(parent, name, LoadEnv(envSprite), pos, scale, fixedOrder, useYSort, footOffset);
+        Transform tr = SpawnSpriteProp(parent, name, LoadEnv(envSprite), pos, scale, fixedOrder, useYSort, footOffset);
+        if (tr != null) AttachPropCollider(tr.gameObject, envSprite, scale);
+        return tr;
     }
 
     private static Transform SpawnTownProp(Transform parent, string name, string townSprite, Vector2 pos, float scale, int fixedOrder, bool useYSort, float footOffset = 0f)
     {
-        return SpawnSpriteProp(parent, name, LoadTown(townSprite), pos, scale, fixedOrder, useYSort, footOffset);
+        Transform tr = SpawnSpriteProp(parent, name, LoadTown(townSprite), pos, scale, fixedOrder, useYSort, footOffset);
+        if (tr != null) AttachPropCollider(tr.gameObject, townSprite, scale);
+        return tr;
+    }
+
+    private static void AttachPropCollider(GameObject go, string key, float scale)
+    {
+        if (go == null || string.IsNullOrEmpty(key)) return;
+        // Skip lantai, air parit, jembatan, tangga, struktur dinding perbatasan, & objek Area1/2 yang sudah punya BoxCollider khusus di *_Colliders
+        if (key.StartsWith("water_") || key.StartsWith("bridge") || key.StartsWith("drawbridge") || key.StartsWith("stairs") ||
+            key.StartsWith("town_wall_") || key.StartsWith("town_tower") || key.StartsWith("town_gate") || key.StartsWith("town_bridge") ||
+            key.StartsWith("fort_wall_") || key.StartsWith("fort_tower_") || key.StartsWith("fort_gate") || key.StartsWith("fort_banner") ||
+            key.StartsWith("castle_") || key.StartsWith("tower_") || key.StartsWith("spire_") || key.StartsWith("fortress_") ||
+            key.StartsWith("banner_") || key.StartsWith("flag_") || key.StartsWith("gate_") || key.StartsWith("fence_iron") ||
+            key.StartsWith("balustrade_") || key.StartsWith("stained_") || key.StartsWith("curtain_") || key.StartsWith("wall_shield") ||
+            key.StartsWith("double_arch") || key.StartsWith("alcove_") || key.StartsWith("chandelier") || key.StartsWith("arch_stone_open") ||
+            key == "fountain_purple" || key == "gazebo_stone" || key == "tent_royal" || key == "carriage_royal" ||
+            key == "statue_king" || key == "statue_knight" || key == "statue_griffin" || key == "statue_lion" ||
+            key == "throne_royal" || key == "table_banquet_chairs" || key == "table_purple_cloth" || key == "grand_stair_purple")
+            return;
+
+        if (key == "arch_wisteria" || key == "flower_trellis_arch")
+        {
+            // Dua pilar samping solid sehingga karakter bisa lewat di tengah lengkungan
+            var cL = go.AddComponent<BoxCollider2D>();
+            cL.offset = new Vector2(-0.39f, -0.26f);
+            cL.size = new Vector2(0.16f, 0.30f);
+            var cR = go.AddComponent<BoxCollider2D>();
+            cR.offset = new Vector2(0.39f, -0.26f);
+            cR.size = new Vector2(0.16f, 0.30f);
+            return;
+        }
+
+        Vector2 off = new Vector2(0f, -0.15f);
+        Vector2 sz = Vector2.zero;
+
+        if (key.StartsWith("npc_"))
+        {
+            float s = Mathf.Max(0.25f, scale);
+            off = new Vector2(0f, -0.24f);
+            sz = new Vector2(0.56f / s, 0.36f / s);
+        }
+        else if (key == "bldg_manor_city")    { off = new Vector2(0f, -0.60f); sz = new Vector2(3.85f, 1.25f); }
+        else if (key == "bldg_manor_tower")   { off = new Vector2(0f, -0.78f); sz = new Vector2(4.10f, 1.38f); }
+        else if (key == "bldg_bakery")        { off = new Vector2(0f, -0.68f); sz = new Vector2(3.20f, 1.32f); }
+        else if (key == "bldg_armory_shop")   { off = new Vector2(0f, -0.58f); sz = new Vector2(3.15f, 1.20f); }
+        else if (key == "bldg_flower_shop")   { off = new Vector2(0f, -0.82f); sz = new Vector2(4.35f, 1.40f); }
+        else if (key == "bldg_pottery_shop")  { off = new Vector2(0f, -0.62f); sz = new Vector2(3.45f, 1.25f); }
+        else if (key == "tree_oak_large" || key == "tree_wisteria_large") { off = new Vector2(0f, -0.50f); sz = new Vector2(0.34f, 0.24f); }
+        else if (key == "fountain_noble")     { off = new Vector2(0f, -0.10f); sz = new Vector2(0.94f, 0.62f); }
+        else if (key == "town_carriage_side") { off = new Vector2(0f, -0.18f); sz = new Vector2(1.80f, 0.44f); }
+        else if (key.StartsWith("stall_"))    { off = new Vector2(0f, -0.26f); sz = new Vector2(1.08f, 0.48f); }
+        else if (key == "bakery_oven")        { off = new Vector2(0f, -0.28f); sz = new Vector2(1.18f, 0.62f); }
+        else if (key.StartsWith("bakery_") || key.StartsWith("armory_") || key.StartsWith("pottery_") ||
+                 key.StartsWith("jewel_") || key.StartsWith("table_") || key == "flower_cart")
+        { off = new Vector2(0f, -0.15f); sz = new Vector2(0.92f, 0.42f); }
+        else if (key.StartsWith("town_cart_") || key == "cart_wood") { off = new Vector2(0f, -0.12f); sz = new Vector2(0.86f, 0.44f); }
+        else if (key == "town_well_roof" || key == "well_stone" || key == "sundial") { off = new Vector2(0f, -0.20f); sz = new Vector2(0.56f, 0.36f); }
+        else if (key.StartsWith("fort_stair_")) { off = new Vector2(0f, -0.20f); sz = new Vector2(0.84f, 0.50f); }
+        else if (key.StartsWith("town_barrels") || key.StartsWith("town_crates") || key == "barrels" || key == "crates" || key == "chest_gold" || key == "fort_crates" || key == "fort_barrels")
+        { off = new Vector2(0f, -0.14f); sz = new Vector2(0.66f, 0.40f); }
+        else if (key == "town_notice_board" || key == "notice_board" || key.StartsWith("sign_")) { off = new Vector2(0f, -0.20f); sz = new Vector2(0.54f, 0.28f); }
+        else if (key.StartsWith("bench_")) { off = new Vector2(0f, -0.06f); sz = new Vector2(key == "bench_purple_town" ? 0.84f : 0.48f, 0.28f); }
+        else if (key == "fence_noble" || key.StartsWith("hedge_") || key.StartsWith("bush_") ||
+                 key == "flower_wood_box" || key.StartsWith("flower_patch") || key == "flower_bed_long" || key == "flower_bed_sm_1")
+        { off = new Vector2(0f, -0.12f); sz = new Vector2(key == "flower_bed_long" ? 1.28f : 0.72f, 0.32f); }
+        else if (key.StartsWith("statue_") || key.StartsWith("topiary_") || key.StartsWith("armor_guard_") || key.StartsWith("pillar_"))
+        { off = new Vector2(0f, -0.26f); sz = new Vector2(0.36f, 0.26f); }
+        else if (key.Contains("lamp") || key.StartsWith("brazier_") || key.StartsWith("fort_brazier_") || key.StartsWith("fort_lantern_") || key == "candelabra" || key.StartsWith("tree_potted"))
+        { off = new Vector2(0f, -0.24f); sz = new Vector2(0.24f, 0.22f); }
+        else if (key.StartsWith("dummy_") || key.StartsWith("fort_dummy_") || key.StartsWith("target_") || key.StartsWith("rack_") || key.StartsWith("fort_rack_") || key.StartsWith("book_pedestal") || key.StartsWith("plant_"))
+        { off = new Vector2(0f, -0.18f); sz = new Vector2(0.40f, 0.26f); }
+
+        if (sz.x > 0f && sz.y > 0f)
+        {
+            var bc = go.AddComponent<BoxCollider2D>();
+            bc.offset = off;
+            bc.size = sz;
+        }
     }
 
     private static Transform SpawnSpriteProp(Transform parent, string name, Sprite s, Vector2 pos, float scale, int fixedOrder, bool useYSort, float footOffset = 0f)
