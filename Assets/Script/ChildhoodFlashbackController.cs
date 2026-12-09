@@ -52,6 +52,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public string[] dayLines;
         public string[] sunsetLines;
         public Sprite[][] dirFrames; // 0=Down, 1=Left, 2=Right, 3=Up
+        // Kegiatan otonom NPC di kota (patroli, berkeliling, melayani kios)
+        public Vector2[] route;
+        public float moveSpeed;
+        public float pauseDuration;
+        public int pauseDir;
+        public int wpIndex;
+        public float waitTimer;
+        public int facingDir;
+        public float walkPhase;
     }
 
     private Camera mainCam;
@@ -485,6 +494,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public float scale;
         public Color badge;
         public string[] dayLines, sunsetLines;
+        public Vector2[] route;
+        public float moveSpeed, pauseDuration;
+        public int pauseDir;
     }
 
     private void BindTownNpcCatalogue()
@@ -514,84 +526,98 @@ public class ChildhoodFlashbackController : MonoBehaviour
             new TownNpcSpec {
                 objName="NPC_Guard_Spear_SouthL", displayName="Prajurit Tombak Gerbang Selatan", portrait="Story/Childhood/Town/portrait_guard_spear",
                 prefix="npc_guard_spear", hasSideOnly=false, isGuard=true, pos=new Vector2(-3.2f, -17.2f), scale=1.72f, badge=cGuard,
+                route=new[]{ new Vector2(-4.6f, -17.2f), new Vector2(-2.2f, -17.2f) }, moveSpeed=1.05f, pauseDuration=2.6f, pauseDir=0,
                 dayLines=new[]{ "Selamat datang kembali ke dalam Tembok Kota Asteria, Pangeran Aether!", "Jalan utama ini lurus menuju Alun-Alun Air Mancur di pusat kota dan Gerbang Istana di utara." },
                 sunsetLines=new[]{ "Gerbang Selatan mulai ditutup untuk senja sore. Silakan naik lurus ke Gerbang Istana di utara, Pangeran!" }
             },
             new TownNpcSpec {
                 objName="NPC_Guard_Shield_SouthR", displayName="Prajurit Perisai Gerbang Selatan", portrait="Story/Childhood/Town/portrait_guard_shield",
                 prefix="npc_guard_shield", hasSideOnly=false, isGuard=true, pos=new Vector2(3.2f, -17.2f), scale=1.74f, badge=cGuard,
+                route=new[]{ new Vector2(4.6f, -17.2f), new Vector2(2.2f, -17.2f) }, moveSpeed=1.05f, pauseDuration=2.6f, pauseDir=0,
                 dayLines=new[]{ "Di sisi kiri kota terdapat Kawasan Bangsawan dan Kafilah Barat; di sisi kanan adalah Alun-Alun Pasar dan Pengrajin." },
                 sunsetLines=new[]{ "Sudah sore hari, Tuan Muda. Semoga berjalan-jalan di kota hari ini menyenangkan!" }
             },
             new TownNpcSpec {
                 objName="NPC_TownBoy", displayName="Anak Alun-Alun Tengah", portrait="Story/Childhood/Town/portrait_town_boy",
-                prefix="npc_town_boy", hasSideOnly=false, isGuard=false, pos=new Vector2(-3.8f, -2.5f), scale=1.34f, badge=cCitizen,
+                prefix="npc_town_boy", hasSideOnly=false, isGuard=false, pos=new Vector2(-2.8f, -2.2f), scale=1.34f, badge=cCitizen,
+                route=new[]{ new Vector2(-2.6f, -2.0f), new Vector2(-1.6f, -5.8f), new Vector2(1.8f, -5.8f), new Vector2(2.4f, -2.0f) }, moveSpeed=1.85f, pauseDuration=1.4f, pauseDir=3,
                 dayLines=new[]{ "Pangeran Aether! Air mancur di pusat kota ini membagi seluruh empat penjuru jalan Asteria dengan rapi!", "Aku paling suka melihat pasar timur yang penuh tenda bunga dan roti manis!" },
                 sunsetLines=new[]{ "Sebentar lagi sore gelap nih! Ibuku nyuruh aku cepat pulang dari alun-alun." }
             },
             new TownNpcSpec {
                 objName="NPC_TownWoman", displayName="Nyonya Alun-Alun Pusat", portrait="Story/Childhood/Town/portrait_town_woman",
                 prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(-5.2f, 1.8f), scale=1.60f, badge=cFlorist,
+                route=new[]{ new Vector2(-5.2f, 1.8f), new Vector2(-2.6f, 1.8f), new Vector2(-2.6f, -1.0f), new Vector2(-2.6f, 1.8f) }, moveSpeed=1.15f, pauseDuration=2.4f, pauseDir=2,
                 dayLines=new[]{ "Betapa indahnya tata kota Kerajaan Asteria saat dilihat dari Alun-Alun Tengah... rapi, sejuk, dan damai." },
                 sunsetLines=new[]{ "Ketika senja jatuh, lentera marmer di sepanjang poros utara-selatan menyala bagai bintang jatuh ke bumi." }
             },
             new TownNpcSpec {
                 objName="NPC_Baker", displayName="Tukang Roti Blok Barat", portrait="Story/Childhood/Town/portrait_town_man",
                 prefix="npc_baker", hasSideOnly=true, isGuard=false, pos=new Vector2(-11.5f, -14.6f), scale=2.25f, badge=cBaker,
+                route=new[]{ new Vector2(-11.5f, -14.6f), new Vector2(-9.0f, -14.6f) }, moveSpeed=1.20f, pauseDuration=2.8f, pauseDir=3,
                 dayLines=new[]{ "Selamat siang, Pangeran! Oven di blok bakery selatan ini terus memanggang roti madu untuk seluruh distrik barat!", "Roti yang hangat harus disantap bersama orang terkasih sebelum dingin dimakan waktu." },
                 sunsetLines=new[]{ "Bara panggangan kami matikan karena hari sudah sore. Segeralah pulang ke istana ya, Yang Mulia!" }
             },
             new TownNpcSpec {
                 objName="NPC_BreadWoman", displayName="Bibi Kue Pasar Barat", portrait="Story/Childhood/Town/portrait_town_woman",
                 prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, pos=new Vector2(-14.2f, -14.6f), scale=2.18f, badge=cBaker,
+                route=new[]{ new Vector2(-14.6f, -14.6f), new Vector2(-12.8f, -14.6f) }, moveSpeed=1.10f, pauseDuration=2.5f, pauseDir=3,
                 dayLines=new[]{ "Silakan mampir ke blok roti, Tuan Muda! Pai buah di etalase depan baru saja matang!" },
                 sunsetLines=new[]{ "Hari mulai sore, jangan lupa membawa pulang Putri Elora sebelum malam turun." }
             },
             new TownNpcSpec {
                 objName="NPC_TownMan_WestTrade", displayName="Kepala Kafilah Barat", portrait="Story/Childhood/Town/portrait_town_man",
                 prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-24.8f, -14.8f), scale=1.65f, badge=cCitizen,
+                route=new[]{ new Vector2(-24.2f, -14.8f), new Vector2(-28.4f, -14.8f) }, moveSpeed=1.20f, pauseDuration=2.6f, pauseDir=3,
                 dayLines=new[]{ "Kereta barang kami baru tiba dari gerbang luar, siap menyuplai bahan pangan ke seluruh distrik!" },
                 sunsetLines=new[]{ "Semua gerobak kuda telah dirapikan sebelum petang. Selamat kembali ke istana, Pangeran!" }
             },
             new TownNpcSpec {
                 objName="NPC_TownMan_NobleNW", displayName="Penjaga Taman Bangsawan", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-11.4f, 2.5f), scale=1.65f, badge=cFlorist,
+                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-11.4f, 2.0f), scale=1.65f, badge=cFlorist,
+                route=new[]{ new Vector2(-13.6f, 2.0f), new Vector2(-9.2f, 2.0f) }, moveSpeed=1.15f, pauseDuration=2.4f, pauseDir=3,
                 dayLines=new[]{ "Kawasan Kediaman Menara Barat Laut ini selalu terjaga kebersihan tamannya oleh pengurus istana." },
                 sunsetLines=new[]{ "Dari taman atas ini, menara istana di utara tampak berkilau keemasan saat senja." }
             },
             new TownNpcSpec {
                 objName="NPC_Florist", displayName="Penjual Bunga Pasar Timur", portrait="Story/Childhood/Town/portrait_town_woman",
                 prefix="npc_florist", hasSideOnly=false, isGuard=false, pos=new Vector2(9.2f, -14.8f), scale=2.85f, badge=cFlorist,
+                route=new[]{ new Vector2(7.6f, -14.8f), new Vector2(9.8f, -14.8f) }, moveSpeed=1.15f, pauseDuration=2.4f, pauseDir=3,
                 dayLines=new[]{ "Pasar Timur selalu paling hidup di siang hari! Bunga lavender, pita ungu, hingga keramik indah tersusun rapi di sini!", "Putri Elora paling suka mampir ke meja pita sebelah sini." },
                 sunsetLines=new[]{ "Sore telah tiba—kelopak bunga kami kumpulkan sebelum malam menyapa." }
             },
             new TownNpcSpec {
                 objName="NPC_TownMan_Pottery", displayName="Pedagang Permata & Keramik", portrait="Story/Childhood/Town/portrait_town_man",
                 prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(14.5f, -14.8f), scale=1.65f, badge=cBaker,
+                route=new[]{ new Vector2(13.2f, -14.8f), new Vector2(14.8f, -14.8f) }, moveSpeed=1.10f, pauseDuration=2.6f, pauseDir=3,
                 dayLines=new[]{ "Kotak perhiasan dan guci biru di sisi timur pasar ini dikirim langsung ke ruang perjamuan istana." },
                 sunsetLines=new[]{ "Saat langit sore berubah oranye, permata di etalase ini berkilau indah sekali." }
             },
             new TownNpcSpec {
                 objName="NPC_TownWoman_EastPlaza", displayName="Warga Plaza Katedral Timur", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(11.4f, 2.5f), scale=1.60f, badge=cFlorist,
+                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(11.4f, 2.0f), scale=1.60f, badge=cFlorist,
+                route=new[]{ new Vector2(9.2f, 2.0f), new Vector2(13.6f, 2.0f) }, moveSpeed=1.15f, pauseDuration=2.5f, pauseDir=3,
                 dayLines=new[]{ "Alun-Alun Katedral dan Rumah Agung di sisi timur laut ini menjadi tempat warga berdoa untuk kedamaian Asteria." },
                 sunsetLines=new[]{ "Semoga doa di malam hari ini selalu melindungi keluarga kerajaan." }
             },
             new TownNpcSpec {
                 objName="NPC_TownBoy_East", displayName="Anak Latihan Timur", portrait="Story/Childhood/Town/portrait_town_boy",
-                prefix="npc_town_boy", hasSideOnly=false, isGuard=false, pos=new Vector2(25.2f, 2.2f), scale=1.34f, badge=cCitizen,
+                prefix="npc_town_boy", hasSideOnly=false, isGuard=false, pos=new Vector2(25.2f, 1.8f), scale=1.34f, badge=cCitizen,
+                route=new[]{ new Vector2(24.6f, 1.8f), new Vector2(29.2f, 1.8f) }, moveSpeed=1.75f, pauseDuration=1.5f, pauseDir=3,
                 dayLines=new[]{ "Lihat lapangan tempa & zirah di distrik timur laut ini! Rapi banget berjejer di sebelah bengkel senjata!" },
                 sunsetLines=new[]{ "Latihan sore udah selesai, aku mau pulang dulu ke blok timur!" }
             },
             new TownNpcSpec {
                 objName="NPC_Guard_Spear_Gate", displayName="Komandan Jaga Gerbang Istana", portrait="Story/Childhood/Town/portrait_guard_spear",
-                prefix="npc_guard_spear", hasSideOnly=false, isGuard=true, pos=new Vector2(-3.2f, 16.5f), scale=1.72f, badge=cGuard,
+                prefix="npc_guard_spear", hasSideOnly=false, isGuard=true, pos=new Vector2(-3.2f, 16.6f), scale=1.72f, badge=cGuard,
+                route=new[]{ new Vector2(-3.6f, 16.6f), new Vector2(-2.0f, 16.6f) }, moveSpeed=1.05f, pauseDuration=2.6f, pauseDir=0,
                 dayLines=new[]{ "Siap hormat, Pangeran Aether! Teras Utara langsung menghadap gerbang Halaman Istana Asteria.", "Silakan berkeliling menikmati kota dulu bersama Putri Elora sampai puas!" },
                 sunsetLines=new[]{ "Sudah sore, Pangeran! Gerbang menuju Halaman Istana di puncak tangga utara siap menyambut kepulangan Yang Mulia berdua." }
             },
             new TownNpcSpec {
                 objName="NPC_Guard_Shield_Gate", displayName="Prajurit Perisai Teras Istana", portrait="Story/Childhood/Town/portrait_guard_shield",
-                prefix="npc_guard_shield", hasSideOnly=false, isGuard=true, pos=new Vector2(3.2f, 16.5f), scale=1.74f, badge=cGuard,
+                prefix="npc_guard_shield", hasSideOnly=false, isGuard=true, pos=new Vector2(3.2f, 16.6f), scale=1.74f, badge=cGuard,
+                route=new[]{ new Vector2(3.6f, 16.6f), new Vector2(2.0f, 16.6f) }, moveSpeed=1.05f, pauseDuration=2.6f, pauseDir=0,
                 dayLines=new[]{ "Selama perisai kami berdiri di Teras Utara ini, seluruh kota di bawah benteng terjaga penuh." },
                 sunsetLines=new[]{ "Senja telah tiba, Tuan Muda. Silakan naik menuju Halaman Istana di sebelah utara." }
             }
@@ -600,25 +626,22 @@ public class ChildhoodFlashbackController : MonoBehaviour
         for (int i = 0; i < specs.Length; i++)
         {
             var s = specs[i];
-            RegisterTownNpc(npcParent, s.objName, s.displayName, s.portrait, s.badge, s.prefix, s.hasSideOnly, s.isGuard, s.pos, s.scale, s.dayLines, s.sunsetLines);
+            RegisterTownNpc(npcParent, s);
         }
     }
 
-    private void RegisterTownNpc(
-        Transform npcParent, string objName, string displayName, string portraitPath,
-        Color badgeColor, string spritePrefix, bool hasSideOnly, bool isGuard,
-        Vector2 defaultPos, float defaultScale, string[] dayLines, string[] sunsetLines)
+    private void RegisterTownNpc(Transform npcParent, TownNpcSpec spec)
     {
-        Transform tr = npcParent.Find(objName);
+        Transform tr = npcParent.Find(spec.objName);
         SpriteRenderer sr;
         Vector3 baseScale;
         if (tr == null)
         {
-            var go = new GameObject(objName);
+            var go = new GameObject(spec.objName);
             tr = go.transform;
             tr.SetParent(npcParent, false);
-            tr.position = new Vector3(defaultPos.x, defaultPos.y, 0f);
-            baseScale = new Vector3(defaultScale, defaultScale, 1f);
+            tr.position = new Vector3(spec.pos.x, spec.pos.y, 0f);
+            baseScale = new Vector3(spec.scale, spec.scale, 1f);
             tr.localScale = baseScale;
             sr = go.AddComponent<SpriteRenderer>();
             var ys = go.AddComponent<YSortSprite>();
@@ -641,17 +664,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         Sprite[][] dirs = new Sprite[4][];
-        string[] dirKeys = hasSideOnly
+        string[] dirKeys = spec.hasSideOnly
             ? new[] { "down", "side", "side", "up" }
             : new[] { "down", "left", "right", "up" };
 
-        Sprite fallback = Resources.Load<Sprite>($"Story/Childhood/Town/{spritePrefix}_down_0");
+        Sprite fallback = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_down_0");
         for (int d = 0; d < 4; d++)
         {
             dirs[d] = new Sprite[4];
             for (int f = 0; f < 4; f++)
             {
-                Sprite loaded = Resources.Load<Sprite>($"Story/Childhood/Town/{spritePrefix}_{dirKeys[d]}_{f}");
+                Sprite loaded = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_{dirKeys[d]}_{f}");
                 dirs[d][f] = loaded != null ? loaded : (f > 0 && dirs[d][0] != null ? dirs[d][0] : fallback);
             }
         }
@@ -659,20 +682,28 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         townNpcs.Add(new TownNpcEntry
         {
-            id = objName,
-            displayName = displayName,
-            portraitResource = portraitPath,
-            badgeColor = badgeColor,
+            id = spec.objName,
+            displayName = spec.displayName,
+            portraitResource = spec.portrait,
+            badgeColor = spec.badge,
             tr = tr,
             sr = sr,
             baseScale = baseScale,
-            spritePrefix = spritePrefix,
-            hasSideOnly = hasSideOnly,
-            isGuard = isGuard,
+            spritePrefix = spec.prefix,
+            hasSideOnly = spec.hasSideOnly,
+            isGuard = spec.isGuard,
             animOffset = townNpcs.Count * 0.65f,
-            dayLines = dayLines,
-            sunsetLines = sunsetLines,
-            dirFrames = dirs
+            dayLines = spec.dayLines,
+            sunsetLines = spec.sunsetLines,
+            dirFrames = dirs,
+            route = spec.route,
+            moveSpeed = spec.moveSpeed > 0f ? spec.moveSpeed : 1.1f,
+            pauseDuration = spec.pauseDuration > 0f ? spec.pauseDuration : 2.2f,
+            pauseDir = spec.pauseDir,
+            wpIndex = townNpcs.Count % (spec.route != null && spec.route.Length > 0 ? spec.route.Length : 1),
+            waitTimer = (townNpcs.Count % 4) * 0.55f,
+            facingDir = spec.pauseDir,
+            walkPhase = townNpcs.Count * 0.9f
         });
     }
 
@@ -1637,26 +1668,64 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private void AnimateTownNpcs()
     {
+        float dt = Time.deltaTime;
         for (int i = 0; i < townNpcs.Count; i++)
         {
             var n = townNpcs[i];
             if (n.tr == null || n.sr == null || n.dirFrames == null) continue;
 
             float phase = idleAnimPhase + n.animOffset;
-            int dir = 0;
-            if (playerTr != null && Vector2.Distance(playerTr.position, n.tr.position) < 2.9f)
+            bool playerNear = playerTr != null && Vector2.Distance(playerTr.position, n.tr.position) < 2.35f;
+            bool isMoving = false;
+
+            if (playerNear || isCutscene)
             {
-                Vector2 delta = playerTr.position - n.tr.position;
-                dir = VectorToDirIndex(delta);
+                if (playerNear && playerTr != null)
+                {
+                    Vector2 delta = playerTr.position - n.tr.position;
+                    n.facingDir = VectorToDirIndex(delta);
+                }
+            }
+            else if (n.route != null && n.route.Length > 1)
+            {
+                if (n.waitTimer > 0f)
+                {
+                    n.waitTimer -= dt;
+                    n.facingDir = n.pauseDir;
+                }
+                else
+                {
+                    Vector2 cur = n.tr.position;
+                    Vector2 target = n.route[n.wpIndex];
+                    Vector2 toTarget = target - cur;
+                    if (toTarget.sqrMagnitude < 0.0025f)
+                    {
+                        n.tr.position = new Vector3(target.x, target.y, 0f);
+                        n.wpIndex = (n.wpIndex + 1) % n.route.Length;
+                        n.waitTimer = n.pauseDuration;
+                        n.facingDir = n.pauseDir;
+                    }
+                    else
+                    {
+                        Vector2 next = Vector2.MoveTowards(cur, target, n.moveSpeed * dt);
+                        n.tr.position = new Vector3(next.x, next.y, 0f);
+                        n.facingDir = VectorToDirIndex(toTarget);
+                        n.walkPhase += dt * (4.0f + n.moveSpeed * 1.4f);
+                        isMoving = true;
+                    }
+                }
             }
 
-            int frame = (Mathf.FloorToInt(phase * 1.15f) % 2) == 0 ? 0 : 2;
+            int dir = Mathf.Clamp(n.facingDir, 0, 3);
+            int frame = isMoving
+                ? (Mathf.FloorToInt(n.walkPhase) % 4)
+                : ((Mathf.FloorToInt(phase * 1.1f) % 2) == 0 ? 0 : 2);
             Sprite spr = n.dirFrames[dir][frame];
             if (spr != null) n.sr.sprite = spr;
 
             n.sr.flipX = n.hasSideOnly && dir == 1;
 
-            float breath = Mathf.Sin(phase * 2.4f);
+            float breath = isMoving ? 0f : Mathf.Sin(phase * 2.4f);
             n.tr.localScale = new Vector3(
                 n.baseScale.x * (1f - breath * 0.018f),
                 n.baseScale.y * (1f + breath * 0.030f),

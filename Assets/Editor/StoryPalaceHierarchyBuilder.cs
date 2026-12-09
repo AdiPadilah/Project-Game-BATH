@@ -318,9 +318,9 @@ public static class StoryPalaceHierarchyBuilder
         SpawnTownProp(wallsGroup, "SouthWall_StairL", "fort_stair_l", new Vector2( -7.8f, -19.6f), 2.15f, 0, true, -0.75f);
         SpawnTownProp(wallsGroup, "SouthWall_StairR", "fort_stair_r", new Vector2(  7.8f, -19.6f), 2.15f, 0, true, -0.75f);
 
-        for (int si = 1; si <= 10; si++)
+        for (int si = 1; si <= 11; si++)
         {
-            float sx = 4.9f + (si - 1) * 2.98f; // lebar masonry 3.13 -> overlap seamless bebas celah
+            float sx = 4.9f + (si - 1) * 2.98f; // sampai ±34.70 (sisi luar ±36.26) menyatu rapat ke menara sudut!
             string wSeg = (si % 3 == 0) ? "fort_wall_buttress" : ((si % 2 == 0) ? "fort_wall_straight_2" : "fort_wall_straight_3");
             SpawnTownProp(wallsGroup, "SouthWall_L" + si, wSeg, new Vector2(-sx, -20.5f), 2.95f, -245, false);
             SpawnTownProp(wallsGroup, "SouthWall_R" + si, wSeg, new Vector2( sx, -20.5f), 2.95f, -245, false);
@@ -329,12 +329,12 @@ public static class StoryPalaceHierarchyBuilder
         SpawnTownProp(wallsGroup, "SouthTower_L2", "fort_tower_round",  new Vector2(-24.2f, -20.2f), 2.95f, -236, false);
         SpawnTownProp(wallsGroup, "SouthTower_R1", "fort_tower_round",  new Vector2( 10.8f, -20.2f), 2.95f, -236, false);
         SpawnTownProp(wallsGroup, "SouthTower_R2", "fort_tower_round",  new Vector2( 24.2f, -20.2f), 2.95f, -236, false);
-        SpawnTownProp(wallsGroup, "CornerTower_SW","fort_tower_roof_l", new Vector2(-36.2f, -20.0f), 3.05f, -232, false);
-        SpawnTownProp(wallsGroup, "CornerTower_SE","fort_tower_roof_r", new Vector2( 36.2f, -20.0f), 3.05f, -232, false);
+        SpawnTownProp(wallsGroup, "CornerTower_SW","fort_tower_roof_l", new Vector2(-36.4f, -20.0f), 3.05f, -232, false);
+        SpawnTownProp(wallsGroup, "CornerTower_SE","fort_tower_roof_r", new Vector2( 36.4f, -20.0f), 3.05f, -232, false);
 
         for (int wy = -7; wy <= 7; wy++)
         {
-            float vy = wy * 2.68f; // fort_wall_side_w/e tinggi 2.89 -> tembok vertikal menerus tanpa celah
+            float vy = wy * 2.75f; // menjangkau -20.70..+20.70 sehingga menyatu penuh di keempat sudut!
             SpawnTownProp(wallsGroup, "WestWallSeg_" + wy, "fort_wall_side_w", new Vector2(-36.4f, vy), 2.95f, -246, false);
             SpawnTownProp(wallsGroup, "EastWallSeg_" + wy, "fort_wall_side_e", new Vector2( 36.4f, vy), 2.95f, -246, false);
         }
@@ -354,7 +354,7 @@ public static class StoryPalaceHierarchyBuilder
         SpawnTownProp(wallsGroup, "NorthGate_BannerR",    "fort_banner_3",      new Vector2(  4.2f,  20.2f), 1.90f, -248, false);
         for (int nx = 0; nx <= 9; nx++)
         {
-            float px = 7.4f + nx * 2.98f;
+            float px = 7.2f + nx * 3.04f; // ujung nx=9 di ±34.56 (sisi luar ±36.12) bertemu menara sudut!
             string nSeg = (nx % 3 == 0) ? "fort_wall_buttress" : ((nx % 2 == 0) ? "fort_wall_straight_2" : "fort_wall_straight_3");
             SpawnTownProp(wallsGroup, "NorthWall_L" + nx, nSeg, new Vector2(-px, 20.6f), 2.95f, -268, false);
             SpawnTownProp(wallsGroup, "NorthWall_R" + nx, nSeg, new Vector2( px, 20.6f), 2.95f, -268, false);
@@ -364,8 +364,8 @@ public static class StoryPalaceHierarchyBuilder
                 SpawnTownProp(wallsGroup, "NorthTower_R" + nx, "fort_tower_round", new Vector2( px, 20.9f), 2.95f, -258, false);
             }
         }
-        SpawnTownProp(wallsGroup, "CornerTower_NW", "fort_tower_roof_l", new Vector2(-36.2f, 20.8f), 3.05f, -252, false);
-        SpawnTownProp(wallsGroup, "CornerTower_NE", "fort_tower_roof_r", new Vector2( 36.2f, 20.8f), 3.05f, -252, false);
+        SpawnTownProp(wallsGroup, "CornerTower_NW", "fort_tower_roof_l", new Vector2(-36.4f, 20.8f), 3.05f, -252, false);
+        SpawnTownProp(wallsGroup, "CornerTower_NE", "fort_tower_roof_r", new Vector2( 36.4f, 20.8f), 3.05f, -252, false);
         townBeacon = CreateWorldText(wallsGroup, "TownGate_EnterMarker", ">> NAIK KE HALAMAN ISTANA <<", new Vector3(0.0f, 19.2f, 0f), 3.4f, 220);
         townBeacon.SetActive(false);
 
@@ -395,8 +395,8 @@ public static class StoryPalaceHierarchyBuilder
         float[] spineLampYs = { -15.2f, -10.4f, -5.8f, 6.2f, 10.8f, 14.8f };
         for (int i = 0; i < spineLampYs.Length; i++)
         {
-            SpawnTownGlowProp(spineGroup, "SpineLamp_L" + i, "lamp_noble", new Vector2(-3.8f, spineLampYs[i]), 2.15f, new Vector3(0f, 0.25f, 0f), new Color(1f, 0.76f, 0.38f, 0.14f));
-            SpawnTownGlowProp(spineGroup, "SpineLamp_R" + i, "lamp_noble", new Vector2( 3.8f, spineLampYs[i]), 2.15f, new Vector3(0f, 0.25f, 0f), new Color(1f, 0.76f, 0.38f, 0.14f));
+            SpawnTownGlowProp(spineGroup, "SpineLamp_L" + i, "lamp_noble", new Vector2(-4.4f, spineLampYs[i]), 2.15f, new Vector3(0f, 0.25f, 0f), new Color(1f, 0.76f, 0.38f, 0.14f));
+            SpawnTownGlowProp(spineGroup, "SpineLamp_R" + i, "lamp_noble", new Vector2( 4.4f, spineLampYs[i]), 2.15f, new Vector3(0f, 0.25f, 0f), new Color(1f, 0.76f, 0.38f, 0.14f));
         }
 
         // 4. Kawasan Utara: Kediaman Bangsawan Barat Laut & Plaza Katedral/Pelatihan Timur Laut (Y: +3..+12)
@@ -471,12 +471,15 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("SE_Carriage",         "town_carriage_side",   26.2f,-12.2f, 2.00f, -0.80f)
         });
 
-        // Lampu Jalan di Perempatan Jalan Kota
+        // Lampu Jalan ditempatkan Rapi di Tepi Trotoar / Sudut Jalan (tidak menghalangi badan jalan!)
         var avenueLampPts = new[] {
-            new Vector2(-18.2f,-15.2f), new Vector2( 18.2f,-15.2f),
-            new Vector2(-18.2f, -2.0f), new Vector2( 18.2f, -2.0f),
-            new Vector2(-18.2f, 12.6f), new Vector2( 18.2f, 12.6f),
-            new Vector2(-31.8f,  0.0f), new Vector2( 31.8f,  0.0f)
+            new Vector2(-15.5f,-14.3f), new Vector2( 15.5f,-14.3f),
+            new Vector2(-20.6f,-14.3f), new Vector2( 20.6f,-14.3f),
+            new Vector2(-15.5f, -3.5f), new Vector2( 15.5f, -3.5f),
+            new Vector2(-20.6f,  3.2f), new Vector2( 20.6f,  3.2f),
+            new Vector2(-15.5f, 11.6f), new Vector2( 15.5f, 11.6f),
+            new Vector2(-31.8f,  2.8f), new Vector2( 31.8f,  2.8f),
+            new Vector2(-31.8f, -3.2f), new Vector2( 31.8f, -3.2f)
         };
         for (int li = 0; li < avenueLampPts.Length; li++)
             SpawnTownGlowProp(northDistricts, "AvenueLamp_" + li, "town_lamp_double", avenueLampPts[li], 2.20f, new Vector3(0f, 0.32f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
