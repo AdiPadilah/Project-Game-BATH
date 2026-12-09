@@ -537,43 +537,43 @@ public class ChildhoodFlashbackController : MonoBehaviour
             },
             new TownNpcSpec {
                 objName="NPC_Baker", displayName="Tukang Roti Blok Barat", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_baker", hasSideOnly=true, isGuard=false, pos=new Vector2(-11.5f, -13.8f), scale=2.25f, badge=cBaker,
+                prefix="npc_baker", hasSideOnly=true, isGuard=false, pos=new Vector2(-11.5f, -14.6f), scale=2.25f, badge=cBaker,
                 dayLines=new[]{ "Selamat siang, Pangeran! Oven di blok bakery selatan ini terus memanggang roti madu untuk seluruh distrik barat!", "Roti yang hangat harus disantap bersama orang terkasih sebelum dingin dimakan waktu." },
                 sunsetLines=new[]{ "Bara panggangan kami matikan karena hari sudah sore. Segeralah pulang ke istana ya, Yang Mulia!" }
             },
             new TownNpcSpec {
                 objName="NPC_BreadWoman", displayName="Bibi Kue Pasar Barat", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, pos=new Vector2(-14.2f, -13.6f), scale=2.18f, badge=cBaker,
+                prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, pos=new Vector2(-14.2f, -14.6f), scale=2.18f, badge=cBaker,
                 dayLines=new[]{ "Silakan mampir ke blok roti, Tuan Muda! Pai buah di etalase depan baru saja matang!" },
                 sunsetLines=new[]{ "Hari mulai sore, jangan lupa membawa pulang Putri Elora sebelum malam turun." }
             },
             new TownNpcSpec {
                 objName="NPC_TownMan_WestTrade", displayName="Kepala Kafilah Barat", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-24.8f, -14.2f), scale=1.65f, badge=cCitizen,
+                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-24.8f, -14.8f), scale=1.65f, badge=cCitizen,
                 dayLines=new[]{ "Kereta barang kami baru tiba dari gerbang luar, siap menyuplai bahan pangan ke seluruh distrik!" },
                 sunsetLines=new[]{ "Semua gerobak kuda telah dirapikan sebelum petang. Selamat kembali ke istana, Pangeran!" }
             },
             new TownNpcSpec {
                 objName="NPC_TownMan_NobleNW", displayName="Penjaga Taman Bangsawan", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-11.3f, 2.2f), scale=1.65f, badge=cFlorist,
+                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(-11.4f, 2.5f), scale=1.65f, badge=cFlorist,
                 dayLines=new[]{ "Kawasan Kediaman Menara Barat Laut ini selalu terjaga kebersihan tamannya oleh pengurus istana." },
                 sunsetLines=new[]{ "Dari taman atas ini, menara istana di utara tampak berkilau keemasan saat senja." }
             },
             new TownNpcSpec {
                 objName="NPC_Florist", displayName="Penjual Bunga Pasar Timur", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_florist", hasSideOnly=false, isGuard=false, pos=new Vector2(9.2f, -13.6f), scale=2.85f, badge=cFlorist,
+                prefix="npc_florist", hasSideOnly=false, isGuard=false, pos=new Vector2(9.2f, -14.8f), scale=2.85f, badge=cFlorist,
                 dayLines=new[]{ "Pasar Timur selalu paling hidup di siang hari! Bunga lavender, pita ungu, hingga keramik indah tersusun rapi di sini!", "Putri Elora paling suka mampir ke meja pita sebelah sini." },
                 sunsetLines=new[]{ "Sore telah tiba—kelopak bunga kami kumpulkan sebelum malam menyapa." }
             },
             new TownNpcSpec {
                 objName="NPC_TownMan_Pottery", displayName="Pedagang Permata & Keramik", portrait="Story/Childhood/Town/portrait_town_man",
-                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(14.5f, -13.6f), scale=1.65f, badge=cBaker,
+                prefix="npc_town_man", hasSideOnly=false, isGuard=false, pos=new Vector2(14.5f, -14.8f), scale=1.65f, badge=cBaker,
                 dayLines=new[]{ "Kotak perhiasan dan guci biru di sisi timur pasar ini dikirim langsung ke ruang perjamuan istana." },
                 sunsetLines=new[]{ "Saat langit sore berubah oranye, permata di etalase ini berkilau indah sekali." }
             },
             new TownNpcSpec {
                 objName="NPC_TownWoman_EastPlaza", displayName="Warga Plaza Katedral Timur", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(11.3f, 2.2f), scale=1.60f, badge=cFlorist,
+                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, pos=new Vector2(11.4f, 2.5f), scale=1.60f, badge=cFlorist,
                 dayLines=new[]{ "Alun-Alun Katedral dan Rumah Agung di sisi timur laut ini menjadi tempat warga berdoa untuk kedamaian Asteria." },
                 sunsetLines=new[]{ "Semoga doa di malam hari ini selalu melindungi keluarga kerajaan." }
             },

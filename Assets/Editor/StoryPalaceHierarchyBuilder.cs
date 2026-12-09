@@ -189,37 +189,114 @@ public static class StoryPalaceHierarchyBuilder
         CreateChildSprite(root, "TownSky", "solid_white_4x4", new Vector3(0f, 0f, 5f), new Vector3(135f, 85f, 1f), -500, new Color(0.56f, 0.78f, 0.96f, 1f));
         CreateChildSprite(root, "TownSunsetVeil", "solid_white_4x4", new Vector3(0f, 0f, -1f), new Vector3(135f, 85f, 1f), 175, new Color(1f, 0.46f, 0.12f, 0f));
 
-        // 1. Lantai Kota Simetris & Grid Jalan Lurus (X: -34.6..+34.6, Y: -19.9..+18.6)
+        // 1. Lantai Kota Modern: Jalan Kota Ber-Trotoar, Perempatan, Rumput Taman & Halaman Tanah (grid 3.08 x 3.08 dari sprite 44x44)
         var floorGroup = new GameObject("Town_Floor").transform;
         floorGroup.SetParent(root, false);
-        Sprite cobble = LoadEnv("tile_cobble_path");
-        Sprite darkCb = LoadEnv("tile_cobble_dark");
-        Sprite cross  = LoadEnv("tile_crossroad");
         Sprite crest  = LoadEnv("tile_crest_gold");
         Sprite marble = LoadEnv("tile_marble_check");
-        for (int ix = -11; ix <= 11; ix++)
-        {
-            float gx = ix * 3.15f;
-            bool isMainSpine  = Mathf.Abs(ix) <= 1;
-            bool isVertRoad   = Mathf.Abs(ix) == 6 || Mathf.Abs(ix) == 11;
-            for (int iy = -7; iy <= 7; iy++)
-            {
-                float gy = iy * 2.75f - 0.65f;
-                bool isCenterPlaza = Mathf.Abs(ix) <= 2 && Mathf.Abs(iy) <= 1;
-                bool isHorizRoad   = (iy == -6 || iy == 0 || iy == 5);
-                Sprite s = darkCb != null ? darkCb : cobble;
-                if (isMainSpine || isCenterPlaza) s = marble != null ? marble : cobble;
-                else if (isVertRoad || isHorizRoad) s = cobble;
+        const float tileStep = 3.08f;
+        const float tileScale = 7.06f; // Sedikit overlap 2px bebas celah anti-seam!
 
-                if (isVertRoad && isHorizRoad && cross != null) s = cross;
-                else if (ix == 0 && (iy == -5 || iy == -3 || iy == 3 || iy == 6) && crest != null) s = crest;
-                CreateTile(floorGroup, "TownFloor_" + ix + "_" + iy, s, new Vector2(gx, gy), 3.15f, -420);
+        int[] roadYs = { -6, 0, 5 };
+        for (int ix = -13; ix <= 13; ix++)
+        {
+            float gx = ix * tileStep;
+            bool outerSide = Mathf.Abs(ix) >= 12;
+            for (int iy = -9; iy <= 8; iy++)
+            {
+                float gy = iy * tileStep;
+                if (outerSide || iy <= -8 || iy >= 7)
+                {
+                    int v = Mathf.Abs(ix * 3 + iy * 7) % 3;
+                    string gName = (v == 0) ? "grass_park_0_0" : (v == 1 ? "grass_flower_violet" : "grass_flower_yellow");
+                    CreateTile(floorGroup, "OuterLawn_" + ix + "_" + iy, LoadTown(gName), new Vector2(gx, gy), tileScale, -435);
+                    continue;
+                }
+
+                Sprite s = null;
+                // A) Cek Perempatan 3x3 di Persimpangan X = ±6 dan Y in {-6, 0, 5}
+                for (int rIdx = 0; rIdx < roadYs.Length && s == null; rIdx++)
+                {
+                    int ry = roadYs[rIdx];
+                    int dy = iy - ry;
+                    if (Mathf.Abs(dy) > 1) continue;
+                    int dxL = ix - (-6);
+                    int dxR = ix - 6;
+                    int dx = Mathf.Abs(dxL) <= 1 ? dxL : (Mathf.Abs(dxR) <= 1 ? dxR : 99);
+                    if (Mathf.Abs(dx) <= 1)
+                    {
+                        string[,] cMap = {
+                            { "road_cross_sw", "road_cross_s", "road_cross_se" },
+                            { "road_cross_w",  "road_cross_c", "road_cross_e"  },
+                            { "road_cross_nw", "road_cross_n", "road_cross_ne" }
+                        };
+                        s = LoadTown(cMap[dy + 1, dx + 1]);
+                    }
+                }
+
+                // B) Poros Kerajaan Tengah (X = -3..+3 Marmer + Krest Emas) & Air Mancur Pusat
+                if (s == null && (Mathf.Abs(ix) <= 1 || (Mathf.Abs(ix) <= 2 && Mathf.Abs(iy) <= 1)))
+                {
+                    if (ix == 0 && (iy == -5 || iy == -3 || iy == 3 || iy == 6)) s = crest;
+                    else s = marble != null ? marble : LoadTown("road_cobble_1_1");
+                }
+
+                // C) Jalan Horizontal Utama & Trotoar Atas/Bawah
+                if (s == null)
+                {
+                    bool onHoriz = (iy == -6 || iy == 0 || iy == 5);
+                    bool topCurb = (iy == -5 || iy == 1 || iy == 6);
+                    bool botCurb = (iy == -7 || iy == -1 || iy == 4);
+                    if (onHoriz)
+                        s = LoadTown((Mathf.Abs(ix) % 3 == 0) ? "road_street_mid_grate" : "road_street_mid_0");
+                    else if (topCurb && Mathf.Abs(ix) > 1)
+                        s = LoadTown("road_sidewalk_top_" + (Mathf.Abs(ix) % 3));
+                    else if (botCurb && Mathf.Abs(ix) > 1)
+                        s = LoadTown((Mathf.Abs(ix) % 4 == 0) ? "road_sidewalk_bot_grate" : ("road_sidewalk_bot_" + (Mathf.Abs(ix) % 2)));
+                }
+
+                // D) Jalan Vertikal Utama (ix = ±6, ±11)
+                if (s == null && (Mathf.Abs(ix) == 6 || Mathf.Abs(ix) == 11))
+                {
+                    s = LoadTown((Mathf.Abs(iy) % 2 == 0) ? "road_cross_n" : "road_cobble_1_1");
+                }
+
+                // E) Isi Petak Kota: Taman Rumput Hijau / Halaman Tanah / Plaza Pasar Batu Hangat!
+                if (s == null)
+                {
+                    // Arena Guild Latihan Timur Laut (ix in 8..10, iy in 2..3 -> lingkaran tanah!)
+                    if (ix >= 8 && ix <= 10 && iy >= 2 && iy <= 3)
+                    {
+                        s = LoadTown("dirt_circle_" + (3 - iy) + "_" + (ix - 8));
+                    }
+                    // Plaza Pasar Besar Timur & Blok Tembikar Selatan (ix >= 2 && iy <= -2 -> paving hangat bersih!)
+                    else if (ix >= 2 && iy <= -2)
+                    {
+                        s = LoadTown(((ix + iy) % 4 == 0) ? "road_mossy_1_1" : ("road_cobble_" + (Mathf.Abs(iy) % 3) + "_" + (Mathf.Abs(ix) % 3)));
+                    }
+                    // Sisanya: Taman Hijau Rumput & Bunga + Jalan Setapak Tanah ke Depan Rumah!
+                    else
+                    {
+                        if ((ix == -4 || ix == 4 || ix == -9) && iy >= 2 && iy <= 3)
+                            s = LoadTown("dirt_path_vert");
+                        else if (iy == -3 && Mathf.Abs(ix + 4) <= 1)
+                            s = LoadTown("dirt_cross_w");
+                        else
+                        {
+                            int fl = Mathf.Abs(ix * 5 + iy * 11) % 7;
+                            string gKey = fl == 0 ? "grass_flower_violet" : (fl == 1 ? "grass_flower_blue" : (fl == 2 ? "grass_flower_yellow" : ("grass_park_" + (Mathf.Abs(iy) % 3) + "_" + (Mathf.Abs(ix) % 3))));
+                            s = LoadTown(gKey);
+                        }
+                    }
+                }
+
+                CreateTile(floorGroup, "TownFloor_" + ix + "_" + iy, s, new Vector2(gx, gy), tileScale, -420);
             }
         }
-        CreateTile(floorGroup, "CentralPlaza_Crest", crest, new Vector2(0.0f, 0.0f), 4.9f, -385);
-        CreateTile(floorGroup, "WestPlaza_Crest",    crest, new Vector2(-11.4f, 4.4f), 3.4f, -385);
-        CreateTile(floorGroup, "EastPlaza_Crest",    crest, new Vector2( 11.4f, 4.4f), 3.4f, -385);
-        CreateTile(floorGroup, "Market_Crest",       crest, new Vector2( 11.4f,-12.2f), 3.8f, -385);
+        CreateTile(floorGroup, "CentralPlaza_Crest", crest, new Vector2(  0.0f,  0.0f), 4.9f, -385);
+        CreateTile(floorGroup, "WestPlaza_Crest",    crest, new Vector2(-11.4f,  4.4f), 3.2f, -385);
+        CreateTile(floorGroup, "EastPlaza_Crest",    crest, new Vector2( 11.4f,  4.4f), 3.2f, -385);
+        CreateTile(floorGroup, "Market_Crest",       crest, new Vector2( 11.4f,-12.2f), 3.6f, -385);
 
         // 2. Tembok Keliling Kota, Parit Luar, Gerbang Selatan & Gerbang Istana Utara
         var wallsGroup = new GameObject("City_Walls_And_Moats").transform;
@@ -382,6 +459,57 @@ public static class StoryPalaceHierarchyBuilder
         for (int li = 0; li < avenueLampPts.Length; li++)
             SpawnTownGlowProp(northDistricts, "AvenueLamp_" + li, "town_lamp_double", avenueLampPts[li], 2.20f, new Vector3(0f, 0.32f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
 
+        // 5b. Pohon Rindang, Pohon Bunga Ungu, Pergola Wisteria, Semak & Kotak Bunga Kota
+        var floraGroup = new GameObject("City_Trees_And_Parks").transform;
+        floraGroup.SetParent(root, false);
+        SpawnTownBatch(floraGroup, new[] {
+            // 4 Pohon Wisteria Ungu Agung di Sudut Alun-Alun Tengah & Poros Spine
+            new TownPlacement("Wisteria_Plaza_NW",  "tree_wisteria_large", -5.8f,  4.4f, 2.85f, -1.65f),
+            new TownPlacement("Wisteria_Plaza_NE",  "tree_wisteria_large",  5.8f,  4.4f, 2.85f, -1.65f),
+            new TownPlacement("Wisteria_Plaza_SW",  "tree_wisteria_large", -5.8f, -4.4f, 2.85f, -1.65f),
+            new TownPlacement("Wisteria_Plaza_SE",  "tree_wisteria_large",  5.8f, -4.4f, 2.85f, -1.65f),
+            new TownPlacement("Wisteria_North_L",   "tree_wisteria_large", -5.6f, 12.6f, 2.75f, -1.65f),
+            new TownPlacement("Wisteria_North_R",   "tree_wisteria_large",  5.6f, 12.6f, 2.75f, -1.65f),
+            // Pohon Ek Hijau Rindang di Sudut Blok Kota & Tepi Sungai Luar
+            new TownPlacement("Oak_NW_OuterL",      "tree_oak_large",     -30.8f,  5.6f, 2.85f, -1.65f),
+            new TownPlacement("Oak_NW_Inner",       "tree_oak_large",     -16.4f,  6.2f, 2.80f, -1.65f),
+            new TownPlacement("Oak_NE_Plaza",       "tree_oak_large",      16.2f,  6.2f, 2.80f, -1.65f),
+            new TownPlacement("Oak_NE_OuterR",      "tree_oak_large",      31.0f,  5.6f, 2.85f, -1.65f),
+            new TownPlacement("Oak_SW_Depot",       "tree_oak_large",     -30.8f, -5.8f, 2.85f, -1.65f),
+            new TownPlacement("Oak_SE_Craft",       "tree_oak_large",      31.0f, -5.8f, 2.85f, -1.65f),
+            new TownPlacement("Oak_SouthGate_L",    "tree_oak_large",      -6.2f,-13.6f, 2.75f, -1.65f),
+            new TownPlacement("Oak_SouthGate_R",    "tree_oak_large",       6.2f,-13.6f, 2.75f, -1.65f),
+            // Pohon Taman di Luar Tembok Selatan (Berseberangan Jembatan Masuk)
+            new TownPlacement("OutWall_Oak_L1",     "tree_oak_large",     -10.0f,-27.2f, 2.95f, -1.65f),
+            new TownPlacement("OutWall_Wist_L2",    "tree_wisteria_large",-20.0f,-27.2f, 2.90f, -1.65f),
+            new TownPlacement("OutWall_Oak_L3",     "tree_oak_large",     -30.0f,-27.2f, 2.95f, -1.65f),
+            new TownPlacement("OutWall_Oak_R1",     "tree_oak_large",      10.0f,-27.2f, 2.95f, -1.65f),
+            new TownPlacement("OutWall_Wist_R2",    "tree_wisteria_large", 20.0f,-27.2f, 2.90f, -1.65f),
+            new TownPlacement("OutWall_Oak_R3",     "tree_oak_large",      30.0f,-27.2f, 2.95f, -1.65f),
+            // Pergola Bunga Wisteria di Pintu Masuk Taman & Pasar
+            new TownPlacement("Arch_Garden_NW",     "arch_wisteria",      -26.5f,  2.8f, 2.35f, -1.00f),
+            new TownPlacement("Arch_Estate_NW",     "arch_wisteria",      -11.4f,  2.8f, 2.35f, -1.00f),
+            new TownPlacement("Arch_Cathedral_NE",  "arch_wisteria",       11.4f,  2.8f, 2.35f, -1.00f),
+            new TownPlacement("Arch_Market_SE",     "arch_wisteria",       11.4f, -3.2f, 2.35f, -1.00f),
+            // Bangku Kayu Pohon, Semak Berbunga, Pagar Tanaman L, & Pot Trotoar
+            new TownPlacement("TreeBench_NW",       "bench_tree_wrap",    -15.6f,  2.4f, 2.00f, -0.70f),
+            new TownPlacement("TreeBench_NE",       "bench_tree_open",     15.6f,  2.4f, 2.00f, -0.70f),
+            new TownPlacement("TreePlanter_SW",     "planter_tree_stone", -21.8f, -14.2f,1.95f, -0.70f),
+            new TownPlacement("TreePlanter_SE",     "planter_tree_stone",  21.8f, -14.2f,1.95f, -0.70f),
+            new TownPlacement("HedgeLPink_NW",      "hedge_L_pink",       -29.8f,  2.6f, 1.95f, -0.60f),
+            new TownPlacement("HedgeLGreen_NE",     "hedge_L_green",       23.4f,  2.6f, 1.95f, -0.60f),
+            new TownPlacement("BushRed_NW",         "bush_flowers_red",   -22.2f,  6.2f, 1.85f, -0.60f),
+            new TownPlacement("BushWhite_NE",       "bush_flowers_white",  22.2f,  6.2f, 1.85f, -0.60f),
+            new TownPlacement("FlowersMix_L",       "flower_patch_mix",    -7.4f, -11.4f,1.80f, -0.45f),
+            new TownPlacement("FlowersLav_R",       "flower_patch_lavender",7.4f,-11.4f, 1.80f, -0.45f),
+            new TownPlacement("WoodFlowerBox_L",    "flower_wood_box",    -15.4f, -11.2f,1.80f, -0.45f),
+            new TownPlacement("WoodFlowerBox_R",    "flower_wood_box",     15.8f, -11.2f,1.80f, -0.45f),
+            new TownPlacement("PottedTree_S1",      "tree_potted_1",       -4.4f,-14.8f, 1.85f, -0.55f),
+            new TownPlacement("PottedTree_S2",      "tree_potted_box",      4.4f,-14.8f, 1.85f, -0.55f),
+            new TownPlacement("PottedTree_N1",      "tree_potted_2",       -4.4f, 13.8f, 1.85f, -0.55f),
+            new TownPlacement("PottedTree_N2",      "tree_potted_box",      4.4f, 13.8f, 1.85f, -0.55f)
+        });
+
         // 6. 14 NPC Warga & Prajurit di Alun-Alun, Pasar, & Gerbang
         var npcGroup = new GameObject("Town_NPCs").transform;
         npcGroup.SetParent(root, false);
@@ -390,13 +518,13 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("NPC_Guard_Shield_SouthR", "npc_guard_shield_down_0",  3.2f,-17.2f, 1.74f, -0.55f),
             new TownPlacement("NPC_TownBoy",             "npc_town_boy_down_0",     -3.8f, -2.5f, 1.34f, -0.55f),
             new TownPlacement("NPC_TownWoman",           "npc_town_woman_down_0",   -5.2f,  1.8f, 1.60f, -0.55f),
-            new TownPlacement("NPC_Baker",               "npc_baker_down_0",       -11.5f,-13.8f, 2.25f, -0.55f),
-            new TownPlacement("NPC_BreadWoman",          "npc_bread_woman_down_0", -14.2f,-13.6f, 2.18f, -0.55f),
-            new TownPlacement("NPC_TownMan_WestTrade",   "npc_town_man_down_0",    -24.8f,-14.2f, 1.65f, -0.55f),
-            new TownPlacement("NPC_TownMan_NobleNW",     "npc_town_man_down_0",    -11.3f,  2.2f, 1.65f, -0.55f),
-            new TownPlacement("NPC_Florist",             "npc_florist_down_0",       9.2f,-13.6f, 2.85f, -0.55f),
-            new TownPlacement("NPC_TownMan_Pottery",     "npc_town_man_down_0",     14.5f,-13.6f, 1.65f, -0.55f),
-            new TownPlacement("NPC_TownWoman_EastPlaza", "npc_town_woman_down_0",   11.3f,  2.2f, 1.60f, -0.55f),
+            new TownPlacement("NPC_Baker",               "npc_baker_down_0",       -11.5f,-14.6f, 2.25f, -0.55f),
+            new TownPlacement("NPC_BreadWoman",          "npc_bread_woman_down_0", -14.2f,-14.6f, 2.18f, -0.55f),
+            new TownPlacement("NPC_TownMan_WestTrade",   "npc_town_man_down_0",    -24.8f,-14.8f, 1.65f, -0.55f),
+            new TownPlacement("NPC_TownMan_NobleNW",     "npc_town_man_down_0",    -11.4f,  2.5f, 1.65f, -0.55f),
+            new TownPlacement("NPC_Florist",             "npc_florist_down_0",       9.2f,-14.8f, 2.85f, -0.55f),
+            new TownPlacement("NPC_TownMan_Pottery",     "npc_town_man_down_0",     14.5f,-14.8f, 1.65f, -0.55f),
+            new TownPlacement("NPC_TownWoman_EastPlaza", "npc_town_woman_down_0",   11.4f,  2.5f, 1.60f, -0.55f),
             new TownPlacement("NPC_TownBoy_East",        "npc_town_boy_down_0",     25.2f,  2.2f, 1.34f, -0.55f),
             new TownPlacement("NPC_Guard_Spear_Gate",    "npc_guard_spear_down_0",  -3.2f, 16.5f, 1.72f, -0.55f),
             new TownPlacement("NPC_Guard_Shield_Gate",   "npc_guard_shield_down_0",  3.2f, 16.5f, 1.74f, -0.55f)
@@ -423,6 +551,16 @@ public static class StoryPalaceHierarchyBuilder
         CreateBoxCol(colGroup, "Col_Bldg_Bakery_Main",  new Vector2(-11.4f, -7.3f), new Vector2( 7.6f, 3.2f));
         CreateBoxCol(colGroup, "Col_Bldg_FlowerShop_SE",new Vector2( 11.4f, -7.1f), new Vector2( 9.8f, 3.2f));
         CreateBoxCol(colGroup, "Col_Bldg_Pottery_SE",   new Vector2( 26.5f, -7.5f), new Vector2( 8.0f, 3.2f));
+
+        // Batang Pohon Rindang & Wisteria (Kaki batang solid, daun atas tembus & Y-Sorted!)
+        Vector2[] treeTrunkRoots = {
+            new Vector2(-5.8f, 3.0f), new Vector2( 5.8f, 3.0f), new Vector2(-5.8f,-5.8f), new Vector2( 5.8f,-5.8f),
+            new Vector2(-5.6f,11.2f), new Vector2( 5.6f,11.2f), new Vector2(-30.8f,4.2f), new Vector2(-16.4f,4.8f),
+            new Vector2(16.2f, 4.8f), new Vector2(31.0f, 4.2f), new Vector2(-30.8f,-7.2f),new Vector2( 31.0f,-7.2f),
+            new Vector2(-6.2f,-15.0f),new Vector2( 6.2f,-15.0f)
+        };
+        for (int ti = 0; ti < treeTrunkRoots.Length; ti++)
+            CreateBoxCol(colGroup, "Col_TreeTrunk_" + ti, treeTrunkRoots[ti], new Vector2(0.95f, 0.70f));
 
         return rootGo;
     }
