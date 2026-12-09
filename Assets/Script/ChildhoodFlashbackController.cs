@@ -1675,12 +1675,18 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (n.tr == null || n.sr == null || n.dirFrames == null) continue;
 
             float phase = idleAnimPhase + n.animOffset;
-            bool playerNear = playerTr != null && Vector2.Distance(playerTr.position, n.tr.position) < 2.35f;
+            float distToPlayer = playerTr != null ? Vector2.Distance(playerTr.position, n.tr.position) : 99f;
+            bool playerNear = distToPlayer < (n.isGuard ? 2.75f : 2.35f);
             bool isMoving = false;
 
             if (playerNear || isCutscene)
             {
-                if (playerNear && playerTr != null)
+                if (n.isGuard)
+                {
+                    // Prajurit selalu berdiri tegak menghadap depan (down_0) saat berhenti atau diajak bicara, bukan kuda-kuda serang!
+                    n.facingDir = 0;
+                }
+                else if (playerNear && playerTr != null)
                 {
                     Vector2 delta = playerTr.position - n.tr.position;
                     n.facingDir = VectorToDirIndex(delta);
@@ -1691,7 +1697,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 if (n.waitTimer > 0f)
                 {
                     n.waitTimer -= dt;
-                    n.facingDir = n.pauseDir;
+                    n.facingDir = n.isGuard ? 0 : n.pauseDir;
                 }
                 else
                 {
@@ -1703,14 +1709,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
                         n.tr.position = new Vector3(target.x, target.y, 0f);
                         n.wpIndex = (n.wpIndex + 1) % n.route.Length;
                         n.waitTimer = n.pauseDuration;
-                        n.facingDir = n.pauseDir;
+                        n.facingDir = n.isGuard ? 0 : n.pauseDir;
                     }
                     else
                     {
                         Vector2 next = Vector2.MoveTowards(cur, target, n.moveSpeed * dt);
                         n.tr.position = new Vector3(next.x, next.y, 0f);
                         n.facingDir = VectorToDirIndex(toTarget);
-                        n.walkPhase += dt * (4.0f + n.moveSpeed * 1.4f);
+                        n.walkPhase += dt * (5.6f + n.moveSpeed * 1.9f);
                         isMoving = true;
                     }
                 }
@@ -1719,17 +1725,32 @@ public class ChildhoodFlashbackController : MonoBehaviour
             int dir = Mathf.Clamp(n.facingDir, 0, 3);
             int frame = isMoving
                 ? (Mathf.FloorToInt(n.walkPhase) % 4)
-                : ((Mathf.FloorToInt(phase * 1.1f) % 2) == 0 ? 0 : 2);
+                : (n.isGuard ? 0 : ((Mathf.FloorToInt(phase * 1.05f) % 2) == 0 ? 0 : 2));
             Sprite spr = n.dirFrames[dir][frame];
             if (spr != null) n.sr.sprite = spr;
 
-            n.sr.flipX = n.hasSideOnly && dir == 1;
+            // Sprite side milik Baker & BreadWoman menghadap KIRI asli sheet, jadi dibalik saat berjalan ke KANAN (dir == 2)
+            n.sr.flipX = n.hasSideOnly && dir == 2;
 
-            float breath = isMoving ? 0f : Mathf.Sin(phase * 2.4f);
-            n.tr.localScale = new Vector3(
-                n.baseScale.x * (1f - breath * 0.018f),
-                n.baseScale.y * (1f + breath * 0.030f),
-                1f);
+            if (isMoving)
+            {
+                float hop = Mathf.Abs(Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f));
+                float tilt = Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f) * 2.4f;
+                n.tr.localScale = new Vector3(
+                    n.baseScale.x * (1f - hop * 0.024f),
+                    n.baseScale.y * (1f + hop * 0.055f),
+                    1f);
+                n.tr.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            }
+            else
+            {
+                float breath = Mathf.Sin(phase * 2.2f);
+                n.tr.localScale = new Vector3(
+                    n.baseScale.x * (1f - breath * 0.015f),
+                    n.baseScale.y * (1f + breath * 0.025f),
+                    1f);
+                n.tr.localRotation = Quaternion.identity;
+            }
         }
     }
 
