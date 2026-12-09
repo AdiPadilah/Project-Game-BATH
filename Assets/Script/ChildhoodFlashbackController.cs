@@ -122,8 +122,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private int eloraDir = 0;
     private bool isPlayerMoving = false;
     private bool eloraIsMoving = false;
+    private bool eloraFollowingPlayer = true;
     private float walkAnimPhase = 0f;
+    private float eloraWalkPhase = 0f;
     private float idleAnimPhase = 0f;
+    private Vector2 eloraFlankOffset = new Vector2(0.95f, 0.0f);
     private Vector3 playerBaseScale = new Vector3(0.44f, 0.44f, 1f);
     private Vector3 eloraBaseScale = new Vector3(0.43f, 0.43f, 1f);
     private const float MoveSpeed = 2.85f;
@@ -196,7 +199,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (playerTr != null)
             playerTr.position = new Vector3(townSpawnPos.x, townSpawnPos.y, 0f);
         if (eloraTr != null)
-            eloraTr.position = new Vector3(spotMarketPlay.x, spotMarketPlay.y, 0f);
+            eloraTr.position = new Vector3(townSpawnPos.x + 0.95f, townSpawnPos.y, 0f);
+        eloraFollowingPlayer = true;
+        eloraFlankOffset = new Vector2(0.95f, 0.0f);
+        if (eloraPromptMarker != null)
+            eloraPromptMarker.SetActive(false);
         if (townGateBeaconMarker != null)
             townGateBeaconMarker.SetActive(false);
         if (gateBeaconMarker != null)
@@ -1496,10 +1503,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (eloraTr != null)
         {
             eloraTr.gameObject.SetActive(true);
-            eloraTr.position = new Vector3(spotGardenTraining.x, spotGardenTraining.y, 0f);
-            eloraDir = 0;
-            if (eloraSr != null) { eloraSr.sprite = sprEloraFront; eloraSr.flipX = false; }
-            if (eloraPromptMarker != null) eloraPromptMarker.SetActive(true);
+            eloraTr.position = new Vector3(courtyardSpawnPos.x - 0.35f, courtyardSpawnPos.y + 0.85f, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(-0.35f, 0.78f);
+            eloraDir = 2;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[2][0]; eloraSr.flipX = false; }
+            if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
         }
 
         if (mainCam != null)
@@ -1507,7 +1516,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return FadeScreenRoutine(1f, 0f, 0.48f);
 
-        SetObjectiveText("Halaman Istana (3 / 4)  |  Temui Elora di Taman & Lapangan Latihan");
+        SetObjectiveText("Halaman Istana (3 / 4)  |  Jalan berdampingan bersama Elora menuju Taman Latihan");
         isCutscene = false;
     }
 
@@ -1531,10 +1540,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (eloraTr != null)
         {
             eloraTr.gameObject.SetActive(true);
-            eloraTr.position = new Vector3(spotThroneRoom.x, spotThroneRoom.y, 0f);
-            eloraDir = 0;
-            if (eloraSr != null) { eloraSr.sprite = sprEloraFront; eloraSr.flipX = false; }
-            if (eloraPromptMarker != null) eloraPromptMarker.SetActive(true);
+            eloraTr.position = new Vector3(interiorSpawnPos.x + 0.95f, interiorSpawnPos.y, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(0.95f, 0.0f);
+            eloraDir = 3;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[3][0]; eloraSr.flipX = false; }
+            if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
         }
 
         if (mainCam != null)
@@ -1542,7 +1553,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return FadeScreenRoutine(1f, 0f, 0.45f);
 
-        SetObjectiveText("Dalam Istana (4 / 4)  |  Temui Elora di Depan Tahta Kerajaan");
+        SetObjectiveText("Dalam Istana (4 / 4)  |  Melangkah menuju Singgasana bersama Elora");
         isCutscene = false;
     }
 
@@ -1559,7 +1570,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
         lastFacing = Vector2.down;
         UpdateKidSpriteDirection(lastFacing);
 
-        if (eloraTr != null) eloraTr.gameObject.SetActive(false);
+        if (eloraTr != null)
+        {
+            eloraTr.gameObject.SetActive(true);
+            eloraTr.position = new Vector3(courtyardReturnPos.x + 0.95f, courtyardReturnPos.y, 0f);
+            eloraFollowingPlayer = true;
+            eloraDir = 0;
+        }
         if (gateBeaconMarker != null) gateBeaconMarker.SetActive(true);
         if (mainCam != null)
             mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 1);
@@ -1576,7 +1593,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         isCutscene = true;
         yield return FadeScreenRoutine(1f, 0f, 0.7f);
-        SetObjectiveText("Kota Asteria (1 / 4)  |  Berjalan ke Utara menuju Alun-Alun Tengah & temui Elora (Ngobrol dgn [E])");
+        SetObjectiveText("Kota Asteria (1 / 4)  |  Jalan-jalan berdua bersama Elora menuju Alun-Alun Tengah (Ngobrol warga [E])");
         isCutscene = false;
     }
 
@@ -1629,6 +1646,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         idleAnimPhase += Time.deltaTime;
+        UpdateEloraCompanionFollow();
         AnimateEloraIdle();
         if (activeZone == 0) AnimateTownNpcs();
 
@@ -1959,6 +1977,72 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
     }
 
+    private void UpdateEloraCompanionFollow()
+    {
+        if (!eloraFollowingPlayer || isCutscene || eloraTr == null || !eloraTr.gameObject.activeInHierarchy || playerTr == null)
+        {
+            if (eloraFollowingPlayer && isCutscene) eloraIsMoving = false;
+            return;
+        }
+
+        // Hitung posisi berdampingan di sebelah kanan/atas Aether agar selalu berjalan berdua berdampingan!
+        Vector2 desiredFlank;
+        if (playerDir == 2) desiredFlank = new Vector2(-0.32f, 0.76f);      // Hadap Kanan -> sejajar atas-serong
+        else if (playerDir == 1) desiredFlank = new Vector2(0.32f, 0.76f);  // Hadap Kiri  -> sejajar atas-serong
+        else desiredFlank = new Vector2(0.95f, -0.04f);                     // Hadap Bawah/Atas -> tepat di samping kanan
+
+        eloraFlankOffset = Vector2.Lerp(eloraFlankOffset, desiredFlank, Time.deltaTime * 4.5f);
+        Vector2 target = (Vector2)playerTr.position + eloraFlankOffset;
+
+        if (activeZone == 0)
+        {
+            target.x = Mathf.Clamp(target.x, townMinX, townMaxX);
+            target.y = Mathf.Clamp(target.y, townMinY, townMaxY);
+        }
+        else if (activeZone == 1)
+        {
+            target.x = Mathf.Clamp(target.x, outMinX, outMaxX);
+            target.y = Mathf.Clamp(target.y, outMinY, outMaxY);
+        }
+        else
+        {
+            target.x = Mathf.Clamp(target.x, inMinX, inMaxX);
+            target.y = Mathf.Clamp(target.y, inMinY, inMaxY);
+        }
+
+        Vector2 cur = eloraTr.position;
+        Vector2 toTgt = target - cur;
+        float dist = toTgt.magnitude;
+        if (dist > 0.12f)
+        {
+            eloraIsMoving = true;
+            float speed = dist > 2.0f
+                ? MoveSpeed * 1.48f
+                : (isPlayerMoving ? MoveSpeed * 1.02f : MoveSpeed * 0.90f);
+            Vector2 next = Vector2.MoveTowards(cur, target, speed * Time.deltaTime);
+            eloraTr.position = new Vector3(next.x, next.y, 0f);
+
+            Vector2 lookVec = (dist > 0.75f || !isPlayerMoving) ? toTgt : lastFacing;
+            eloraDir = VectorToDirIndex(lookVec);
+            eloraWalkPhase += Time.deltaTime * 6.4f;
+
+            if (eloraSr != null && eloraDirs != null)
+            {
+                Sprite s = eloraDirs[eloraDir][Mathf.FloorToInt(eloraWalkPhase) % 4];
+                if (s != null) eloraSr.sprite = s;
+                eloraSr.flipX = false;
+            }
+            float bob = Mathf.Abs(Mathf.Sin(eloraWalkPhase * Mathf.PI * 0.5f)) * 0.025f;
+            eloraTr.localScale = new Vector3(eloraBaseScale.x, eloraBaseScale.y + bob, 1f);
+            eloraTr.localRotation = Quaternion.identity;
+        }
+        else
+        {
+            eloraIsMoving = false;
+            eloraDir = playerDir;
+        }
+    }
+
     private void AnimateEloraIdle()
     {
         if (eloraIsMoving || eloraTr == null || !eloraTr.gameObject.activeInHierarchy) return;
@@ -1966,11 +2050,18 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         if (!isCutscene && playerTr != null)
         {
-            float d = Vector2.Distance(playerTr.position, eloraTr.position);
-            if (d < 3.4f)
-                eloraDir = VectorToDirIndex((Vector2)(playerTr.position - eloraTr.position));
-            else if (d > 4.0f)
-                eloraDir = 0;
+            if (eloraFollowingPlayer)
+            {
+                eloraDir = playerDir;
+            }
+            else
+            {
+                float d = Vector2.Distance(playerTr.position, eloraTr.position);
+                if (d < 3.4f)
+                    eloraDir = VectorToDirIndex((Vector2)(playerTr.position - eloraTr.position));
+                else if (d > 4.0f)
+                    eloraDir = 0;
+            }
         }
 
         // Elora baris bawah [0, 1] bergantian lembut (mulut/ekspresi halus, kaki diam rapi)
@@ -2066,18 +2157,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         if (eloraTr == null || !eloraTr.gameObject.activeInHierarchy) return;
-        float dist = Vector2.Distance(pPos, eloraTr.position);
-        if (dist > 2.25f) return;
 
-        if (activeZone == 0 && storyStep == 0)
+        if (activeZone == 0 && storyStep == 0 && (pPos.y >= -3.8f || Vector2.Distance(pPos, spotMarketPlay) <= 2.8f))
             StartCoroutine(MemoryBeat0MarketPlayRoutine());
-        else if (activeZone == 0 && storyStep == 1)
+        else if (activeZone == 0 && storyStep == 1 && pPos.y >= 11.4f)
             StartCoroutine(MemoryBeat0bSunsetReturnRoutine());
-        else if (activeZone == 1 && storyStep == 3)
+        else if (activeZone == 1 && storyStep == 3 && Vector2.Distance(pPos, spotGardenTraining) <= 3.2f)
             StartCoroutine(MemoryBeat1TrainingYardRoutine());
-        else if (activeZone == 1 && storyStep == 4)
+        else if (activeZone == 1 && storyStep == 4 && Vector2.Distance(pPos, spotFountainPlaza) <= 3.6f)
             StartCoroutine(MemoryBeat2FountainRoutine());
-        else if (activeZone == 2 && storyStep == 6)
+        else if (activeZone == 2 && storyStep == 6 && pPos.y >= spotThroneRoom.y - 1.5f)
             StartCoroutine(MemoryBeat3ThroneCollapseRoutine());
     }
 
@@ -2092,7 +2181,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Kak Aether, cium deh wanginya! Roti madu di toko kue dan pita lavender di toko bunga lagi ramai banget! Ayo kita lihat-lihat ke sana kemari dulu!",
+                "Kak Aether, cium deh wanginya! Roti madu di toko kue dan pita lavender di toko bunga lagi ramai banget! Ayo kita keliling kota sama-sama!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
                 "Kota Asteria — Pasar & Toko Roti",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
@@ -2109,7 +2198,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.15f),
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Asyiiik! Aku mau lari duluan ke Air Mancur Plaza Bangsawan di sebelah timur—kakak boleh ngobrol sama pedagang atau prajurit dulu kalau mau, jangan kalah cepat ya!",
+                "Asyiiik! Aku ikut jalan terus di sebelah Kakak ke sana kemari ya! Kalau udah puas ngobrol sama warga atau keliling pasar, nanti kita naik bareng ke Teras Utara!",
                 "Story/Childhood/Chars/elora_kid_expr_shy",
                 "Kota Asteria — Pasar & Toko Roti",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
@@ -2117,14 +2206,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.27f)
         });
 
-        yield return MoveEloraPath(new Vector2[]
-        {
-            new Vector2(spotMarketPlay.x, 0.0f),
-            new Vector2(0.0f, 3.6f),
-            new Vector2(0.0f, spotNoblePlaza.y)
-        }, EloraWalkSpeed * 1.15f);
-
-        SetObjectiveText("Kota Asteria (2 / 4)  |  Jelajahi blok kota (Pasar Timur, Blok Roti Barat, & Taman [E]), lalu susul Elora di Teras Utara");
+        eloraFollowingPlayer = true;
+        SetObjectiveText("Kota Asteria (2 / 4)  |  Jalan-jalan berdua di blok kota (Pasar, Blok Roti, & Warga [E]), lalu ke Teras Utara saat sore");
         isCutscene = false;
     }
 
@@ -2142,7 +2225,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Wah... lihat deh, Kak! Langit di atas atap menara udah berubah oranye! Padahal rasanya baru sebentar kita berkeliling kota...",
+                "Wah... lihat deh, Kak! Langit di atas atap menara udah berubah oranye! Padahal rasanya baru sebentar kita berkeliling kota berdua...",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
                 "Plaza Bangsawan — Langit Sore",
                 new Color(0.95f, 0.55f, 0.32f, 1f),
@@ -2160,7 +2243,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.14f),
             new StoryDialogueUI.DialogueLine(
                 "AETHER (KECIL)",
-                "Lihat, sudah sore dan lentera marmer sepanjang poros istana mulai menyala. Ayo kita pulang naik melewati Gerbang Teras Utara sekarang, nanti para pengawal mencari kita.",
+                "Lihat, sudah sore dan lentera marmer sepanjang poros istana mulai menyala. Ayo kita pulang berdua melewati Gerbang Teras Utara sekarang, nanti para pengawal mencari kita.",
                 "Story/Childhood/Chars/aether_kid_expr_serious",
                 "Teras Utara — Senja Hari",
                 new Color(0.45f, 0.35f, 0.88f, 1f),
@@ -2168,7 +2251,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.13f),
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Siap, Kak! Ayo lari menaiki tangga Gerbang Istana di depan! Siapa duluan sampai halaman!",
+                "Siap, Kak! Ayo jalan bareng menaiki tangga Gerbang Istana di depan!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
                 "Jalan Pulang Ke Istana",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
@@ -2176,16 +2259,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.28f)
         });
 
-        yield return MoveEloraPath(new Vector2[]
-        {
-            new Vector2(0.0f, spotNoblePlaza.y + 1.5f),
-            townEastGateDoorPos
-        }, EloraWalkSpeed * 1.15f);
-
-        if (eloraTr != null) eloraTr.gameObject.SetActive(false);
+        eloraFollowingPlayer = true;
         if (townGateBeaconMarker != null) townGateBeaconMarker.SetActive(true);
 
-        SetObjectiveText("Sudah sore! Naik melalui Gerbang Utama Teras Utara menuju Halaman Istana");
+        SetObjectiveText("Sudah sore! Jalan berdampingan ke Gerbang Utama Teras Utara menuju Halaman Istana");
         isCutscene = false;
     }
 
@@ -2218,7 +2295,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.15f),
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Hmph, Kakak pintar banget memutar kata... Tapi lihat deh—pedang kayu ini nggak seberat wajah serius Kakak barusan!",
+                "Hmph, Kakak pintar banget memutar kata... Yuk kita lanjut jalan berdua ke Air Mancur Cahaya di sebelah timur!",
                 "Story/Childhood/Chars/elora_kid_expr_shy",
                 "Halaman Istana — Lapangan Latihan",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
@@ -2226,13 +2303,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.25f)
         });
 
-        yield return MoveEloraPath(new Vector2[]
-        {
-            new Vector2(spotGardenTraining.x, -2.5f),
-            new Vector2(spotFountainPlaza.x,  -2.5f),
-            spotFountainPlaza
-        }, EloraWalkSpeed);
-        SetObjectiveText("Halaman Istana (3 / 4)  |  Temui Elora di Alun-Alun Air Mancur");
+        eloraFollowingPlayer = true;
+        SetObjectiveText("Halaman Istana (3 / 4)  |  Jalan berdampingan bersama Elora menuju Alun-Alun Air Mancur");
         isCutscene = false;
     }
 
@@ -2265,7 +2337,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.14f),
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Hehe... berarti selama aku masih bisa lihat Kak Aether, malamnya nggak pernah benar-benar gelap! Yuk kita masuk ke dalam istana—di ruang tahta hangat!",
+                "Hehe... berarti selama aku masih bisa jalan di samping Kak Aether, malamnya nggak pernah benar-benar gelap! Ayo kita pulang masuk ke dalam istana sama-sama!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
                 "Janji Di Bawah Langit Senja",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
@@ -2274,7 +2346,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.28f),
             new StoryDialogueUI.DialogueLine(
                 "AETHER (KECIL)",
-                "Baik. Masuklah duluan—takkan ada akhir yang boleh menyentuhmu sebelum aku berdiri di depanmu.",
+                "Baik. Ayo masuk berdampingan—takkan ada akhir yang boleh menyentuhmu sebelum aku berdiri di depanmu.",
                 "Story/Childhood/Chars/aether_kid_expr_serious",
                 "",
                 new Color(0.45f, 0.35f, 0.88f, 1f),
@@ -2282,22 +2354,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.12f)
         });
 
-        yield return MoveEloraPath(new Vector2[]
-        {
-            new Vector2(spotFountainPlaza.x, -2.4f),
-            new Vector2(castleKeepDoorPos.x, -2.4f),
-            castleKeepDoorPos
-        }, EloraWalkSpeed);
-        if (eloraTr != null) eloraTr.gameObject.SetActive(false);
+        eloraFollowingPlayer = true;
         if (gateBeaconMarker != null) gateBeaconMarker.SetActive(true);
 
-        SetObjectiveText("Masuk melalui Gerbang Utama Istana di Utara ke Dalam Istana");
+        SetObjectiveText("Masuk berdua melalui Gerbang Utama Istana di Utara ke Dalam Istana");
         isCutscene = false;
     }
 
     private IEnumerator MemoryBeat3ThroneCollapseRoutine()
     {
         isCutscene = true;
+        eloraFollowingPlayer = false;
         storyStep = 7;
         if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
         FaceEachOther();

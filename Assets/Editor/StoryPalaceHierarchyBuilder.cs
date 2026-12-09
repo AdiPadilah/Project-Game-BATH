@@ -891,7 +891,7 @@ public static class StoryPalaceHierarchyBuilder
     private static GameObject BuildYoungElora()
     {
         var go = new GameObject("YoungElora");
-        go.transform.position = new Vector3(6.5f, -0.8f, 0f);
+        go.transform.position = new Vector3(0.95f, -17.0f, 0f);
         go.transform.localScale = new Vector3(0.43f, 0.43f, 1f);
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = LoadChar("elora_chibi_down_0");
@@ -899,7 +899,8 @@ public static class StoryPalaceHierarchyBuilder
         ys.Configure(-0.54f, 4, true);
 
         CreateChildSprite(go.transform, "Shadow", "radial_glow_48", new Vector3(0f, -1.24f, 0f), new Vector3(1.20f, 0.38f, 1f), -290, new Color(0.05f, 0.02f, 0.12f, 0.62f));
-        CreateWorldText(go.transform, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.56f, 0f), 3.0f, 200);
+        var mk = CreateWorldText(go.transform, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.56f, 0f), 3.0f, 200);
+        mk.SetActive(false);
         return go;
     }
 
