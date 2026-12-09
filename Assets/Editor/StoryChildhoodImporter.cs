@@ -9,17 +9,19 @@ public class StoryChildhoodImporter : AssetPostprocessor
 {
     private void OnPreprocessTexture()
     {
-        if (!assetPath.Replace('\\', '/').Contains("Assets/Resources/Story/Childhood/"))
+        string norm = assetPath.Replace('\\', '/');
+        if (!norm.Contains("Assets/Resources/Story/Childhood/"))
             return;
 
         var ti = assetImporter as TextureImporter;
         if (ti == null) return;
 
+        bool isPixelEnv = norm.Contains("/Env/");
         ti.textureType = TextureImporterType.Sprite;
         ti.spriteImportMode = SpriteImportMode.Single;
         ti.alphaIsTransparency = true;
         ti.mipmapEnabled = false;
-        ti.filterMode = FilterMode.Bilinear;
+        ti.filterMode = isPixelEnv ? FilterMode.Point : FilterMode.Bilinear;
         ti.spritePixelsPerUnit = 100f;
         ti.textureCompression = TextureImporterCompression.Uncompressed;
     }

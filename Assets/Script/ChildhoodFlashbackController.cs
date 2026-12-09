@@ -7,8 +7,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// ChildhoodFlashbackController — Scene prolog yang bisa dimainkan sebagai Aether Kecil
-/// di halaman Istana Asteria sebelum dunia runtuh (Before The End).
-/// Memakai aset kastil putih-ungu & sprite Aether Kecil + Elora yang dislice manual.
+/// di Pelataran Istana & Benteng Kerajaan Asteria (top-down 2.5D pixel-art).
+/// Memakai aset kastil, lapangan latihan, patung, air mancur, dan tahta yang dislice manual.
 /// </summary>
 public class ChildhoodFlashbackController : MonoBehaviour
 {
@@ -41,8 +41,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private readonly List<Transform> riftSpins = new List<Transform>();
     private readonly List<Transform> petalTransforms = new List<Transform>();
     private readonly List<Vector3> petalBasePos = new List<Vector3>();
+    private readonly List<SpriteRenderer> lampGlows = new List<SpriteRenderer>();
 
-    private int storyStep = 0; // 0 = talk at garden, 1 = talk at fountain, 2 = eastern arch collapse, 3 = done
+    private int storyStep = 0; // 0 = training yard & garden, 1 = royal fountain, 2 = throne & east arch collapse, 3 = done
     private bool isCutscene = false;
     private Vector2 lastFacing = Vector2.down;
     private float walkAnimPhase = 0f;
@@ -50,15 +51,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private readonly Vector2[] eloraSpots = new Vector2[]
     {
-        new Vector2(-4.4f, -1.15f), // Spot 0: Taman Blossom & Gazebo
-        new Vector2( 2.8f, -1.45f), // Spot 1: Air Mancur & Patung Malaikat
-        new Vector2(11.4f, -0.95f)  // Spot 2: Jembatan & Gerbang Timur
+        new Vector2(-4.8f, -1.25f), // Spot 0: Lapangan Latihan & Taman Pagar Ungu
+        new Vector2( 2.2f, -1.60f), // Spot 1: Pelataran Air Mancur & Patung Kerajaan
+        new Vector2(11.4f, -0.95f)  // Spot 2: Ruang Tahta & Gerbang Timur
     };
 
-    private const float MinX = -13.5f;
-    private const float MaxX =  14.2f;
-    private const float MinY = -3.8f;
-    private const float MaxY =  0.45f;
+    private const float MinX = -13.6f;
+    private const float MaxX =  13.8f;
+    private const float MinY = -3.6f;
+    private const float MaxY =  0.40f;
 
     private void Start()
     {
@@ -86,8 +87,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         mainCam.orthographic = true;
         mainCam.orthographicSize = 5.4f;
-        mainCam.backgroundColor = new Color(0.15f, 0.10f, 0.28f, 1f);
-        mainCam.transform.position = new Vector3(-9.5f, 0.2f, -10f);
+        mainCam.backgroundColor = new Color(0.09f, 0.06f, 0.18f, 1f);
+        mainCam.transform.position = new Vector3(-9.5f, 0.1f, -10f);
     }
 
     private void LoadCharacterSprites()
@@ -121,109 +122,171 @@ public class ChildhoodFlashbackController : MonoBehaviour
     }
 
     // =========================================================================
-    // WORLD BUILDER (Kastil Asteria Putih-Ungu dari Aset Slice Manual)
+    // WORLD BUILDER (Top-Down 2.5D Pixel-Art Pelataran & Kastil Asteria)
     // =========================================================================
     private void BuildPalaceWorld()
     {
         var worldRoot = new GameObject("AsteriaPalace_World").transform;
 
-        // 1. Latar Langit Senja Hangat Ungu-Emas
+        // 1. Latar Langit Malam Senja Kerajaan (Indigo-Violet Hangat)
         var skyGo = new GameObject("SkyBackdrop");
         skyGo.transform.SetParent(worldRoot, false);
-        skyGo.transform.position = new Vector3(0f, 2f, 5f);
-        skyGo.transform.localScale = new Vector3(50f, 25f, 1f);
+        skyGo.transform.position = new Vector3(0f, 1.5f, 5f);
+        skyGo.transform.localScale = new Vector3(52f, 26f, 1f);
         worldSkyTintSr = skyGo.AddComponent<SpriteRenderer>();
         worldSkyTintSr.sprite = CreateSolidSprite();
-        worldSkyTintSr.color = new Color(0.19f, 0.13f, 0.34f, 1f);
+        worldSkyTintSr.color = new Color(0.11f, 0.08f, 0.22f, 1f);
         worldSkyTintSr.sortingOrder = -500;
 
-        // Sunset glow halo behind castle
-        var sunSpr = Resources.Load<Sprite>("UI/fire_glow");
-        if (sunSpr != null)
-        {
-            var glowGo = new GameObject("PalaceHorizonGlow");
-            glowGo.transform.SetParent(worldRoot, false);
-            glowGo.transform.position = new Vector3(-2.5f, 3.2f, 2f);
-            glowGo.transform.localScale = new Vector3(5.2f, 3.8f, 1f);
-            var gsr = glowGo.AddComponent<SpriteRenderer>();
-            gsr.sprite = sunSpr;
-            gsr.color = new Color(0.95f, 0.68f, 1f, 0.28f);
-            gsr.sortingOrder = -450;
-        }
+        // 2. Ubin Pelataran Batu & Marmer Istana (Seamless Top-Down Tile Grid)
+        Sprite tileCobble  = Resources.Load<Sprite>("Story/Childhood/Env/tile_cobble_path");
+        Sprite tileDark    = Resources.Load<Sprite>("Story/Childhood/Env/tile_cobble_dark");
+        Sprite tileMarble  = Resources.Load<Sprite>("Story/Childhood/Env/tile_marble_check");
+        Sprite tileCrest   = Resources.Load<Sprite>("Story/Childhood/Env/tile_crest_ornate");
+        Sprite tileCrestAu = Resources.Load<Sprite>("Story/Childhood/Env/tile_crest_gold");
+        Sprite tileCross   = Resources.Load<Sprite>("Story/Childhood/Env/tile_crossroad");
 
-        // 2. Pelataran Batu Istana (Tiled stone tiles + Royal Violet Carpet)
-        Sprite tile1 = Resources.Load<Sprite>("Story/Childhood/Env/tile_stone_1");
-        Sprite tile2 = Resources.Load<Sprite>("Story/Childhood/Env/tile_stone_2");
-        Sprite carpet = Resources.Load<Sprite>("Story/Childhood/Env/carpet_royal");
-
-        for (float gx = -16f; gx <= 17f; gx += 1.95f)
+        const float tileStepX = 2.04f;
+        const float tileStepY = 1.68f;
+        for (int ix = -8; ix <= 8; ix++)
         {
-            for (float gy = -4.2f; gy <= 0.8f; gy += 1.25f)
+            float gx = ix * tileStepX;
+            for (int iy = -3; iy <= 1; iy++)
             {
-                Sprite tileSpr = (((int)(gx + gy)) % 2 == 0) ? tile1 : tile2;
-                if (tileSpr == null) tileSpr = tile1 ?? tile2;
-                if (tileSpr == null) continue;
+                float gy = iy * tileStepY - 0.15f;
+                Sprite chosen = tileCobble;
+                float scale = 2.15f;
 
-                var tGo = new GameObject("StoneTile");
+                if (ix >= -1 && ix <= 3 && iy >= -2 && iy <= 0)
+                    chosen = tileMarble ?? tileCobble;
+                else if (ix >= 4)
+                    chosen = tileDark ?? tileCobble;
+
+                if (ix == 1 && iy == -1 && tileCrest != null)
+                    chosen = tileCrest;
+                else if (ix == 6 && iy == -1 && tileCrestAu != null)
+                    chosen = tileCrestAu;
+                else if (ix == -3 && iy == -1 && tileCross != null)
+                    chosen = tileCross;
+
+                if (chosen == null) continue;
+
+                var tGo = new GameObject("FloorTile");
                 tGo.transform.SetParent(worldRoot, false);
                 tGo.transform.position = new Vector3(gx, gy, 0f);
-                tGo.transform.localScale = new Vector3(3.15f, 3.15f, 1f);
+                tGo.transform.localScale = new Vector3(scale, scale, 1f);
                 var tsr = tGo.AddComponent<SpriteRenderer>();
-                tsr.sprite = tileSpr;
-                tsr.color = new Color(0.92f, 0.88f, 0.98f, 1f);
-                tsr.sortingOrder = -400;
+                tsr.sprite = chosen;
+                tsr.color = new Color(0.95f, 0.93f, 1f, 1f);
+                tsr.sortingOrder = -420;
             }
         }
 
-        if (carpet != null)
+        // Karpet Kerajaan Ungu memanjang di jalur utama
+        Sprite carpetRunner = Resources.Load<Sprite>("Story/Childhood/Env/carpet_runner_purple");
+        Sprite carpetBlock  = Resources.Load<Sprite>("Story/Childhood/Env/carpet_purple");
+        if (carpetRunner != null)
         {
-            for (float cx = -11.5f; cx <= 13.5f; cx += 3.55f)
+            for (float cx = -11.5f; cx <= 11.5f; cx += 2.25f)
             {
-                var cGo = new GameObject("RoyalCarpet");
+                var cGo = new GameObject("RoyalCarpetRunner");
                 cGo.transform.SetParent(worldRoot, false);
                 cGo.transform.position = new Vector3(cx, -1.65f, 0f);
-                cGo.transform.localScale = new Vector3(3.0f, 2.2f, 1f);
+                cGo.transform.localScale = new Vector3(2.35f, 2.35f, 1f);
                 var csr = cGo.AddComponent<SpriteRenderer>();
-                csr.sprite = carpet;
-                csr.sortingOrder = -350;
+                csr.sprite = carpetRunner;
+                csr.sortingOrder = -360;
             }
         }
+        if (carpetBlock != null)
+        {
+            var cbGo = new GameObject("RoyalCarpetDais");
+            cbGo.transform.SetParent(worldRoot, false);
+            cbGo.transform.position = new Vector3(2.2f, -0.35f, 0f);
+            cbGo.transform.localScale = new Vector3(2.2f, 2.2f, 1f);
+            var cbsr = cbGo.AddComponent<SpriteRenderer>();
+            cbsr.sprite = carpetBlock;
+            cbsr.sortingOrder = -355;
+        }
 
-        // 3. Latar Kastil Megah & Tembok Pagar Utara
-        SpawnEnvProp(worldRoot, "RoyalCastle_Main", "Story/Childhood/Env/castle_royal", new Vector2(-1.0f, 4.35f), 2.15f, -320, false);
-        SpawnEnvProp(worldRoot, "RoyalWall_West", "Story/Childhood/Env/wall_and_gate", new Vector2(-8.8f, 1.35f), 2.15f, -260, false);
-        SpawnEnvProp(worldRoot, "RoyalWall_East", "Story/Childhood/Env/wall_and_gate", new Vector2( 6.8f, 1.35f), 2.15f, -260, false);
+        // 3. Parit Air & Jembatan Masuk Barat
+        SpawnEnvProp(worldRoot, "Moat_N", "Story/Childhood/Env/water_moat", new Vector2(-15.5f, 0.65f), 2.35f, -430, false);
+        SpawnEnvProp(worldRoot, "Moat_S", "Story/Childhood/Env/water_moat", new Vector2(-15.5f, -3.1f), 2.35f, -430, false);
+        SpawnEnvProp(worldRoot, "West_Drawbridge", "Story/Childhood/Env/drawbridge", new Vector2(-14.8f, -1.45f), 2.15f, -350, false);
+        SpawnEnvProp(worldRoot, "West_Bridge", "Story/Childhood/Env/bridge_stone", new Vector2(-15.0f, 1.35f), 1.95f, -350, false);
 
-        SpawnEnvProp(worldRoot, "Banner_1", "Story/Childhood/Env/banner_tall_1", new Vector2(-12.0f, 2.35f), 1.65f, -240, false);
-        SpawnEnvProp(worldRoot, "Banner_2", "Story/Childhood/Env/banner_tall_2", new Vector2(  6.2f, 2.35f), 1.65f, -240, false);
-        SpawnEnvProp(worldRoot, "Flag_Royal", "Story/Childhood/Env/flag_royal", new Vector2(13.2f, 2.55f), 1.65f, -240, false);
+        // 4. Dinding Benteng, Gerbang Kastil & Menara Utara (Latar Belakang Megah)
+        SpawnEnvProp(worldRoot, "Wall_North_West", "Story/Childhood/Env/fortress_wall_gargoyle", new Vector2(-8.6f, 2.55f), 2.35f, -260, false);
+        SpawnEnvProp(worldRoot, "Tower_NW", "Story/Childhood/Env/tower_purple_1", new Vector2(-12.6f, 3.05f), 2.45f, -245, false);
+        SpawnEnvProp(worldRoot, "Castle_MainGate", "Story/Childhood/Env/castle_keep_gate", new Vector2(2.2f, 2.85f), 2.55f, -250, false);
+        SpawnEnvProp(worldRoot, "Tower_MidL", "Story/Childhood/Env/tower_purple_2", new Vector2(-2.2f, 3.15f), 2.35f, -248, false);
+        SpawnEnvProp(worldRoot, "Tower_MidR", "Story/Childhood/Env/tower_purple_1", new Vector2(6.5f, 3.15f), 2.40f, -248, false);
+        SpawnEnvProp(worldRoot, "Wall_North_East", "Story/Childhood/Env/castle_gatehouse", new Vector2(10.8f, 2.55f), 2.35f, -260, false);
 
-        // 4. Zona A (Kiri): Gazebo & Pohon Bunga Ungu
-        SpawnEnvProp(worldRoot, "Gazebo_West", "Story/Childhood/Env/gazebo_royal", new Vector2(-9.8f, 1.65f), 1.65f, 0, true, -1.75f);
-        SpawnEnvProp(worldRoot, "Trees_West", "Story/Childhood/Env/trees_blossom", new Vector2(-13.0f, 0.55f), 1.80f, 0, true, -1.25f);
-        SpawnEnvProp(worldRoot, "Tree_Garden", "Story/Childhood/Env/tree_blossom_single", new Vector2(-5.4f, 0.65f), 1.95f, 0, true, -1.25f);
-        SpawnEnvProp(worldRoot, "Bush_1", "Story/Childhood/Env/bush_flower_1", new Vector2(-7.2f, -3.5f), 1.8f, 0, true, -0.3f);
-        SpawnEnvProp(worldRoot, "Bush_2", "Story/Childhood/Env/bush_flower_2", new Vector2(-2.8f, -3.6f), 1.8f, 0, true, -0.3f);
-        SpawnEnvProp(worldRoot, "Lamp_W", "Story/Childhood/Env/lamp_post_royal", new Vector2(-6.7f, 0.45f), 1.65f, 0, true, -1.1f);
+        // Kaca Patri, Panji & Bendera Kerajaan di Dinding Utara
+        SpawnEnvProp(worldRoot, "Banner_N1", "Story/Childhood/Env/banner_royal_crest", new Vector2(-5.5f, 2.15f), 1.75f, -230, false);
+        SpawnEnvProp(worldRoot, "Banner_N2", "Story/Childhood/Env/banner_fleur_1", new Vector2(-0.8f, 1.95f), 1.75f, -230, false);
+        SpawnEnvProp(worldRoot, "Banner_N3", "Story/Childhood/Env/banner_fleur_2", new Vector2( 5.1f, 1.95f), 1.75f, -230, false);
+        SpawnEnvProp(worldRoot, "Flag_West", "Story/Childhood/Env/flag_royal_1", new Vector2(-11.4f, 2.35f), 1.85f, -230, false);
+        SpawnEnvProp(worldRoot, "Flag_East", "Story/Childhood/Env/flag_royal_2", new Vector2(13.6f, 2.35f), 1.85f, -230, false);
 
-        // 5. Zona B (Tengah): Patung Malaikat & Air Mancur Bercahaya
-        SpawnEnvProp(worldRoot, "AngelStatue", "Story/Childhood/Env/statue_angel", new Vector2(0.0f, 0.85f), 1.75f, 0, true, -1.35f);
-        SpawnEnvProp(worldRoot, "Fountain_Center", "Story/Childhood/Env/fountain_glow", new Vector2(2.8f, 0.40f), 1.95f, 0, true, -1.0f);
-        SpawnEnvProp(worldRoot, "Urn_L", "Story/Childhood/Env/urn_flower", new Vector2(-1.4f, -0.25f), 1.65f, 0, true, -0.55f);
-        SpawnEnvProp(worldRoot, "Urn_R", "Story/Childhood/Env/urn_flower", new Vector2( 5.0f, -0.25f), 1.65f, 0, true, -0.55f);
-        SpawnEnvProp(worldRoot, "Lamp_C", "Story/Childhood/Env/lamp_post_royal", new Vector2(5.6f, 0.45f), 1.65f, 0, true, -1.1f);
-        SpawnEnvProp(worldRoot, "Bush_3", "Story/Childhood/Env/bush_flower_3", new Vector2(2.9f, -3.7f), 1.8f, 0, true, -0.3f);
+        // Pagar Besi & Balustrade Selatan (Batas Depan Pelataran)
+        SpawnEnvProp(worldRoot, "Gate_South_Main", "Story/Childhood/Env/gate_ornate_lamps", new Vector2(2.2f, -4.05f), 2.2f, 180, false);
+        SpawnEnvProp(worldRoot, "Fence_SW1", "Story/Childhood/Env/fence_iron", new Vector2(-3.2f, -4.15f), 2.1f, 180, false);
+        SpawnEnvProp(worldRoot, "Fence_SW2", "Story/Childhood/Env/fence_iron", new Vector2(-8.0f, -4.15f), 2.1f, 180, false);
+        SpawnEnvProp(worldRoot, "Balustrade_SE1", "Story/Childhood/Env/balustrade_fl_1", new Vector2(6.5f, -4.15f), 2.0f, 180, false);
+        SpawnEnvProp(worldRoot, "Balustrade_SE2", "Story/Childhood/Env/balustrade_fl_2", new Vector2(9.6f, -4.15f), 2.0f, 180, false);
 
-        // 6. Zona C (Kanan): Tangga Jembatan, Gerbang Lengkungan Timur & Reruntuhan Berlumut
-        SpawnEnvProp(worldRoot, "Tree_East", "Story/Childhood/Env/tree_blossom_single", new Vector2(7.6f, 0.70f), 1.90f, 0, true, -1.25f);
-        SpawnEnvProp(worldRoot, "GrandBridge", "Story/Childhood/Env/grand_stair_bridge", new Vector2(10.6f, 1.35f), 1.65f, -200, false);
-        Transform archTr = SpawnEnvProp(worldRoot, "EastArch", "Story/Childhood/Env/arch_ornate", new Vector2(13.2f, 0.65f), 1.75f, 0, true, -1.25f);
-        SpawnEnvProp(worldRoot, "Rocks_East", "Story/Childhood/Env/rocks_flowers", new Vector2(13.8f, -3.35f), 1.75f, 0, true, -0.4f);
+        // 5. ZONA A (Barat): Lapangan Latihan & Taman Pagar Ungu
+        //    Tempat Spot 0 (Sparring Pedang Kayu bersama Elora!)
+        SpawnEnvProp(worldRoot, "RoyalCarriage", "Story/Childhood/Env/carriage_royal", new Vector2(-11.8f, 0.35f), 2.05f, 0, true, -0.55f);
+        SpawnEnvProp(worldRoot, "NoticeBoard", "Story/Childhood/Env/notice_board", new Vector2(-12.2f, -2.95f), 1.85f, 0, true, -0.45f);
+        SpawnEnvProp(worldRoot, "GardenGazebo", "Story/Childhood/Env/gazebo_stone", new Vector2(-9.6f, 0.95f), 2.10f, 0, true, -0.95f);
 
-        // 7. Rift Kegelapan Tersembunyi di Gerbang Timur (muncul saat klimaks kehancuran)
+        // Pagar Tanaman Ungu & Bunga
+        SpawnEnvProp(worldRoot, "Hedge_TL", "Story/Childhood/Env/hedge_tl", new Vector2(-10.8f, -2.5f), 1.9f, 0, true, -0.4f);
+        SpawnEnvProp(worldRoot, "Hedge_BR", "Story/Childhood/Env/hedge_br", new Vector2(-8.6f, -3.1f), 1.9f, 0, true, -0.4f);
+        SpawnEnvProp(worldRoot, "Topiary_Lion", "Story/Childhood/Env/topiary_lion", new Vector2(-7.8f, 0.75f), 1.85f, 0, true, -0.4f);
+        SpawnEnvProp(worldRoot, "FlowerBed_W1", "Story/Childhood/Env/flower_bed_long", new Vector2(-5.2f, 1.25f), 1.95f, 0, true, -0.35f);
+        SpawnEnvProp(worldRoot, "FlowerBed_W2", "Story/Childhood/Env/flower_bed_sm_1", new Vector2(-7.2f, -3.25f), 1.85f, 0, true, -0.3f);
+
+        // Tenda Kerajaan, Boneka Latihan, Rak Pedang & Target Panah (Spot 0)
+        SpawnEnvProp(worldRoot, "RoyalTent", "Story/Childhood/Env/tent_royal", new Vector2(-4.4f, 0.70f), 2.15f, 0, true, -0.75f);
+        SpawnEnvProp(worldRoot, "Dummy_1", "Story/Childhood/Env/dummy_1", new Vector2(-6.2f, -0.55f), 1.80f, 0, true, -0.45f);
+        SpawnEnvProp(worldRoot, "Dummy_2", "Story/Childhood/Env/dummy_2", new Vector2(-5.3f, -0.45f), 1.80f, 0, true, -0.50f);
+        SpawnEnvProp(worldRoot, "Target_1", "Story/Childhood/Env/target_1", new Vector2(-3.1f, 0.65f), 1.80f, 0, true, -0.40f);
+        SpawnEnvProp(worldRoot, "Rack_Swords", "Story/Childhood/Env/rack_swords", new Vector2(-3.3f, -0.30f), 1.80f, 0, true, -0.35f);
+        SpawnEnvProp(worldRoot, "Rack_Spears", "Story/Childhood/Env/rack_spears", new Vector2(-2.2f, 0.50f), 1.80f, 0, true, -0.45f);
+        SpawnEnvProp(worldRoot, "Barrels_W", "Story/Childhood/Env/barrels", new Vector2(-2.7f, -3.15f), 1.75f, 0, true, -0.3f);
+        SpawnLampWithHalo(worldRoot, "Lamp_W", "Story/Childhood/Env/lamp_double", new Vector2(-7.3f, 0.25f), 1.95f);
+
+        // 6. ZONA B (Tengah): Air Mancur Ungu Bercahaya & Patung Penjaga Kerajaan (Spot 1)
+        SpawnEnvProp(worldRoot, "RoyalFountain", "Story/Childhood/Env/fountain_purple", new Vector2(2.2f, 0.05f), 2.35f, 0, true, -0.85f);
+        SpawnEnvProp(worldRoot, "Statue_King", "Story/Childhood/Env/statue_king", new Vector2(-0.55f, 0.85f), 2.05f, 0, true, -0.85f);
+        SpawnEnvProp(worldRoot, "Statue_Knight", "Story/Childhood/Env/statue_knight", new Vector2(4.95f, 0.85f), 2.05f, 0, true, -0.85f);
+        SpawnEnvProp(worldRoot, "Statue_Griffin", "Story/Childhood/Env/statue_griffin", new Vector2(-0.55f, -2.85f), 1.95f, 0, true, -0.75f);
+        SpawnEnvProp(worldRoot, "Statue_Lion", "Story/Childhood/Env/statue_lion", new Vector2(4.95f, -2.95f), 1.95f, 0, true, -0.55f);
+        SpawnEnvProp(worldRoot, "Bench_MidL", "Story/Childhood/Env/bench_stone", new Vector2(0.85f, -2.95f), 1.85f, 0, true, -0.3f);
+        SpawnEnvProp(worldRoot, "Bench_MidR", "Story/Childhood/Env/bench_stone", new Vector2(3.55f, -2.95f), 1.85f, 0, true, -0.3f);
+        SpawnEnvProp(worldRoot, "Well_Stone", "Story/Childhood/Env/well_stone", new Vector2(6.55f, -2.85f), 1.85f, 0, true, -0.55f);
+        SpawnLampWithHalo(worldRoot, "Lamp_MidL", "Story/Childhood/Env/lamp_single", new Vector2(0.45f, 0.65f), 1.95f);
+        SpawnLampWithHalo(worldRoot, "Lamp_MidR", "Story/Childhood/Env/lamp_single", new Vector2(3.95f, 0.65f), 1.95f);
+
+        // 7. ZONA C (Timur): Tangga Kerajaan, Ruang Tahta & Gerbang Timur (Spot 2)
+        SpawnEnvProp(worldRoot, "GrandStair_East", "Story/Childhood/Env/grand_stair_purple", new Vector2(8.5f, 1.05f), 2.15f, 0, true, -0.95f);
+        SpawnEnvProp(worldRoot, "Pillar_E1", "Story/Childhood/Env/pillar_gold_1", new Vector2(9.7f, -0.15f), 1.95f, 0, true, -0.95f);
+        SpawnEnvProp(worldRoot, "Pillar_E2", "Story/Childhood/Env/pillar_gold_2", new Vector2(13.1f, -0.15f), 1.95f, 0, true, -0.95f);
+        SpawnEnvProp(worldRoot, "Throne_Dais", "Story/Childhood/Env/throne_royal", new Vector2(11.4f, 0.95f), 2.15f, 0, true, -0.85f);
+        SpawnEnvProp(worldRoot, "Armor_Guard_L", "Story/Childhood/Env/armor_guard_1", new Vector2(10.25f, 0.55f), 1.85f, 0, true, -0.55f);
+        SpawnEnvProp(worldRoot, "Armor_Guard_R", "Story/Childhood/Env/armor_guard_2", new Vector2(12.55f, 0.55f), 1.85f, 0, true, -0.55f);
+        SpawnEnvProp(worldRoot, "Brazier_E1", "Story/Childhood/Env/brazier_purple_1", new Vector2(9.9f, -2.55f), 1.90f, 0, true, -0.35f);
+        SpawnEnvProp(worldRoot, "Brazier_E2", "Story/Childhood/Env/brazier_purple_2", new Vector2(12.9f, -2.55f), 1.90f, 0, true, -0.35f);
+        Transform eastArch = SpawnEnvProp(worldRoot, "East_Gate_Arch", "Story/Childhood/Env/gate_iron_curved", new Vector2(13.8f, 0.10f), 2.05f, 0, true, -0.55f);
+
+        // 8. Rift Kehancuran Tersembunyi di Ruang Tahta / Gerbang Timur (muncul saat klimaks)
         riftVortexRoot = new GameObject("EastArch_CataclysmRift");
         riftVortexRoot.transform.SetParent(worldRoot, false);
-        Vector3 riftPos = archTr != null ? archTr.position + new Vector3(0f, 0.25f, 0f) : new Vector3(13.2f, 0.9f, 0f);
+        Vector3 riftPos = eastArch != null ? new Vector3(11.4f, 1.35f, 0f) : new Vector3(11.4f, 1.35f, 0f);
         riftVortexRoot.transform.position = riftPos;
 
         Sprite vortexSpr = Resources.Load<Sprite>("Stage1/VFX/vfx_void_vortex");
@@ -232,10 +295,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             var rGo = new GameObject("RiftCircle");
             rGo.transform.SetParent(riftVortexRoot.transform, false);
-            rGo.transform.localScale = new Vector3(0.65f, 0.65f, 1f);
+            rGo.transform.localScale = new Vector3(0.75f, 0.75f, 1f);
             var sr = rGo.AddComponent<SpriteRenderer>();
             sr.sprite = runicSpr;
-            sr.color = new Color(0.95f, 0.30f, 0.75f, 0.85f);
+            sr.color = new Color(0.95f, 0.30f, 0.75f, 0.88f);
             sr.sortingOrder = 50;
             riftSpins.Add(rGo.transform);
         }
@@ -243,32 +306,48 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             var vGo = new GameObject("RiftSwirl");
             vGo.transform.SetParent(riftVortexRoot.transform, false);
-            vGo.transform.localScale = new Vector3(1.1f, 1.35f, 1f);
+            vGo.transform.localScale = new Vector3(1.25f, 1.45f, 1f);
             var sr = vGo.AddComponent<SpriteRenderer>();
             sr.sprite = vortexSpr;
-            sr.color = new Color(0.88f, 0.25f, 1f, 0.92f);
+            sr.color = new Color(0.88f, 0.25f, 1f, 0.94f);
             sr.sortingOrder = 51;
             riftSpins.Add(vGo.transform);
         }
         riftVortexRoot.SetActive(false);
 
-        // 8. Kelopak bunga ungu lembut beterbangan di halaman istana
+        // 9. Partikel Cahaya Ungu Hangat di Pelataran Istana
         Sprite glowSpr = GetRadialGlowSprite();
         for (int i = 0; i < 24; i++)
         {
-            var pGo = new GameObject("PalacePetal_" + i);
+            var pGo = new GameObject("PalaceMote_" + i);
             pGo.transform.SetParent(worldRoot, false);
-            Vector3 pPos = new Vector3(Random.Range(-14f, 15f), Random.Range(-3.2f, 2.8f), 0f);
+            Vector3 pPos = new Vector3(Random.Range(-13.5f, 13.5f), Random.Range(-3.2f, 2.5f), 0f);
             pGo.transform.position = pPos;
             float sz = Random.Range(0.14f, 0.28f);
             pGo.transform.localScale = new Vector3(sz, sz, 1f);
             var psr = pGo.AddComponent<SpriteRenderer>();
             psr.sprite = glowSpr;
-            psr.color = new Color(0.92f, 0.78f, 1f, Random.Range(0.45f, 0.85f));
+            psr.color = new Color(0.88f, 0.65f, 1f, Random.Range(0.45f, 0.85f));
             psr.sortingOrder = 120;
             petalTransforms.Add(pGo.transform);
             petalBasePos.Add(pPos);
         }
+    }
+
+    private void SpawnLampWithHalo(Transform parent, string name, string path, Vector2 pos, float scale)
+    {
+        Transform tr = SpawnEnvProp(parent, name, path, pos, scale, 0, true, -0.75f);
+        if (tr == null) return;
+
+        var halo = new GameObject("LampHalo");
+        halo.transform.SetParent(tr, false);
+        halo.transform.localPosition = new Vector3(0f, 0.28f, 0f);
+        halo.transform.localScale = new Vector3(1.4f, 1.4f, 1f);
+        var hsr = halo.AddComponent<SpriteRenderer>();
+        hsr.sprite = GetRadialGlowSprite();
+        hsr.color = new Color(0.75f, 0.35f, 1f, 0.38f);
+        hsr.sortingOrder = -220;
+        lampGlows.Add(hsr);
     }
 
     private Transform SpawnEnvProp(Transform parent, string name, string path, Vector2 pos, float scale, int fixedOrder, bool useYSort, float footOffset = 0f)
@@ -344,7 +423,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
         shSr.color = new Color(0.05f, 0.02f, 0.12f, 0.62f);
         shSr.sortingOrder = -290;
 
-        // Floating [ ! ] marker above Elora
         eloraPromptMarker = new GameObject("Marker_Talk", typeof(TextMeshPro));
         eloraPromptMarker.transform.SetParent(eloraTr, false);
         eloraPromptMarker.transform.localPosition = new Vector3(0f, 1.52f, 0f);
@@ -378,7 +456,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
         TMP_FontAsset tmpFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
         Sprite btnSpr = Resources.Load<Sprite>("UI/btn_fantasy_normal");
 
-        // Top Center Objective Pill
         var objGo = new GameObject("ObjBanner", typeof(RectTransform), typeof(Image));
         objGo.transform.SetParent(hudCanvas.transform, false);
         var ort = objGo.GetComponent<RectTransform>();
@@ -405,9 +482,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         txtObjective.fontStyle = FontStyles.Bold;
         txtObjective.alignment = TextAlignmentOptions.Center;
         txtObjective.color = new Color(0.96f, 0.90f, 1f, 1f);
-        txtObjective.text = "PROLOG MASA KECIL  •  Istana Asteria (Sebelum Kehancuran)";
+        txtObjective.text = "PROLOG MASA KECIL  •  Benteng Kerajaan Asteria (Sebelum Kehancuran)";
 
-        // Top-Left Control Hint
         var hintGo = new GameObject("HintBox", typeof(RectTransform), typeof(Image));
         hintGo.transform.SetParent(hudCanvas.transform, false);
         var hrt = hintGo.GetComponent<RectTransform>();
@@ -433,7 +509,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
         txtHint.color = new Color(1f, 0.88f, 0.55f, 1f);
         txtHint.text = "Gerak: WASD / Panah  •  Hampiri Elora";
 
-        // Top-Right Skip Prolog Button
         var skipGo = new GameObject("BtnSkipPrologue", typeof(RectTransform), typeof(Image), typeof(Button));
         skipGo.transform.SetParent(hudCanvas.transform, false);
         var srt = skipGo.GetComponent<RectTransform>();
@@ -462,7 +537,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
         stTmp.color = new Color(0.96f, 0.90f, 0.72f, 1f);
         stTmp.text = "LEWATI PROLOG [ESC]";
 
-        // Fullscreen Fade Overlay
         var fGo = new GameObject("FadeOverlay", typeof(RectTransform), typeof(Image));
         fGo.transform.SetParent(hudCanvas.transform, false);
         var frt = fGo.GetComponent<RectTransform>();
@@ -474,7 +548,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
         fadeOverlay.color = new Color(0.04f, 0.02f, 0.08f, 1f);
         fadeOverlay.raycastTarget = false;
 
-        // Title Card (for Time-skip transition)
         titleCardRoot = new GameObject("TitleCard", typeof(RectTransform));
         titleCardRoot.transform.SetParent(hudCanvas.transform, false);
         var tcrt = titleCardRoot.GetComponent<RectTransform>();
@@ -529,7 +602,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             new StoryDialogueUI.DialogueLine(
                 "NARASI",
-                "Dahulu kala, sebelum dunia retak menjadi abu dan bayangan... langit Istana Asteria masih berwarna ungu senja yang hangat.",
+                "Dahulu kala, sebelum dunia retak menjadi abu dan bayangan... benteng Istana Asteria masih dipenuhi lentera ungu dan tawa keluarga kerajaan.",
                 null,
                 "Kerajaan Asteria  •  Sepuluh Tahun Lalu",
                 new Color(0.52f, 0.32f, 0.82f, 1f),
@@ -546,7 +619,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.15f)
         });
 
-        txtObjective.text = "Kenangan 1 / 3  •  Temui Elora di Taman Blossom";
+        txtObjective.text = "Kenangan 1 / 3  •  Temui Elora di Lapangan Latihan & Tenda Kerajaan";
         isCutscene = false;
     }
 
@@ -554,7 +627,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         float t = Time.time;
 
-        // Animate drifting petals
         for (int i = 0; i < petalTransforms.Count; i++)
         {
             var pt = petalTransforms[i];
@@ -566,14 +638,21 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 0f);
         }
 
-        // Spin cataclysm rift if active
+        for (int i = 0; i < lampGlows.Count; i++)
+        {
+            var g = lampGlows[i];
+            if (g == null) continue;
+            Color c = g.color;
+            c.a = 0.28f + 0.14f * Mathf.Sin(t * 3.1f + i * 1.4f);
+            g.color = c;
+        }
+
         for (int i = 0; i < riftSpins.Count; i++)
         {
             if (riftSpins[i] != null)
                 riftSpins[i].Rotate(0f, 0f, (i % 2 == 0 ? 95f : -160f) * Time.deltaTime);
         }
 
-        // Bob Elora & Marker
         if (eloraPromptMarker != null)
         {
             eloraPromptMarker.transform.localPosition = new Vector3(0f, 1.52f + Mathf.Sin(t * 3.8f) * 0.08f, 0f);
@@ -648,7 +727,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         if (mainCam == null || playerTr == null) return;
         float tx = Mathf.Clamp(playerTr.position.x + 1.2f, -6.2f, 7.6f);
-        float ty = Mathf.Clamp(playerTr.position.y + 0.9f, -0.4f, 1.5f);
+        float ty = Mathf.Clamp(playerTr.position.y + 0.85f, -0.45f, 1.35f);
         mainCam.transform.position = Vector3.Lerp(
             mainCam.transform.position,
             new Vector3(tx, ty, -10f),
@@ -659,17 +738,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         if (eloraTr == null || storyStep >= 3) return;
         float dist = Vector2.Distance(playerTr.position, eloraTr.position);
-        if (dist > 1.75f) return;
+        if (dist > 1.80f) return;
 
         if (storyStep == 0)
-            StartCoroutine(MemoryBeat1GardenRoutine());
+            StartCoroutine(MemoryBeat1TrainingYardRoutine());
         else if (storyStep == 1)
             StartCoroutine(MemoryBeat2FountainRoutine());
         else if (storyStep == 2)
-            StartCoroutine(MemoryBeat3CollapseRoutine());
+            StartCoroutine(MemoryBeat3ThroneCollapseRoutine());
     }
 
-    private IEnumerator MemoryBeat1GardenRoutine()
+    private IEnumerator MemoryBeat1TrainingYardRoutine()
     {
         isCutscene = true;
         storyStep = 1;
@@ -680,9 +759,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Kak Aether! Katanya ksatria istana paling hebat juga mulai dari pedang kayu, lho. Ayo tanding lagi—kali ini jangan bilang kalah karena jubah!",
+                "Kak Aether! Tenda sama boneka latihannya udah siap nih—katanya ksatria istana paling hebat juga mulai dari pedang kayu. Ayo tanding lagi!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Taman Bunga Istana",
+                "Lapangan Latihan Istana",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
                 isFlashbackTint: true,
                 centerCGResource: "Story/Childhood/Chars/duo_sparring",
@@ -691,7 +770,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 "AETHER (KECIL)",
                 "Ksatria sejati itu bukan yang pedangnya paling tajam, Elora. Tapi yang tahu siapa yang harus dijaga meski tangannya cuma memegang kayu.",
                 "Story/Childhood/Chars/aether_kid_expr_serious",
-                "Taman Bunga Istana",
+                "Lapangan Latihan Istana",
                 new Color(0.45f, 0.35f, 0.88f, 1f),
                 isFlashbackTint: true,
                 centerCGResource: "Story/Childhood/Chars/duo_sparring",
@@ -700,15 +779,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 "ELORA",
                 "Hmph, Kakak pintar banget memutar kata... Tapi lihat deh—pedang kayu ini nggak seberat wajah serius Kakak barusan!",
                 "Story/Childhood/Chars/elora_kid_expr_shy",
-                "Taman Bunga Istana",
+                "Lapangan Latihan Istana",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
                 isFlashbackTint: true,
                 voicePitch: 1.25f)
         });
 
-        // Walk Elora toward Fountain
         yield return MoveEloraTo(eloraSpots[1], 4.2f);
-        txtObjective.text = "Kenangan 2 / 3  •  Temui Elora di Air Mancur Cahaya";
+        txtObjective.text = "Kenangan 2 / 3  •  Temui Elora di Air Mancur Patung Kerajaan";
         isCutscene = false;
     }
 
@@ -723,9 +801,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Kak... kalau suatu hari langit istana ini berubah gelap dan semua lentera padam, kakak nggak bakal ninggalin aku sendirian, kan?",
+                "Kak... kalau suatu hari langit benteng ini berubah gelap dan semua lentera padam, kakak nggak bakal ninggalin aku sendirian, kan?",
                 "Story/Childhood/Chars/elora_kid_expr_sad",
-                "Air Mancur Cahaya",
+                "Pelataran Air Mancur",
                 new Color(0.85f, 0.42f, 0.95f, 1f),
                 isFlashbackTint: true,
                 centerCGResource: "Story/Childhood/Chars/duo_sitting",
@@ -758,20 +836,18 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.12f)
         });
 
-        // Walk Elora toward Eastern Arch
         yield return MoveEloraTo(eloraSpots[2], 4.5f);
-        txtObjective.text = "Kenangan 3 / 3  •  Ikuti Elora menuju Gerbang Timur";
+        txtObjective.text = "Kenangan 3 / 3  •  Ikuti Elora ke Tangga & Tahta Timur";
         isCutscene = false;
     }
 
-    private IEnumerator MemoryBeat3CollapseRoutine()
+    private IEnumerator MemoryBeat3ThroneCollapseRoutine()
     {
         isCutscene = true;
         storyStep = 3;
         if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
         FaceEachOther();
 
-        // Langit tiba-tiba retak & musik berubah kelam!
         if (bgmSource != null)
         {
             bgmSource.Stop();
@@ -787,7 +863,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (shockClip != null && sfxSource != null) sfxSource.PlayOneShot(shockClip, 0.95f);
 
         if (riftVortexRoot != null) riftVortexRoot.SetActive(true);
-        if (worldSkyTintSr != null) worldSkyTintSr.color = new Color(0.08f, 0.02f, 0.14f, 1f);
+        if (worldSkyTintSr != null) worldSkyTintSr.color = new Color(0.05f, 0.01f, 0.10f, 1f);
         StartCoroutine(ShakeCameraRoutine(0.22f, 0.55f));
 
         var ui = StoryDialogueUI.EnsureInstance();
@@ -795,7 +871,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             new StoryDialogueUI.DialogueLine(
                 "ELORA",
-                "Kak Aether...! Langitnya terbelah! Kenapa seluruh cahaya Istana Asteria tersedot ke gerbang itu?!",
+                "Kak Aether...! Langit ruang tahta terbelah! Kenapa seluruh cahaya Istana Asteria tersedot ke pusaran itu?!",
                 "Story/Childhood/Chars/elora_kid_expr_shock",
                 "Malam Kehancuran Asteria",
                 new Color(0.95f, 0.28f, 0.42f, 1f),
@@ -813,7 +889,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 "ELORA",
                 "Maaf, Kak... Ternyata yang padam duluan bukan lenteranya, tapi waktuku. Kalau suatu hari kakak bangun di dunia yang sudah hancur... <color=#E2B8FF>jangan ikut berhenti bersama masa lalu, ya?</color>",
                 "Story/Childhood/Chars/elora_kid_expr_sad",
-                "Kata Terakhir Di Depan Kehampaan",
+                "Kata Terakhir Di Depan Tahta",
                 new Color(0.82f, 0.35f, 0.95f, 1f),
                 isFlashbackTint: true,
                 voicePitch: 1.20f),
@@ -827,7 +903,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.10f)
         });
 
-        // Fade Elora into violet light
         StartCoroutine(ShakeCameraRoutine(0.28f, 0.45f));
         if (eloraSr != null)
         {
@@ -857,7 +932,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
                 "AETHER",
-                "Rambutku memutih oleh abu, dan tanganku masih belum cukup kuat memegang gema yang tertinggal. Tapi selama aku masih hidup... aku tidak akan menyerah.",
+                "Benteng tempat kita tertawa dulu kini tinggal kuburan batu dan bayangan. Tapi selama aku masih hidup... aku akan menjemput kembali gema yang tertinggal.",
                 "Stage1/aether_pixel_portrait",
                 "Echoes of the Last Flame",
                 new Color(0.55f, 0.28f, 0.92f, 1f),
@@ -865,7 +940,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 0.90f)
         });
 
-        // Show Title Card: BORN AFTER THE END
         if (titleCardRoot != null)
         {
             titleCardRoot.SetActive(true);
