@@ -706,19 +706,40 @@ public class ChildhoodFlashbackController : MonoBehaviour
         eloraPromptMarker = CreateWorldMarker(eloraTr, "Marker_Talk", "[ ! BICARA ]", new Vector3(0f, 1.48f, 0f), 3.0f, 200);
     }
 
+    private void SetObjectiveText(string text)
+    {
+        if (txtObjective != null)
+            txtObjective.text = text;
+    }
+
     private GameObject EnsureWorldMarkerText(GameObject go, string label, float fontSize, int sortingOrder)
     {
+        bool wasActive = go.activeSelf;
+        if (!wasActive) go.SetActive(true);
+
         var tmp = go.GetComponent<TextMeshPro>();
         if (tmp == null) tmp = go.AddComponent<TextMeshPro>();
+        TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        if (font != null)
+        {
+            tmp.font = font;
+            if (tmp.fontSharedMaterial == null)
+                tmp.fontSharedMaterial = font.material;
+        }
         tmp.text = label;
         tmp.fontSize = fontSize;
         tmp.fontStyle = FontStyles.Bold;
         tmp.alignment = TextAlignmentOptions.Center;
         tmp.color = new Color(1f, 0.88f, 0.42f, 1f);
-        tmp.outlineWidth = 0.25f;
-        tmp.outlineColor = new Color32(18, 8, 36, 255);
+        if (tmp.fontSharedMaterial != null)
+        {
+            tmp.outlineWidth = 0.25f;
+            tmp.outlineColor = new Color32(18, 8, 36, 255);
+        }
         var mr = go.GetComponent<MeshRenderer>();
         if (mr != null) mr.sortingOrder = sortingOrder;
+
+        if (!wasActive) go.SetActive(false);
         return go;
     }
 
@@ -961,7 +982,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return FadeScreenRoutine(1f, 0f, 0.45f);
 
-        txtObjective.text = "Dalam Istana (3 / 3)  |  Temui Elora di Depan Tahta Kerajaan";
+        SetObjectiveText("Dalam Istana (3 / 3)  |  Temui Elora di Depan Tahta Kerajaan");
         isCutscene = false;
     }
 
@@ -984,7 +1005,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, false);
 
         yield return FadeScreenRoutine(1f, 0f, 0.35f);
-        txtObjective.text = "Masuk kembali melalui Gerbang Utama Istana (Utara)";
+        SetObjectiveText("Masuk kembali melalui Gerbang Utama Istana (Utara)");
         isCutscene = false;
     }
 
@@ -1018,7 +1039,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.15f)
         });
 
-        txtObjective.text = "Halaman Istana (1 / 3)  |  Temui Elora di Taman & Lapangan Latihan";
+        SetObjectiveText("Halaman Istana (1 / 3)  |  Temui Elora di Taman & Lapangan Latihan");
         isCutscene = false;
     }
 
@@ -1254,7 +1275,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         });
 
         yield return MoveEloraTo(spotFountainPlaza, 5.2f);
-        txtObjective.text = "Halaman Istana (2 / 3)  |  Temui Elora di Alun-Alun Air Mancur";
+        SetObjectiveText("Halaman Istana (2 / 3)  |  Temui Elora di Alun-Alun Air Mancur");
         isCutscene = false;
     }
 
@@ -1308,7 +1329,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (eloraTr != null) eloraTr.gameObject.SetActive(false);
         if (gateBeaconMarker != null) gateBeaconMarker.SetActive(true);
 
-        txtObjective.text = "Masuk melalui Gerbang Utama Istana di Utara ke Dalam Istana";
+        SetObjectiveText("Masuk melalui Gerbang Utama Istana di Utara ke Dalam Istana");
         isCutscene = false;
     }
 

@@ -351,7 +351,7 @@ public class StoryDialogueUI : MonoBehaviour
         txtContinuePrompt.rectTransform.pivot = new Vector2(1f, 0f);
         txtContinuePrompt.rectTransform.anchoredPosition = new Vector2(0f, 0f);
         txtContinuePrompt.rectTransform.sizeDelta = new Vector2(0f, 24f);
-        txtContinuePrompt.text = "▶  Lanjut [SPASI / KLIK]";
+        txtContinuePrompt.text = ">> Lanjut [SPASI / KLIK]";
 
         rootPanel.SetActive(false);
     }
