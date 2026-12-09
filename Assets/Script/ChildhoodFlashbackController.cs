@@ -1575,30 +1575,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private IEnumerator OpeningSequenceRoutine()
     {
         isCutscene = true;
-        yield return FadeScreenRoutine(1f, 0f, 0.8f);
-
-        var ui = StoryDialogueUI.EnsureInstance();
-        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
-        {
-            new StoryDialogueUI.DialogueLine(
-                "NARASI",
-                "Sepuluh tahun sebelum langit pecah oleh kegelapan... Ibu Kota Asteria masih hangat oleh aroma roti panggang, kelopak lavender, dan tawa warganya.",
-                null,
-                "Kota Asteria  |  Siang Yang Tenang",
-                new Color(0.88f, 0.58f, 0.24f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_running",
-                voicePitch: 0.95f),
-            new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
-                "Waktu itu pedangku masih kayu, langkah kami masih ringan... dan kukira hari esok akan selalu menunggu sampai kami puas bermain.",
-                "Story/Childhood/Chars/aether_kid_expr_calm",
-                "Ingatan Awal",
-                new Color(0.45f, 0.35f, 0.88f, 1f),
-                isFlashbackTint: true,
-                voicePitch: 1.15f)
-        });
-
+        yield return FadeScreenRoutine(1f, 0f, 0.7f);
         SetObjectiveText("Kota Asteria (1 / 4)  |  Berjalan ke Utara menuju Alun-Alun Tengah & temui Elora (Ngobrol dgn [E])");
         isCutscene = false;
     }

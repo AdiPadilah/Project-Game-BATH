@@ -263,14 +263,15 @@ public class StoryDialogueUI : MonoBehaviour
         portraitImg = pImgGo.GetComponent<Image>();
         portraitImg.preserveAspect = true;
         portraitImg.raycastTarget = false;
+        portraitFrame.SetActive(false);
 
-        // Text Area Container
+        // Text Area Container (teks percakapan penuh tanpa kotak wajah)
         var textAreaGo = new GameObject("TextArea", typeof(RectTransform));
         textAreaGo.transform.SetParent(dialogueBox.transform, false);
         textAreaRT = textAreaGo.GetComponent<RectTransform>();
         textAreaRT.anchorMin = Vector2.zero;
         textAreaRT.anchorMax = Vector2.one;
-        textAreaRT.offsetMin = new Vector2(216f, 16f);
+        textAreaRT.offsetMin = new Vector2(28f, 16f);
         textAreaRT.offsetMax = new Vector2(-24f, -16f);
 
         // Speaker Name Pill
@@ -410,6 +411,16 @@ public class StoryDialogueUI : MonoBehaviour
     {
         if (lines == null || lines.Count == 0) yield break;
 
+        var filtered = new List<DialogueLine>(lines.Count);
+        for (int i = 0; i < lines.Count; i++)
+        {
+            string sp = lines[i].Speaker != null ? lines[i].Speaker.Trim() : "";
+            if (string.IsNullOrEmpty(sp) || sp.Equals("NARASI", System.StringComparison.OrdinalIgnoreCase))
+                continue;
+            filtered.Add(lines[i]);
+        }
+        if (filtered.Count == 0) yield break;
+
         while (IsPlaying) yield return null;
 
         IsPlaying = true;
@@ -424,10 +435,10 @@ public class StoryDialogueUI : MonoBehaviour
         rootPanel.SetActive(true);
         yield return null; // Flush input key from triggering frame
 
-        for (int i = 0; i < lines.Count; i++)
+        for (int i = 0; i < filtered.Count; i++)
         {
             if (skipRequested) break;
-            yield return RunSingleLineRoutine(lines[i]);
+            yield return RunSingleLineRoutine(filtered[i]);
         }
 
         if (centerCGFrame != null) centerCGFrame.SetActive(false);
@@ -445,47 +456,16 @@ public class StoryDialogueUI : MonoBehaviour
         advanceRequested = false;
 
         // Speaker & colors
-        txtSpeaker.text = string.IsNullOrEmpty(line.Speaker) ? "NARASI" : line.Speaker.ToUpper();
+        txtSpeaker.text = string.IsNullOrEmpty(line.Speaker) ? "" : line.Speaker.ToUpper();
         speakerPillBg.color = line.AccentColor;
         txtSubtitle.text = line.Subtitle ?? "";
 
-        // Portrait
-        Sprite portSpr = GetCachedSprite(line.PortraitResource);
-        if (portSpr != null)
-        {
-            portraitFrame.SetActive(true);
-            portraitImg.sprite = portSpr;
-            textAreaRT.offsetMin = new Vector2(216f, 16f);
-            if (lastPortraitKey != line.PortraitResource)
-            {
-                lastPortraitKey = line.PortraitResource;
-                StartCoroutine(PopScaleRoutine(portraitRT, 0.86f, 1.0f, 0.16f));
-            }
-        }
-        else
-        {
-            portraitFrame.SetActive(false);
-            textAreaRT.offsetMin = new Vector2(28f, 16f);
-            lastPortraitKey = "";
-        }
-
-        // Optional Center Memory CG Card
-        Sprite cgSpr = GetCachedSprite(line.CenterCGResource);
-        if (cgSpr != null)
-        {
-            centerCGFrame.SetActive(true);
-            centerCGImage.sprite = cgSpr;
-            if (lastCGKey != line.CenterCGResource)
-            {
-                lastCGKey = line.CenterCGResource;
-                StartCoroutine(PopScaleRoutine(centerCGRT, 0.92f, 1.0f, 0.22f));
-            }
-        }
-        else
-        {
-            centerCGFrame.SetActive(false);
-            lastCGKey = "";
-        }
+        // Teks percakapan saja tanpa portrait wajah maupun ilustrasi CG tengah
+        if (portraitFrame != null) portraitFrame.SetActive(false);
+        if (centerCGFrame != null) centerCGFrame.SetActive(false);
+        if (textAreaRT != null) textAreaRT.offsetMin = new Vector2(28f, 16f);
+        lastPortraitKey = "";
+        lastCGKey = "";
 
         // Flashback Vignette
         if (flashbackVignette != null)
