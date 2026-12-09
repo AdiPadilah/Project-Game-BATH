@@ -79,7 +79,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private float idleAnimPhase = 0f;
     private Vector3 playerBaseScale = new Vector3(0.44f, 0.44f, 1f);
     private Vector3 eloraBaseScale = new Vector3(0.43f, 0.43f, 1f);
-    private const float MoveSpeed = 5.45f;
+    private const float MoveSpeed = 2.85f;
+    private const float EloraWalkSpeed = 2.35f;
 
     // Monumental Exterior Courtyard Bounds & Landmarks
     private float outMinX = -25.2f;
@@ -1170,9 +1171,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             lastFacing = dir;
             playerDir = VectorToDirIndex(dir);
-            walkAnimPhase += Time.deltaTime * 9.5f;
-            float bob = Mathf.Abs(Mathf.Sin(walkAnimPhase * Mathf.PI * 0.5f)) * 0.03f;
+            walkAnimPhase += Time.deltaTime * 6.4f;
+            float bob = Mathf.Abs(Mathf.Sin(walkAnimPhase * Mathf.PI * 0.5f)) * 0.025f;
             playerTr.localScale = new Vector3(playerBaseScale.x, playerBaseScale.y + bob, 1f);
+            playerTr.localRotation = Quaternion.identity;
             UpdateKidSpriteDirection(lastFacing);
         }
         else
@@ -1190,17 +1192,36 @@ public class ChildhoodFlashbackController : MonoBehaviour
         return 0;
     }
 
+    private int GetCalmIdleFrame(int dir, bool altBeat)
+    {
+        // Pilih pose paling tenang berdiri (bukan langkah kaki lari) per arah
+        switch (dir)
+        {
+            case 0: return altBeat ? 0 : 2;
+            case 1: return 1;
+            case 2: return 1;
+            case 3: return altBeat ? 0 : 2;
+            default: return 0;
+        }
+    }
+
     private void AnimateAetherIdle()
     {
         if (playerSr == null || aetherDirs == null) return;
-        int frame = Mathf.FloorToInt(idleAnimPhase * 3.6f) % 4;
+        bool alt = (Mathf.FloorToInt(idleAnimPhase * 0.85f) % 2) == 1;
+        int frame = GetCalmIdleFrame(playerDir, alt);
         Sprite s = aetherDirs[playerDir][frame];
         if (s != null) playerSr.sprite = s;
         playerSr.flipX = false;
         if (playerTr != null)
         {
-            float breath = 1f + Mathf.Sin(idleAnimPhase * 3.0f) * 0.015f;
-            playerTr.localScale = new Vector3(playerBaseScale.x, playerBaseScale.y * breath, 1f);
+            float breath = Mathf.Sin(idleAnimPhase * 2.8f);
+            float sway   = Mathf.Sin(idleAnimPhase * 1.4f) * 1.6f;
+            playerTr.localScale = new Vector3(
+                playerBaseScale.x * (1f - breath * 0.024f),
+                playerBaseScale.y * (1f + breath * 0.042f),
+                1f);
+            playerTr.localRotation = Quaternion.Euler(0f, 0f, sway);
         }
     }
 
@@ -1208,19 +1229,37 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         if (eloraIsMoving || eloraTr == null || !eloraTr.gameObject.activeInHierarchy) return;
         if (eloraSr == null || eloraDirs == null) return;
-        int frame = Mathf.FloorToInt((idleAnimPhase + 0.35f) * 3.4f) % 4;
+
+        if (!isCutscene && playerTr != null)
+        {
+            float d = Vector2.Distance(playerTr.position, eloraTr.position);
+            if (d < 3.4f)
+                eloraDir = VectorToDirIndex((Vector2)(playerTr.position - eloraTr.position));
+            else if (d > 4.0f)
+                eloraDir = 0;
+        }
+
+        // Elora baris bawah [0, 1] bergantian lembut (mulut/ekspresi halus, kaki diam rapi)
+        int frame = (eloraDir == 0) ? (Mathf.FloorToInt((idleAnimPhase + 0.4f) * 0.9f) % 2) : 1;
+        if (eloraDir == 3) frame = (Mathf.FloorToInt(idleAnimPhase * 0.8f) % 2) * 2;
         Sprite s = eloraDirs[eloraDir][frame];
         if (s != null) eloraSr.sprite = s;
         eloraSr.flipX = false;
-        float breath = 1f + Mathf.Sin((idleAnimPhase + 0.5f) * 2.8f) * 0.015f;
-        eloraTr.localScale = new Vector3(eloraBaseScale.x, eloraBaseScale.y * breath, 1f);
+
+        float breath = Mathf.Sin((idleAnimPhase + 0.6f) * 2.7f);
+        float sway   = Mathf.Sin((idleAnimPhase + 0.6f) * 1.35f) * 1.6f;
+        eloraTr.localScale = new Vector3(
+            eloraBaseScale.x * (1f - breath * 0.024f),
+            eloraBaseScale.y * (1f + breath * 0.042f),
+            1f);
+        eloraTr.localRotation = Quaternion.Euler(0f, 0f, sway);
     }
 
     private void UpdateKidSpriteDirection(Vector2 dir)
     {
         if (playerSr == null || aetherDirs == null) return;
         playerDir = VectorToDirIndex(dir);
-        int frame = isPlayerMoving ? (Mathf.FloorToInt(walkAnimPhase) % 4) : (Mathf.FloorToInt(idleAnimPhase * 3.6f) % 4);
+        int frame = isPlayerMoving ? (Mathf.FloorToInt(walkAnimPhase) % 4) : GetCalmIdleFrame(playerDir, false);
         Sprite s = aetherDirs[playerDir][frame];
         if (s != null) playerSr.sprite = s;
         playerSr.flipX = false;
@@ -1330,7 +1369,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.25f)
         });
 
-        yield return MoveEloraTo(spotFountainPlaza, 5.2f);
+        yield return MoveEloraPath(new Vector2[]
+        {
+            new Vector2(spotGardenTraining.x, -2.5f),
+            new Vector2(spotFountainPlaza.x,  -2.5f),
+            spotFountainPlaza
+        }, EloraWalkSpeed);
         SetObjectiveText("Halaman Istana (2 / 3)  |  Temui Elora di Alun-Alun Air Mancur");
         isCutscene = false;
     }
@@ -1381,7 +1425,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 1.12f)
         });
 
-        yield return MoveEloraTo(castleKeepDoorPos, 5.4f);
+        yield return MoveEloraPath(new Vector2[]
+        {
+            new Vector2(spotFountainPlaza.x, -2.4f),
+            new Vector2(castleKeepDoorPos.x, -2.4f),
+            castleKeepDoorPos
+        }, EloraWalkSpeed);
         if (eloraTr != null) eloraTr.gameObject.SetActive(false);
         if (gateBeaconMarker != null) gateBeaconMarker.SetActive(true);
 
@@ -1524,41 +1573,50 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         if (playerSr != null && aetherDirs != null)
         {
-            playerSr.sprite = aetherDirs[playerDir][0];
+            playerSr.sprite = aetherDirs[playerDir][GetCalmIdleFrame(playerDir, false)];
             playerSr.flipX = false;
         }
         if (eloraSr != null && eloraDirs != null)
         {
-            eloraSr.sprite = eloraDirs[eloraDir][0];
+            eloraSr.sprite = eloraDirs[eloraDir][GetCalmIdleFrame(eloraDir, false)];
             eloraSr.flipX = false;
         }
     }
 
-    private IEnumerator MoveEloraTo(Vector2 target, float speed)
+    private IEnumerator MoveEloraPath(Vector2[] waypoints, float speed)
     {
-        if (eloraTr == null) yield break;
+        if (eloraTr == null || waypoints == null || waypoints.Length == 0) yield break;
         eloraIsMoving = true;
         if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
+        eloraTr.localRotation = Quaternion.identity;
 
         float ePhase = 0f;
-        while (Vector2.Distance(eloraTr.position, target) > 0.14f)
+        for (int i = 0; i < waypoints.Length; i++)
         {
-            Vector2 cur = eloraTr.position;
-            Vector2 to = (target - cur).normalized;
-            eloraTr.position = Vector2.MoveTowards(cur, target, speed * Time.deltaTime);
-
-            ePhase += Time.deltaTime * 9.5f;
-            eloraDir = VectorToDirIndex(to);
-            if (eloraSr != null && eloraDirs != null)
+            Vector2 target = waypoints[i];
+            while (Vector2.Distance(eloraTr.position, target) > 0.10f)
             {
-                eloraSr.sprite = eloraDirs[eloraDir][Mathf.FloorToInt(ePhase) % 4];
-                eloraSr.flipX = false;
+                Vector2 cur = eloraTr.position;
+                Vector2 to = (target - cur).normalized;
+                eloraTr.position = Vector2.MoveTowards(cur, target, speed * Time.deltaTime);
+
+                ePhase += Time.deltaTime * 6.0f;
+                eloraDir = VectorToDirIndex(to);
+                if (eloraSr != null && eloraDirs != null)
+                {
+                    eloraSr.sprite = eloraDirs[eloraDir][Mathf.FloorToInt(ePhase) % 4];
+                    eloraSr.flipX = false;
+                }
+                float bob = Mathf.Abs(Mathf.Sin(ePhase * Mathf.PI * 0.5f)) * 0.025f;
+                eloraTr.localScale = new Vector3(eloraBaseScale.x, eloraBaseScale.y + bob, 1f);
+                yield return null;
             }
-            yield return null;
         }
 
         eloraDir = 0;
         eloraIsMoving = false;
+        eloraTr.localScale = eloraBaseScale;
+        eloraTr.localRotation = Quaternion.identity;
         if (eloraSr != null && eloraDirs != null)
         {
             eloraSr.sprite = eloraDirs[0][0];
