@@ -52,6 +52,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public string[] dayLines;
         public string[] sunsetLines;
         public Sprite[][] dirFrames; // 0=Down, 1=Left, 2=Right, 3=Up
+        public Sprite saluteSprite;
+        public float saluteTimer;
         // Kegiatan otonom NPC di kota (patroli, berkeliling, melayani kios)
         public Vector2[] route;
         public float moveSpeed;
@@ -100,6 +102,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private readonly List<SpriteRenderer> pulseGlows = new List<SpriteRenderer>();
     private readonly List<TownNpcEntry> townNpcs = new List<TownNpcEntry>();
     private TownNpcEntry nearestTownNpc;
+    private TownNpcEntry activeTalkingNpc;
 
     // Story & Zone State
     // activeZone: 0 = Area0_KotaAsteria, 1 = Area1_HalamanIstana, 2 = Area2_DalamIstana
@@ -680,6 +683,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         if (sr.sprite == null && fallback != null) sr.sprite = fallback;
 
+        Sprite saluteSpr = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_salute");
+        if (saluteSpr == null)
+            saluteSpr = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_action_2");
+
         townNpcs.Add(new TownNpcEntry
         {
             id = spec.objName,
@@ -696,6 +703,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
             dayLines = spec.dayLines,
             sunsetLines = spec.sunsetLines,
             dirFrames = dirs,
+            saluteSprite = saluteSpr,
+            saluteTimer = 0f,
             route = spec.route,
             moveSpeed = spec.moveSpeed > 0f ? spec.moveSpeed : 1.1f,
             pauseDuration = spec.pauseDuration > 0f ? spec.pauseDuration : 2.2f,
@@ -1675,21 +1684,26 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (n.tr == null || n.sr == null || n.dirFrames == null) continue;
 
             float phase = idleAnimPhase + n.animOffset;
-            float distToPlayer = playerTr != null ? Vector2.Distance(playerTr.position, n.tr.position) : 99f;
-            bool playerNear = distToPlayer < (n.isGuard ? 2.75f : 2.35f);
-            bool isMoving = false;
+            if (n.saluteTimer > 0f) n.saluteTimer = Mathf.Max(0f, n.saluteTimer - dt);
 
-            if (playerNear || isCutscene)
+            bool isTalking = (activeTalkingNpc == n);
+            bool isSaluting = n.saluteTimer > 0f;
+            float distToPlayer = playerTr != null ? Vector2.Distance(playerTr.position, n.tr.position) : 99f;
+            bool playerNear = distToPlayer < (n.isGuard ? 3.25f : 2.35f);
+            bool isMoving = false;
+            Vector2 toPlayer = playerTr != null ? (Vector2)(playerTr.position - n.tr.position) : Vector2.down;
+
+            if (isTalking || isSaluting || playerNear || isCutscene)
             {
-                if (n.isGuard)
+                if (n.isGuard && playerTr != null)
                 {
-                    // Prajurit selalu berdiri tegak menghadap depan (down_0) saat berhenti atau diajak bicara, bukan kuda-kuda serang!
-                    n.facingDir = 0;
+                    // Prajurit selalu berdiri tegak (zero kuda-kuda serang) sekaligus terus mengamati arah MC di dekatnya!
+                    bool playerBehind = !isSaluting && toPlayer.y > 0.65f && Mathf.Abs(toPlayer.y) >= Mathf.Abs(toPlayer.x) * 0.72f;
+                    n.facingDir = playerBehind ? 3 : 0;
                 }
-                else if (playerNear && playerTr != null)
+                else if ((playerNear || isTalking || isSaluting) && playerTr != null)
                 {
-                    Vector2 delta = playerTr.position - n.tr.position;
-                    n.facingDir = VectorToDirIndex(delta);
+                    n.facingDir = (isTalking || isSaluting) ? 0 : VectorToDirIndex(toPlayer);
                 }
             }
             else if (n.route != null && n.route.Length > 1)
@@ -1723,16 +1737,39 @@ public class ChildhoodFlashbackController : MonoBehaviour
             }
 
             int dir = Mathf.Clamp(n.facingDir, 0, 3);
-            int frame = isMoving
-                ? (Mathf.FloorToInt(n.walkPhase) % 4)
-                : (n.isGuard ? 0 : ((Mathf.FloorToInt(phase * 1.05f) % 2) == 0 ? 0 : 2));
-            Sprite spr = n.dirFrames[dir][frame];
-            if (spr != null) n.sr.sprite = spr;
+            if ((isSaluting || isTalking) && n.saluteSprite != null)
+            {
+                n.sr.sprite = n.saluteSprite;
+                n.sr.flipX = n.isGuard && (toPlayer.x > 0.45f) && !isSaluting;
+            }
+            else
+            {
+                int frame = isMoving
+                    ? (Mathf.FloorToInt(n.walkPhase) % 4)
+                    : (n.isGuard ? 0 : ((Mathf.FloorToInt(phase * 1.05f) % 2) == 0 ? 0 : 2));
+                Sprite spr = n.dirFrames[dir][frame];
+                if (spr != null) n.sr.sprite = spr;
 
-            // Sprite side milik Baker & BreadWoman menghadap KIRI asli sheet, jadi dibalik saat berjalan ke KANAN (dir == 2)
-            n.sr.flipX = n.hasSideOnly && dir == 2;
+                if (n.isGuard && (playerNear || isCutscene) && dir == 0)
+                    n.sr.flipX = toPlayer.x > 0.35f;
+                else
+                    n.sr.flipX = n.hasSideOnly && dir == 2;
+            }
 
-            if (isMoving)
+            if (isSaluting)
+            {
+                float bowPhase = Mathf.Clamp01(1f - (n.saluteTimer / 0.78f));
+                float bow = Mathf.Sin(bowPhase * Mathf.PI);
+                float dipY = n.isGuard ? 0.09f : 0.14f;
+                float widenX = n.isGuard ? 0.045f : 0.07f;
+                float tilt = n.isGuard ? 0f : ((toPlayer.x >= 0f ? -1f : 1f) * bow * 4.5f);
+                n.tr.localScale = new Vector3(
+                    n.baseScale.x * (1f + bow * widenX),
+                    n.baseScale.y * (1f - bow * dipY),
+                    1f);
+                n.tr.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            }
+            else if (isMoving)
             {
                 float hop = Mathf.Abs(Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f));
                 float tilt = Mathf.Sin(n.walkPhase * Mathf.PI * 0.5f) * 2.4f;
@@ -1799,6 +1836,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private IEnumerator TalkToTownNpcRoutine(TownNpcEntry npc)
     {
         isCutscene = true;
+        activeTalkingNpc = npc;
+        npc.saluteTimer = 0.78f;
         moveInput = Vector2.zero;
         if (playerRb != null) playerRb.velocity = Vector2.zero;
         if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
@@ -1809,6 +1848,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
             playerDir = VectorToDirIndex(lastFacing);
             UpdateKidSpriteDirection(lastFacing);
         }
+
+        // Beri jeda sejenak agar animasi hormat seluruh NPC terlihat jelas sebelum kotak dialog muncul
+        yield return new WaitForSeconds(0.42f);
 
         string[] srcLines = (townIsSunset && npc.sunsetLines != null && npc.sunsetLines.Length > 0)
             ? npc.sunsetLines
@@ -1829,6 +1871,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(seq);
+        activeTalkingNpc = null;
         isCutscene = false;
     }
 
