@@ -572,34 +572,39 @@ public static class StoryPalaceHierarchyBuilder
 
         var sky = CreateChildSprite(root, "ExteriorSky", "solid_white_4x4", new Vector3(-0.5f, 1.5f, 5f), new Vector3(78f, 42f, 1f), -500, new Color(0.08f, 0.05f, 0.16f, 1f));
 
-        // 1. Lantai Halaman Istana
+        // 1. Lantai Batu Halaman yang rapi tanpa garis sambungan patah-patah
         var floorGroup = new GameObject("Floor_Courtyard").transform;
         floorGroup.SetParent(root, false);
 
-        Sprite cobble = LoadEnv("tile_cobble_path");
-        Sprite cross  = LoadEnv("tile_crossroad");
+        Sprite cobble = LoadEnv("tile_cobble_dark") ?? LoadEnv("tile_cobble_path");
         Sprite crest  = LoadEnv("tile_crest_ornate");
-        for (int ix = -8; ix <= 8; ix++)
+        for (int ix = -9; ix <= 9; ix++)
         {
-            float gx = ix * 3.15f;
-            for (int iy = -2; iy <= 1; iy++)
+            float gx = ix * 2.98f;
+            for (int iy = -3; iy <= 2; iy++)
             {
-                float gy = iy * 2.75f - 0.65f;
-                Sprite s = cobble;
-                if (ix == 0 && iy == 0 && cross != null) s = cross;
-                else if (ix == -3 && iy == 0 && cross != null) s = cross;
-                else if (ix == 4 && iy == 0 && crest != null) s = crest;
-                CreateTile(floorGroup, "Floor_" + ix + "_" + iy, s, new Vector2(gx, gy), 3.15f, -420);
+                float gy = iy * 2.46f - 0.65f;
+                CreateTile(floorGroup, "Floor_" + ix + "_" + iy, cobble, new Vector2(gx, gy), 3.20f, -420);
             }
         }
-        CreateTile(floorGroup, "FountainPlazaCrest", crest, new Vector2(12.0f, 0.2f), 4.6f, -385);
 
-        Sprite runner = LoadEnv("carpet_runner_purple");
+        // Lantai plaza & poros gerbang utama berhias batu ukir kerajaan (tanpa karpet dalam ruangan di luar)
+        if (crest != null)
+        {
+            float[] axisYs = { -5.4f, -2.5f, 0.4f, 3.1f };
+            for (int i = 0; i < axisYs.Length; i++)
+                CreateTile(floorGroup, "RoyalAxisTile_" + i, crest, new Vector2(0.0f, axisYs[i]), 2.80f, -395);
+
+            CreateTile(floorGroup, "TrainingPlazaCrest", crest, new Vector2(-8.5f, -0.4f), 3.60f, -395);
+            CreateTile(floorGroup, "FountainPlazaCrest", crest, new Vector2(12.0f, 0.2f), 4.50f, -395);
+        }
+
         Sprite carpet = LoadEnv("carpet_purple");
-        for (int i = 0; i < 13; i++)
-            CreateTile(floorGroup, "CourtyardPathRunner_" + i, runner, new Vector2(-23.0f + i * 3.25f, -2.5f), 3.35f, -360);
-        for (int i = 0; i < 4; i++)
-            CreateTile(floorGroup, "KeepGateEntryCarpet_" + i, carpet, new Vector2(0.0f, -2.2f + i * 1.95f), 3.20f, -355);
+        if (carpet != null)
+        {
+            CreateTile(floorGroup, "KeepGateEntryCarpet_0", carpet, new Vector2(0.0f, 1.85f), 3.10f, -355);
+            CreateTile(floorGroup, "KeepGateEntryCarpet_1", carpet, new Vector2(0.0f, 3.70f), 3.10f, -355);
+        }
 
         // 2. Parit & Jembatan Gerbang Barat
         var moatGroup = new GameObject("Moat_And_Bridges").transform;
@@ -631,71 +636,88 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(keepGroup, "Tower_Outer_W", "tower_purple_1", new Vector2(-26.2f, 7.0f), 6.0f, -245, false);
         SpawnProp(keepGroup, "Tower_Outer_E", "tower_purple_1", new Vector2( 26.2f, 7.0f), 6.0f, -245, false);
 
-        SpawnProp(keepGroup, "Banner_Ext1", "banner_royal_crest", new Vector2(-10.5f, 5.2f), 3.0f, -230, false);
-        SpawnProp(keepGroup, "Banner_Ext2", "banner_fleur_1", new Vector2(10.5f, 5.2f), 3.0f, -230, false);
-        SpawnProp(keepGroup, "Flag_ExtW", "flag_royal_1", new Vector2(-23.0f, 6.0f), 3.4f, -230, false);
-        SpawnProp(keepGroup, "Flag_ExtE", "flag_royal_2", new Vector2( 23.0f, 6.0f), 3.4f, -230, false);
-        SpawnProp(keepGroup, "GateGuard_L", "armor_guard_1", new Vector2(-2.4f, 3.8f), 2.6f, 0, true, -0.75f);
-        SpawnProp(keepGroup, "GateGuard_R", "armor_guard_2", new Vector2( 2.4f, 3.8f), 2.6f, 0, true, -0.75f);
+        SpawnProp(keepGroup, "Banner_Ext1", "banner_royal_crest", new Vector2(-10.6f, 5.5f), 2.9f, -230, false);
+        SpawnProp(keepGroup, "Banner_Ext2", "banner_fleur_1", new Vector2(10.6f, 5.5f), 2.9f, -230, false);
+        SpawnProp(keepGroup, "Flag_ExtW", "flag_royal_1", new Vector2(-22.2f, 6.6f), 3.3f, -230, false);
+        SpawnProp(keepGroup, "Flag_ExtE", "flag_royal_2", new Vector2( 22.2f, 6.6f), 3.3f, -230, false);
+        SpawnProp(keepGroup, "GateGuard_L", "armor_guard_1", new Vector2(-2.2f, 3.6f), 2.6f, 0, true, -0.75f);
+        SpawnProp(keepGroup, "GateGuard_R", "armor_guard_2", new Vector2( 2.2f, 3.6f), 2.6f, 0, true, -0.75f);
+        SpawnGlowProp(keepGroup, "Brazier_KeepL", "brazier_purple_1", new Vector2(-3.0f, 1.9f), 2.7f, new Vector3(0f, 0.25f, 0f), new Color(0.85f, 0.42f, 1f, 0.42f));
+        SpawnGlowProp(keepGroup, "Brazier_KeepR", "brazier_purple_1", new Vector2( 3.0f, 1.9f), 2.7f, new Vector3(0f, 0.25f, 0f), new Color(0.85f, 0.42f, 1f, 0.42f));
+        SpawnGlowProp(keepGroup, "Lamp_KeepL", "lamp_single", new Vector2(-3.1f, -0.8f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.40f));
+        SpawnGlowProp(keepGroup, "Lamp_KeepR", "lamp_single", new Vector2( 3.1f, -0.8f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.40f));
 
-        keepBeacon = CreateWorldText(keepGroup, "KeepGate_EnterMarker", ">> MASUK KE DALAM ISTANA <<", new Vector3(0.0f, 5.4f, 0f), 3.4f, 220);
+        keepBeacon = CreateWorldText(keepGroup, "KeepGate_EnterMarker", "Masuk ke Dalam Istana", new Vector3(0.0f, 5.4f, 0f), 3.6f, 220);
 
-        // 4. Taman & Lapangan Latihan (Sayap Kiri)
+        // 4. Taman & Lapangan Latihan (Sayap Kiri - Tertata rapi dalam 3 sub-zona jelas)
         var gardenGroup = new GameObject("Garden_And_TrainingWing").transform;
         gardenGroup.SetParent(root, false);
-        SpawnProp(gardenGroup, "RoyalCarriage", "carriage_royal", new Vector2(-21.2f, 1.8f), 3.4f, 0, true, -0.85f);
-        SpawnProp(gardenGroup, "Cart_Supply", "cart_wood", new Vector2(-21.5f, -5.5f), 2.8f, 0, true, -0.60f);
-        SpawnProp(gardenGroup, "NoticeBoard", "notice_board", new Vector2(-22.5f, -0.8f), 2.8f, 0, true, -0.65f);
 
-        SpawnProp(gardenGroup, "GardenGazebo", "gazebo_stone", new Vector2(-16.2f, 2.2f), 4.4f, 0, true, -1.6f);
-        SpawnProp(gardenGroup, "Hedge_TL", "hedge_tl", new Vector2(-19.0f, -4.6f), 3.2f, 0, true, -0.7f);
-        SpawnProp(gardenGroup, "Hedge_BR", "hedge_br", new Vector2(-15.5f, -5.8f), 3.2f, 0, true, -0.7f);
-        SpawnProp(gardenGroup, "Topiary_Lion", "topiary_lion", new Vector2(-13.2f, 2.4f), 3.0f, 0, true, -0.75f);
-        SpawnProp(gardenGroup, "Topiary_Trees", "topiary_trees", new Vector2(-19.5f, 3.6f), 3.0f, 0, true, -0.75f);
-        SpawnProp(gardenGroup, "FlowerBed_W1", "flower_bed_long", new Vector2(-11.5f, 3.4f), 3.0f, 0, true, -0.55f);
-        SpawnProp(gardenGroup, "FlowerBed_W2", "flower_bed_sm_1", new Vector2(-17.2f, -4.0f), 2.9f, 0, true, -0.5f);
+        // 4a. Pelataran Kereta Kedatangan (X = -24..-19)
+        SpawnProp(gardenGroup, "RoyalCarriage", "carriage_royal", new Vector2(-21.0f, 2.2f), 3.3f, 0, true, -0.85f);
+        SpawnProp(gardenGroup, "NoticeBoard", "notice_board", new Vector2(-23.0f, -0.4f), 2.7f, 0, true, -0.65f);
+        SpawnProp(gardenGroup, "Cart_Supply", "cart_wood", new Vector2(-22.2f, -5.6f), 2.7f, 0, true, -0.60f);
+        SpawnProp(gardenGroup, "Barrels_W", "barrels", new Vector2(-19.8f, -5.8f), 2.4f, 0, true, -0.5f);
+        SpawnProp(gardenGroup, "Crates_W", "crates", new Vector2(-18.2f, -5.8f), 2.4f, 0, true, -0.5f);
 
-        SpawnProp(gardenGroup, "RoyalTent", "tent_royal", new Vector2(-9.5f, 2.0f), 4.0f, 0, true, -1.2f);
-        SpawnProp(gardenGroup, "Dummy_1", "dummy_1", new Vector2(-12.8f, -0.5f), 2.5f, 0, true, -0.6f);
-        SpawnProp(gardenGroup, "Dummy_2", "dummy_2", new Vector2(-11.2f, -0.3f), 2.5f, 0, true, -0.6f);
-        SpawnProp(gardenGroup, "Dummy_3", "dummy_3", new Vector2(-13.8f, -2.8f), 2.5f, 0, true, -0.6f);
-        SpawnProp(gardenGroup, "Target_1", "target_1", new Vector2(-6.5f, 1.6f), 2.5f, 0, true, -0.5f);
-        SpawnProp(gardenGroup, "Target_2", "target_2", new Vector2(-5.2f, 1.6f), 2.5f, 0, true, -0.5f);
-        SpawnProp(gardenGroup, "Rack_Swords", "rack_swords", new Vector2(-6.4f, -0.2f), 2.6f, 0, true, -0.5f);
-        SpawnProp(gardenGroup, "Rack_Spears", "rack_spears", new Vector2(-4.8f, 0.2f), 2.6f, 0, true, -0.55f);
-        SpawnProp(gardenGroup, "Barrels_W", "barrels", new Vector2(-14.0f, -5.8f), 2.5f, 0, true, -0.5f);
-        SpawnProp(gardenGroup, "Crates_W", "crates", new Vector2(-6.2f, -5.8f), 2.5f, 0, true, -0.5f);
-        SpawnGlowProp(gardenGroup, "Lamp_W1", "lamp_double", new Vector2(-13.8f, 0.6f), 3.1f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
-        SpawnGlowProp(gardenGroup, "Lamp_W2", "lamp_double", new Vector2(-5.0f, -3.8f), 3.1f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
+        // 4b. Taman Gazebo Kerajaan (X = -18..-13)
+        SpawnProp(gardenGroup, "GardenGazebo", "gazebo_stone", new Vector2(-15.6f, 2.0f), 4.2f, 0, true, -1.6f);
+        SpawnProp(gardenGroup, "Bush_GardenNW", "bush_round_3", new Vector2(-18.1f, -0.1f), 2.5f, 0, true, -0.55f);
+        SpawnProp(gardenGroup, "Statue_LionGazebo", "statue_lion_front", new Vector2(-13.1f, 2.3f), 2.5f, 0, true, -0.75f);
+        SpawnProp(gardenGroup, "FlowerBed_W1", "flower_bed_long", new Vector2(-15.6f, -5.6f), 2.9f, 0, true, -0.55f);
+        SpawnProp(gardenGroup, "Bush_GardenL", "bush_round_1", new Vector2(-17.8f, -4.8f), 2.4f, 0, true, -0.55f);
+        SpawnProp(gardenGroup, "Bush_GardenR", "bush_round_2", new Vector2(-13.4f, -4.8f), 2.4f, 0, true, -0.55f);
+        SpawnProp(gardenGroup, "Bench_WestGarden", "bench_stone", new Vector2(-15.6f, -4.3f), 2.7f, 0, true, -0.5f);
+        SpawnProp(gardenGroup, "FlowerBed_Wall", "flower_bed_long", new Vector2(-11.2f, 3.8f), 2.8f, 0, true, -0.55f);
+
+        // 4c. Lapangan Latihan Ksatria (X = -11.5..-4.2, jalan tengah y=-2.5 bebas hambatan!)
+        SpawnProp(gardenGroup, "RoyalTent", "tent_royal", new Vector2(-8.5f, 2.5f), 3.8f, 0, true, -1.2f);
+        SpawnProp(gardenGroup, "Target_1", "target_1", new Vector2(-11.2f, 1.7f), 2.4f, 0, true, -0.5f);
+        SpawnProp(gardenGroup, "Target_2", "target_2", new Vector2(-9.9f, 1.7f), 2.4f, 0, true, -0.5f);
+        SpawnProp(gardenGroup, "Rack_Swords", "rack_swords", new Vector2(-5.9f, 1.7f), 2.5f, 0, true, -0.5f);
+        SpawnProp(gardenGroup, "Rack_Spears", "rack_spears", new Vector2(-4.6f, 1.7f), 2.5f, 0, true, -0.55f);
+        SpawnProp(gardenGroup, "Dummy_1", "dummy_1", new Vector2(-10.0f, -0.2f), 2.45f, 0, true, -0.6f);
+        SpawnProp(gardenGroup, "Dummy_2", "dummy_2", new Vector2(-7.0f, -0.2f), 2.45f, 0, true, -0.6f);
+        SpawnProp(gardenGroup, "Dummy_3", "dummy_3", new Vector2(-8.5f, -5.0f), 2.45f, 0, true, -0.6f);
+        SpawnGlowProp(gardenGroup, "Lamp_W1", "lamp_double", new Vector2(-13.0f, -0.2f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
+        SpawnGlowProp(gardenGroup, "Lamp_W2", "lamp_double", new Vector2(-4.4f, -4.8f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
 
         // 5. Alun-Alun Air Mancur & Patung (Sayap Kanan)
         var plazaGroup = new GameObject("Fountain_Plaza").transform;
         plazaGroup.SetParent(root, false);
-        SpawnProp(plazaGroup, "RoyalFountain", "fountain_purple", new Vector2(12.0f, 0.4f), 4.6f, 0, true, -1.6f);
-        SpawnProp(plazaGroup, "Statue_King", "statue_king", new Vector2(7.6f, 2.2f), 3.4f, 0, true, -1.3f);
-        SpawnProp(plazaGroup, "Statue_Knight", "statue_knight", new Vector2(16.4f, 2.2f), 3.4f, 0, true, -1.3f);
-        SpawnProp(plazaGroup, "Statue_Griffin", "statue_griffin", new Vector2(7.6f, -4.6f), 3.2f, 0, true, -1.1f);
-        SpawnProp(plazaGroup, "Statue_Lion", "statue_lion", new Vector2(16.4f, -4.6f), 3.2f, 0, true, -0.9f);
-        SpawnProp(plazaGroup, "Statue_Horse", "statue_horse", new Vector2(21.2f, -1.0f), 3.2f, 0, true, -1.1f);
-        SpawnProp(plazaGroup, "Bench_MidL", "bench_stone", new Vector2(10.0f, -5.2f), 2.8f, 0, true, -0.5f);
-        SpawnProp(plazaGroup, "Bench_MidR", "bench_stone", new Vector2(14.0f, -5.2f), 2.8f, 0, true, -0.5f);
-        SpawnProp(plazaGroup, "Well_Stone", "well_stone", new Vector2(21.2f, -4.8f), 2.9f, 0, true, -0.8f);
-        SpawnProp(plazaGroup, "Sundial", "sundial", new Vector2(21.2f, 1.9f), 2.9f, 0, true, -0.7f);
-        SpawnGlowProp(plazaGroup, "Lamp_PlazaL", "lamp_single", new Vector2(9.2f, 1.9f), 3.1f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
-        SpawnGlowProp(plazaGroup, "Lamp_PlazaR", "lamp_single", new Vector2(14.8f, 1.9f), 3.1f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
-        SpawnGlowProp(plazaGroup, "Brazier_PlazaL", "brazier_purple_1", new Vector2(5.2f, -0.2f), 2.8f, new Vector3(0f, 0.25f, 0f), new Color(0.85f, 0.42f, 1f, 0.42f));
-        SpawnGlowProp(plazaGroup, "Brazier_PlazaR", "brazier_purple_1", new Vector2(18.8f, -0.2f), 2.8f, new Vector3(0f, 0.25f, 0f), new Color(0.85f, 0.42f, 1f, 0.42f));
+        SpawnProp(plazaGroup, "RoyalFountain", "fountain_purple", new Vector2(12.0f, 0.2f), 4.5f, 0, true, -1.6f);
+        SpawnProp(plazaGroup, "Statue_King", "statue_king", new Vector2(7.6f, 2.2f), 3.3f, 0, true, -1.3f);
+        SpawnProp(plazaGroup, "Statue_Knight", "statue_knight", new Vector2(16.4f, 2.2f), 3.3f, 0, true, -1.3f);
+        SpawnProp(plazaGroup, "Statue_Griffin", "statue_griffin", new Vector2(7.6f, -4.8f), 3.1f, 0, true, -1.1f);
+        SpawnProp(plazaGroup, "Statue_Lion", "statue_lion", new Vector2(16.4f, -4.8f), 3.1f, 0, true, -0.9f);
+        SpawnProp(plazaGroup, "Bench_MidL", "bench_stone", new Vector2(10.2f, -5.4f), 2.7f, 0, true, -0.5f);
+        SpawnProp(plazaGroup, "Bench_MidR", "bench_stone", new Vector2(13.8f, -5.4f), 2.7f, 0, true, -0.5f);
+        SpawnGlowProp(plazaGroup, "Lamp_PlazaL", "lamp_single", new Vector2(9.2f, 1.8f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
+        SpawnGlowProp(plazaGroup, "Lamp_PlazaR", "lamp_single", new Vector2(14.8f, 1.8f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
+        SpawnGlowProp(plazaGroup, "Brazier_PlazaL", "brazier_purple_1", new Vector2(4.8f, 0.2f), 2.7f, new Vector3(0f, 0.25f, 0f), new Color(0.85f, 0.42f, 1f, 0.42f));
+        SpawnGlowProp(plazaGroup, "Brazier_PlazaR", "brazier_purple_1", new Vector2(18.6f, 0.2f), 2.7f, new Vector3(0f, 0.25f, 0f), new Color(0.85f, 0.42f, 1f, 0.42f));
 
-        // 6. Pagar Selatan Halaman Luar
+        // Sudut Timur Plaza
+        SpawnProp(plazaGroup, "Sundial", "sundial", new Vector2(21.4f, 2.1f), 2.8f, 0, true, -0.7f);
+        SpawnProp(plazaGroup, "Statue_Horse", "statue_horse", new Vector2(21.4f, -1.2f), 3.1f, 0, true, -1.1f);
+        SpawnProp(plazaGroup, "Well_Stone", "well_stone", new Vector2(21.4f, -5.0f), 2.8f, 0, true, -0.8f);
+        SpawnProp(plazaGroup, "Bush_EastN", "bush_round_3", new Vector2(23.6f, 2.9f), 2.5f, 0, true, -0.55f);
+        SpawnProp(plazaGroup, "Bush_EastS", "bush_round_1", new Vector2(23.6f, -5.4f), 2.5f, 0, true, -0.55f);
+
+        // 6. Pagar Selatan Halaman Luar yang Utuh & Simetris (1 Gerbang Tengah + Pagar Besi Bersambung Tanpa Celah)
         var southGroup = new GameObject("South_Perimeter").transform;
         southGroup.SetParent(root, false);
-        SpawnProp(southGroup, "Gate_South_Main", "gate_ornate_lamps", new Vector2(0.0f, -8.0f), 3.6f, 180, false);
-        SpawnProp(southGroup, "Gate_Palace_W", "gate_palace_gold", new Vector2(-12.0f, -8.0f), 3.5f, 180, false);
-        SpawnProp(southGroup, "Gate_Palace_E", "gate_palace_gold", new Vector2( 12.0f, -8.0f), 3.5f, 180, false);
-        SpawnProp(southGroup, "Fence_SW_Edge", "fence_iron", new Vector2(-21.5f, -8.1f), 3.4f, 180, false);
-        SpawnProp(southGroup, "Fence_SE_Edge", "fence_iron", new Vector2( 21.5f, -8.1f), 3.4f, 180, false);
-        SpawnProp(southGroup, "Balustrade_SL", "balustrade_fl_1", new Vector2(-5.4f, -8.1f), 3.3f, 180, false);
-        SpawnProp(southGroup, "Balustrade_SR", "balustrade_fl_2", new Vector2( 5.4f, -8.1f), 3.3f, 180, false);
+        SpawnProp(southGroup, "Gate_South_Main", "gate_ornate_lamps", new Vector2(0.0f, -7.8f), 3.6f, 180, false);
+        SpawnProp(southGroup, "Balustrade_SL", "balustrade_fl_1", new Vector2(-3.95f, -7.9f), 3.7f, 180, false);
+        SpawnProp(southGroup, "Balustrade_SR", "balustrade_fl_2", new Vector2( 3.95f, -7.9f), 3.7f, 180, false);
+        for (int i = 0; i < 6; i++)
+        {
+            float fx = 7.00f + i * 3.45f;
+            SpawnProp(southGroup, "Fence_SW_" + i, "fence_iron", new Vector2(-fx, -7.9f), 3.4f, 180, false);
+            SpawnProp(southGroup, "Fence_SE_" + i, "fence_iron", new Vector2( fx, -7.9f), 3.4f, 180, false);
+        }
+        SpawnProp(southGroup, "SouthPot_L", "pot_flower_1", new Vector2(-2.95f, -7.0f), 2.3f, 0, true, -0.45f);
+        SpawnProp(southGroup, "SouthPot_R", "pot_flower_2", new Vector2( 2.95f, -7.0f), 2.3f, 0, true, -0.45f);
 
         // 7. Colliders Area 1 (Bisa langsung di-adjust di Scene View!)
         var colGroup = new GameObject("Courtyard_Colliders").transform;
@@ -707,13 +729,13 @@ public static class StoryPalaceHierarchyBuilder
         CreateBoxCol(colGroup, "Col_WestWall", new Vector2(-26.8f, -1.5f), new Vector2(2.0f, 18.0f));
         CreateBoxCol(colGroup, "Col_EastWall", new Vector2( 26.0f, -1.5f), new Vector2(2.0f, 18.0f));
         CreateBoxCol(colGroup, "Col_RoyalFountain", new Vector2(12.0f, -0.55f), new Vector2(4.4f, 2.2f));
-        CreateBoxCol(colGroup, "Col_GardenGazebo", new Vector2(-16.2f, 1.4f), new Vector2(3.2f, 1.8f));
-        CreateBoxCol(colGroup, "Col_RoyalTent", new Vector2(-9.5f, 1.55f), new Vector2(3.1f, 1.6f));
-        CreateBoxCol(colGroup, "Col_RoyalCarriage", new Vector2(-21.2f, 1.4f), new Vector2(4.3f, 1.4f));
+        CreateBoxCol(colGroup, "Col_GardenGazebo", new Vector2(-15.6f, 1.2f), new Vector2(3.1f, 1.7f));
+        CreateBoxCol(colGroup, "Col_RoyalTent", new Vector2(-8.5f, 2.0f), new Vector2(3.0f, 1.5f));
+        CreateBoxCol(colGroup, "Col_RoyalCarriage", new Vector2(-21.2f, 1.8f), new Vector2(4.1f, 1.3f));
         CreateBoxCol(colGroup, "Col_Statue_King", new Vector2(7.6f, 1.35f), new Vector2(1.6f, 1.1f));
         CreateBoxCol(colGroup, "Col_Statue_Knight", new Vector2(16.4f, 1.35f), new Vector2(1.6f, 1.1f));
-        CreateBoxCol(colGroup, "Col_Statue_Griffin", new Vector2(7.6f, -5.25f), new Vector2(1.6f, 1.0f));
-        CreateBoxCol(colGroup, "Col_Statue_Lion", new Vector2(16.4f, -5.25f), new Vector2(1.6f, 1.0f));
+        CreateBoxCol(colGroup, "Col_Statue_Griffin", new Vector2(7.6f, -5.45f), new Vector2(1.6f, 1.0f));
+        CreateBoxCol(colGroup, "Col_Statue_Lion", new Vector2(16.4f, -5.45f), new Vector2(1.6f, 1.0f));
 
         return rootGo;
     }
@@ -725,7 +747,7 @@ public static class StoryPalaceHierarchyBuilder
 
         CreateChildSprite(root, "InteriorDarkBackdrop", "solid_white_4x4", new Vector3(0f, 1f, 5f), new Vector3(78f, 42f, 1f), -500, new Color(0.03f, 0.015f, 0.06f, 1f));
 
-        // 1. Lantai Marmer & Karpet Dalam Istana
+        // 1. Lantai Marmer & Karpet Dalam Istana (overlap halus tanpa celah)
         var floorGroup = new GameObject("Floor_MarbleAndCarpets").transform;
         floorGroup.SetParent(root, false);
 
@@ -734,10 +756,10 @@ public static class StoryPalaceHierarchyBuilder
         Sprite crest  = LoadEnv("tile_crest_gold");
         for (int ix = -6; ix <= 6; ix++)
         {
-            float gx = ix * 3.05f;
+            float gx = ix * 3.00f;
             for (int iy = -2; iy <= 2; iy++)
             {
-                float gy = iy * 2.50f - 1.2f;
+                float gy = iy * 2.46f - 1.2f;
                 Sprite s = marble;
                 if (Mathf.Abs(ix) <= 1 && iy >= 0 && crest != null) s = crest;
                 else if ((Mathf.Abs(ix) == 2 || iy == -2) && border != null) s = border;
@@ -749,11 +771,11 @@ public static class StoryPalaceHierarchyBuilder
         Sprite rCrimson = LoadEnv("carpet_runner_crimson");
         Sprite rPurple  = LoadEnv("carpet_runner_purple");
         for (int i = 0; i < 5; i++)
-            CreateTile(floorGroup, "ThroneAxisCarpet_" + i, cCrimson, new Vector2(0.0f, -5.8f + i * 2.25f), 3.60f, -355);
-        for (int i = 0; i < 4; i++)
+            CreateTile(floorGroup, "ThroneAxisCarpet_" + i, cCrimson, new Vector2(0.0f, -5.6f + i * 2.15f), 3.55f, -355);
+        for (int i = 0; i < 3; i++)
         {
-            CreateTile(floorGroup, "WestWingRunner_" + i, rPurple, new Vector2(-15.5f + i * 3.2f, -1.2f), 3.35f, -360);
-            CreateTile(floorGroup, "EastWingRunner_" + i, rCrimson, new Vector2( 5.9f + i * 3.2f, -1.2f), 3.35f, -360);
+            CreateTile(floorGroup, "WestWingRunner_" + i, rPurple,  new Vector2(-14.2f + i * 3.15f, -1.2f), 3.30f, -360);
+            CreateTile(floorGroup, "EastWingRunner_" + i, rCrimson, new Vector2(  7.9f + i * 3.15f, -1.2f), 3.30f, -360);
         }
 
         // 2. Dinding Utara, Pilar Emas, Kaca Patri, Chandelier, & Tahta Agung
@@ -770,28 +792,28 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(hallGroup, "Royal_Throne", "throne_royal", new Vector2(0.0f, 5.0f), 4.6f, 0, true, -1.6f);
 
         SpawnGlowProp(hallGroup, "StainedGlass_L1", "stained_glass_1", new Vector2(-7.4f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
-        SpawnGlowProp(hallGroup, "StainedGlass_L2", "stained_glass_2", new Vector2(-14.8f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
+        SpawnGlowProp(hallGroup, "StainedGlass_L2", "stained_glass_2", new Vector2(-14.6f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
         SpawnGlowProp(hallGroup, "StainedGlass_R1", "stained_glass_1", new Vector2( 7.4f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
-        SpawnGlowProp(hallGroup, "StainedGlass_R2", "stained_glass_2", new Vector2( 14.8f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
+        SpawnGlowProp(hallGroup, "StainedGlass_R2", "stained_glass_2", new Vector2( 15.2f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
 
         SpawnProp(hallGroup, "Curtain_L1", "curtain_crimson", new Vector2(-11.0f, 6.5f), 4.0f, -235, false);
         SpawnProp(hallGroup, "Curtain_R1", "curtain_purple", new Vector2( 11.0f, 6.5f), 4.0f, -235, false);
         SpawnProp(hallGroup, "Banner_ThroneL", "banner_royal_crest", new Vector2(-3.6f, 6.2f), 3.1f, -230, false);
         SpawnProp(hallGroup, "Banner_ThroneR", "banner_royal_crest", new Vector2( 3.6f, 6.2f), 3.1f, -230, false);
-        SpawnProp(hallGroup, "WallShield_L", "wall_shield_purple", new Vector2(-18.5f, 6.4f), 3.1f, -230, false);
-        SpawnProp(hallGroup, "WallShield_R", "wall_shield_purple", new Vector2( 18.5f, 6.4f), 3.1f, -230, false);
+        SpawnProp(hallGroup, "WallShield_L", "wall_shield_purple", new Vector2(-16.8f, 6.2f), 3.0f, -230, false);
+        SpawnProp(hallGroup, "WallShield_R", "wall_shield_purple", new Vector2( 16.8f, 6.2f), 3.0f, -230, false);
 
         SpawnProp(hallGroup, "Pillar_In_NL1", "pillar_gold_3", new Vector2(-4.5f, 5.0f), 5.2f, 0, true, -2.1f);
         SpawnProp(hallGroup, "Pillar_In_NR1", "pillar_gold_3", new Vector2( 4.5f, 5.0f), 5.2f, 0, true, -2.1f);
-        SpawnProp(hallGroup, "Pillar_In_NL2", "pillar_gold_1", new Vector2(-10.2f, 5.0f), 5.2f, 0, true, -2.1f);
-        SpawnProp(hallGroup, "Pillar_In_NR2", "pillar_gold_2", new Vector2( 10.2f, 5.0f), 5.2f, 0, true, -2.1f);
-        SpawnProp(hallGroup, "Pillar_In_SL", "pillar_gold_2", new Vector2(-4.5f, -3.5f), 4.8f, 0, true, -2.0f);
-        SpawnProp(hallGroup, "Pillar_In_SR", "pillar_gold_1", new Vector2( 4.5f, -3.5f), 4.8f, 0, true, -2.0f);
+        SpawnProp(hallGroup, "Pillar_In_NL2", "pillar_gold_1", new Vector2(-10.0f, 5.0f), 5.2f, 0, true, -2.1f);
+        SpawnProp(hallGroup, "Pillar_In_NR2", "pillar_gold_2", new Vector2( 10.0f, 5.0f), 5.2f, 0, true, -2.1f);
+        SpawnProp(hallGroup, "Pillar_In_SL", "pillar_gold_2", new Vector2(-4.6f, -3.5f), 4.8f, 0, true, -2.0f);
+        SpawnProp(hallGroup, "Pillar_In_SR", "pillar_gold_1", new Vector2( 4.6f, -3.5f), 4.8f, 0, true, -2.0f);
 
         SpawnGlowProp(hallGroup, "Chandelier_WL", "chandelier_purple", new Vector2(-5.8f, 6.4f), 4.2f, new Vector3(0f, -0.2f, 0f), new Color(0.85f, 0.45f, 1f, 0.45f));
         SpawnGlowProp(hallGroup, "Chandelier_ER", "chandelier_purple", new Vector2( 5.8f, 6.4f), 4.2f, new Vector3(0f, -0.2f, 0f), new Color(0.85f, 0.45f, 1f, 0.45f));
-        SpawnGlowProp(hallGroup, "Chandelier_W2", "chandelier_purple", new Vector2(-13.8f, 6.4f), 4.0f, new Vector3(0f, -0.2f, 0f), new Color(0.85f, 0.45f, 1f, 0.42f));
-        SpawnGlowProp(hallGroup, "Chandelier_E2", "chandelier_purple", new Vector2( 13.8f, 6.4f), 4.0f, new Vector3(0f, -0.2f, 0f), new Color(0.85f, 0.45f, 1f, 0.42f));
+        SpawnGlowProp(hallGroup, "Chandelier_W2", "chandelier_purple", new Vector2(-13.4f, 6.4f), 4.0f, new Vector3(0f, -0.2f, 0f), new Color(0.85f, 0.45f, 1f, 0.42f));
+        SpawnGlowProp(hallGroup, "Chandelier_E2", "chandelier_purple", new Vector2( 12.6f, 6.4f), 4.0f, new Vector3(0f, -0.2f, 0f), new Color(0.85f, 0.45f, 1f, 0.42f));
 
         SpawnProp(hallGroup, "ThroneGriffin_L", "statue_griffin_l", new Vector2(-3.0f, 3.4f), 3.2f, 0, true, -1.0f);
         SpawnProp(hallGroup, "ThroneGriffin_R", "statue_griffin_r", new Vector2( 3.0f, 3.4f), 3.2f, 0, true, -1.0f);
@@ -807,8 +829,8 @@ public static class StoryPalaceHierarchyBuilder
         westGroup.SetParent(root, false);
         SpawnProp(westGroup, "BanquetTable_N", "table_banquet_chairs", new Vector2(-12.2f, 1.5f), 3.6f, 0, true, -0.95f);
         SpawnProp(westGroup, "Table_Purple_S", "table_purple_cloth", new Vector2(-12.2f, -3.6f), 3.4f, 0, true, -0.75f);
-        SpawnProp(westGroup, "BookPedestal_1", "book_pedestal_1", new Vector2(-16.8f, 1.8f), 2.9f, 0, true, -0.6f);
-        SpawnProp(westGroup, "BookPedestal_2", "book_pedestal_2", new Vector2(-16.8f, -1.2f), 2.9f, 0, true, -0.6f);
+        SpawnProp(westGroup, "BookPedestal_1", "book_pedestal_1", new Vector2(-17.0f, 1.8f), 2.9f, 0, true, -0.6f);
+        SpawnProp(westGroup, "BookPedestal_2", "book_pedestal_2", new Vector2(-17.0f, -1.2f), 2.9f, 0, true, -0.6f);
         SpawnProp(westGroup, "RoyalChest_W", "chest_gold", new Vector2(-17.2f, -4.6f), 2.8f, 0, true, -0.5f);
         SpawnProp(westGroup, "Plant_W1", "plant_indoor_tall", new Vector2(-18.2f, 3.0f), 2.8f, 0, true, -0.8f);
         SpawnProp(westGroup, "Plant_W2", "plant_indoor_1", new Vector2(-7.5f, -4.6f), 2.7f, 0, true, -0.6f);
@@ -817,21 +839,23 @@ public static class StoryPalaceHierarchyBuilder
         // 4. Sayap Timur Dalam Istana (Tangga Agung & Pusaka)
         var eastGroup = new GameObject("EastWing_GrandStair").transform;
         eastGroup.SetParent(root, false);
-        SpawnProp(eastGroup, "GrandStair_Indoor", "grand_stair_purple", new Vector2(13.8f, 3.2f), 4.8f, 0, true, -1.8f);
+        SpawnProp(eastGroup, "GrandStair_Indoor", "grand_stair_purple", new Vector2(14.8f, 2.1f), 4.2f, 0, true, -1.8f);
         SpawnProp(eastGroup, "Table_East", "table_purple_cloth", new Vector2(12.2f, -3.6f), 3.4f, 0, true, -0.75f);
         SpawnProp(eastGroup, "BookPedestal_E", "book_pedestal_1", new Vector2(7.5f, -4.2f), 2.9f, 0, true, -0.6f);
         SpawnProp(eastGroup, "RoyalChest_E", "chest_gold", new Vector2(17.2f, -4.6f), 2.8f, 0, true, -0.5f);
         SpawnProp(eastGroup, "Plant_E1", "plant_indoor_2", new Vector2(18.0f, -1.8f), 2.7f, 0, true, -0.6f);
         SpawnGlowProp(eastGroup, "Candelabra_E", "candelabra", new Vector2(7.8f, 2.5f), 3.2f, new Vector3(0f, 0.3f, 0f), new Color(1f, 0.72f, 0.92f, 0.40f));
 
-        // 5. Dinding Selatan & Pintu Keluar ke Halaman
+        // 5. Dinding Selatan & Pintu Keluar ke Halaman (Balkon batu tersambung mulus)
         var southGroup = new GameObject("South_Perimeter_Exit").transform;
         southGroup.SetParent(root, false);
         SpawnProp(southGroup, "SouthDoor_Arch", "arch_stone_open", new Vector2(0.0f, -7.2f), 4.5f, 190, false);
-        SpawnProp(southGroup, "SouthRail_L1", "balustrade_long", new Vector2(-6.5f, -7.4f), 3.6f, 190, false);
-        SpawnProp(southGroup, "SouthRail_L2", "balustrade_long", new Vector2(-14.0f, -7.4f), 3.6f, 190, false);
-        SpawnProp(southGroup, "SouthRail_R1", "balustrade_long", new Vector2( 6.5f, -7.4f), 3.6f, 190, false);
-        SpawnProp(southGroup, "SouthRail_R2", "balustrade_long", new Vector2( 14.0f, -7.4f), 3.6f, 190, false);
+        for (int i = 0; i < 5; i++)
+        {
+            float bx = 3.85f + i * 3.45f;
+            SpawnProp(southGroup, "SouthRail_L" + i, "balustrade_long", new Vector2(-bx, -7.4f), 3.5f, 190, false);
+            SpawnProp(southGroup, "SouthRail_R" + i, "balustrade_long", new Vector2( bx, -7.4f), 3.5f, 190, false);
+        }
 
         // 6. Colliders Area 2
         var colGroup = new GameObject("Interior_Colliders").transform;
@@ -845,7 +869,7 @@ public static class StoryPalaceHierarchyBuilder
         CreateBoxCol(colGroup, "Col_BanquetTable", new Vector2(-12.2f, 1.2f), new Vector2(5.4f, 1.8f));
         CreateBoxCol(colGroup, "Col_TableWest", new Vector2(-12.2f, -3.7f), new Vector2(4.8f, 1.5f));
         CreateBoxCol(colGroup, "Col_TableEast", new Vector2( 12.2f, -3.7f), new Vector2(4.8f, 1.5f));
-        CreateBoxCol(colGroup, "Col_GrandStair", new Vector2(13.8f, 2.2f), new Vector2(7.2f, 2.6f));
+        CreateBoxCol(colGroup, "Col_GrandStair", new Vector2(14.8f, 1.6f), new Vector2(6.6f, 2.4f));
 
         // 7. Rift Kehancuran
         riftRoot = new GameObject("Throne_CataclysmRift");

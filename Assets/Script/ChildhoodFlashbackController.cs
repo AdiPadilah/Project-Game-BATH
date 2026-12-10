@@ -840,56 +840,53 @@ public class ChildhoodFlashbackController : MonoBehaviour
         exteriorSkyTintSr.color = new Color(0.08f, 0.05f, 0.16f, 1f);
         exteriorSkyTintSr.sortingOrder = -500;
 
-        Sprite tileCobble = Resources.Load<Sprite>("Story/Childhood/Env/tile_cobble_path");
-        Sprite tileCross  = Resources.Load<Sprite>("Story/Childhood/Env/tile_crossroad");
+        Sprite tileCobble = Resources.Load<Sprite>("Story/Childhood/Env/tile_cobble_dark");
+        if (tileCobble == null) tileCobble = Resources.Load<Sprite>("Story/Childhood/Env/tile_cobble_path");
         Sprite tileCrest  = Resources.Load<Sprite>("Story/Childhood/Env/tile_crest_ornate");
 
-        const float stepX = 3.15f;
-        const float stepY = 2.75f;
-        for (int ix = -8; ix <= 8; ix++)
+        const float stepX = 2.98f;
+        const float stepY = 2.46f;
+        for (int ix = -9; ix <= 9; ix++)
         {
             float gx = ix * stepX;
-            for (int iy = -2; iy <= 1; iy++)
+            for (int iy = -3; iy <= 2; iy++)
             {
                 float gy = iy * stepY - 0.65f;
-                Sprite spr = tileCobble;
-                if (ix == 0 && iy == 0 && tileCross != null) spr = tileCross;
-                else if (ix == 4 && iy == 0 && tileCrest != null) spr = tileCrest;
-                else if (ix == -3 && iy == 0 && tileCross != null) spr = tileCross;
-                if (spr == null) continue;
+                if (tileCobble != null)
+                {
+                    var tGo = new GameObject("ExtFloorTile");
+                    tGo.transform.SetParent(root, false);
+                    tGo.transform.position = new Vector3(gx, gy, 0f);
+                    tGo.transform.localScale = new Vector3(3.20f, 3.20f, 1f);
+                    var tsr = tGo.AddComponent<SpriteRenderer>();
+                    tsr.sprite = tileCobble;
+                    tsr.sortingOrder = -420;
+                }
 
-                var tGo = new GameObject("ExtFloorTile");
-                tGo.transform.SetParent(root, false);
-                tGo.transform.position = new Vector3(gx, gy, 0f);
-                tGo.transform.localScale = new Vector3(3.15f, 3.15f, 1f);
-                var tsr = tGo.AddComponent<SpriteRenderer>();
-                tsr.sprite = spr;
-                tsr.sortingOrder = -420;
+                bool isCrest = (ix == 0 && (iy == -2 || iy == -1 || iy == 0 || iy == 1))
+                            || (ix == 4 && iy == 0);
+                if (isCrest && tileCrest != null)
+                {
+                    var mGo = new GameObject("ExtCrestTile");
+                    mGo.transform.SetParent(root, false);
+                    mGo.transform.position = new Vector3(gx, gy, 0f);
+                    mGo.transform.localScale = new Vector3(2.80f, 2.80f, 1f);
+                    var msr = mGo.AddComponent<SpriteRenderer>();
+                    msr.sprite = tileCrest;
+                    msr.sortingOrder = -410;
+                }
             }
         }
 
-        Sprite runner = Resources.Load<Sprite>("Story/Childhood/Env/carpet_runner_purple");
         Sprite carpetBlock = Resources.Load<Sprite>("Story/Childhood/Env/carpet_purple");
-        if (runner != null)
-        {
-            for (float cx = -23.0f; cx <= 16.0f; cx += 3.25f)
-            {
-                var cGo = new GameObject("CourtyardPathRunner");
-                cGo.transform.SetParent(root, false);
-                cGo.transform.position = new Vector3(cx, -2.5f, 0f);
-                cGo.transform.localScale = new Vector3(3.35f, 3.35f, 1f);
-                var csr = cGo.AddComponent<SpriteRenderer>();
-                csr.sprite = runner;
-                csr.sortingOrder = -360;
-            }
-        }
         if (carpetBlock != null)
         {
-            for (float cy = -2.2f; cy <= 3.6f; cy += 2.3f)
+            float[] keepCarpetYs = { 1.85f, 3.70f };
+            for (int i = 0; i < keepCarpetYs.Length; i++)
             {
-                var cGo = new GameObject("KeepGateEntryCarpet");
+                var cGo = new GameObject("KeepGateEntryCarpet_" + i);
                 cGo.transform.SetParent(root, false);
-                cGo.transform.position = new Vector3(0.0f, cy, 0f);
+                cGo.transform.position = new Vector3(0.0f, keepCarpetYs[i], 0f);
                 cGo.transform.localScale = new Vector3(3.2f, 2.9f, 1f);
                 var csr = cGo.AddComponent<SpriteRenderer>();
                 csr.sprite = carpetBlock;
@@ -924,25 +921,59 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         SpawnEnvProp(root, "GateGuard_L", "Story/Childhood/Env/armor_guard_1", new Vector2(-2.4f, 3.8f), 2.6f, 0, true, -0.75f);
         SpawnEnvProp(root, "GateGuard_R", "Story/Childhood/Env/armor_guard_2", new Vector2( 2.4f, 3.8f), 2.6f, 0, true, -0.75f);
+        SpawnGlowProp(root, "Brazier_KeepL", "Story/Childhood/Env/brazier_purple_1", new Vector2(-3.6f, 3.6f), 2.8f, Vector3.zero, new Color(0.85f, 0.42f, 1.0f, 0.42f));
+        SpawnGlowProp(root, "Brazier_KeepR", "Story/Childhood/Env/brazier_purple_1", new Vector2( 3.6f, 3.6f), 2.8f, Vector3.zero, new Color(0.85f, 0.42f, 1.0f, 0.42f));
+        SpawnGlowProp(root, "Lamp_KeepL", "Story/Childhood/Env/lamp_single", new Vector2(-3.1f, 0.8f), 3.0f, Vector3.zero, new Color(0.75f, 0.38f, 1.0f, 0.40f));
+        SpawnGlowProp(root, "Lamp_KeepR", "Story/Childhood/Env/lamp_single", new Vector2( 3.1f, 0.8f), 3.0f, Vector3.zero, new Color(0.75f, 0.38f, 1.0f, 0.40f));
         gateBeaconMarker = CreateWorldMarker(root, "KeepGate_EnterMarker", ">> MASUK KE DALAM ISTANA <<", new Vector3(0.0f, 5.4f, 0f), 3.4f, 220);
         gateBeaconMarker.SetActive(false);
 
-        // Sayap Kiri
-        SpawnEnvProp(root, "RoyalCarriage", "Story/Childhood/Env/carriage_royal", new Vector2(-21.2f, 1.8f), 3.4f, 0, true, -0.85f);
-        SpawnEnvProp(root, "GardenGazebo", "Story/Childhood/Env/gazebo_stone", new Vector2(-16.2f, 2.2f), 4.4f, 0, true, -1.6f);
-        SpawnEnvProp(root, "RoyalTent", "Story/Childhood/Env/tent_royal", new Vector2(-9.5f, 2.0f), 4.0f, 0, true, -1.2f);
-        SpawnEnvProp(root, "Dummy_1", "Story/Childhood/Env/dummy_1", new Vector2(-12.8f, -0.5f), 2.5f, 0, true, -0.6f);
-        SpawnEnvProp(root, "Dummy_2", "Story/Childhood/Env/dummy_2", new Vector2(-11.2f, -0.3f), 2.5f, 0, true, -0.6f);
-        SpawnEnvProp(root, "Target_1", "Story/Childhood/Env/target_1", new Vector2(-6.5f, 1.6f), 2.5f, 0, true, -0.5f);
-        SpawnEnvProp(root, "Rack_Swords", "Story/Childhood/Env/rack_swords", new Vector2(-6.4f, -0.2f), 2.6f, 0, true, -0.5f);
+        // Sayap Kiri - Zona Kedatangan Kereta, Taman Istana, & Lapangan Latih (jalur y=-2.5 lapang)
+        SpawnEnvProp(root, "RoyalCarriage", "Story/Childhood/Env/carriage_royal", new Vector2(-21.0f, 2.2f), 3.3f, 0, true, -0.85f);
+        SpawnEnvProp(root, "NoticeBoard", "Story/Childhood/Env/notice_board", new Vector2(-23.0f, -0.4f), 2.7f, 0, true, -0.65f);
+        SpawnEnvProp(root, "Cart_Supply", "Story/Childhood/Env/cart_wood", new Vector2(-22.2f, -5.6f), 2.7f, 0, true, -0.60f);
+        SpawnEnvProp(root, "Barrels_W", "Story/Childhood/Env/barrels", new Vector2(-19.8f, -5.8f), 2.4f, 0, true, -0.5f);
 
-        // Sayap Kanan
+        SpawnEnvProp(root, "GardenGazebo", "Story/Childhood/Env/gazebo_stone", new Vector2(-15.6f, 2.0f), 4.2f, 0, true, -1.6f);
+        SpawnEnvProp(root, "Bush_GardenNW", "Story/Childhood/Env/bush_round_3", new Vector2(-18.1f, -0.1f), 2.5f, 0, true, -0.55f);
+        SpawnEnvProp(root, "Statue_LionGazebo", "Story/Childhood/Env/statue_lion_front", new Vector2(-13.1f, 2.3f), 2.5f, 0, true, -0.75f);
+        SpawnEnvProp(root, "Bush_WG1", "Story/Childhood/Env/bush_round_1", new Vector2(-17.8f, -4.8f), 2.4f, 0, true, -0.55f);
+        SpawnEnvProp(root, "Bush_WG2", "Story/Childhood/Env/bush_round_2", new Vector2(-13.4f, -4.8f), 2.4f, 0, true, -0.55f);
+        SpawnEnvProp(root, "Bench_WestGarden", "Story/Childhood/Env/bench_stone", new Vector2(-15.6f, -4.3f), 2.7f, 0, true, -0.5f);
+        SpawnEnvProp(root, "FlowerBed_W1", "Story/Childhood/Env/flower_bed_long", new Vector2(-15.6f, -5.6f), 2.9f, 0, true, -0.55f);
+        SpawnEnvProp(root, "FlowerBed_W2", "Story/Childhood/Env/flower_bed_sm_1", new Vector2(-11.8f, -5.4f), 2.7f, 0, true, -0.5f);
+
+        SpawnEnvProp(root, "RoyalTent", "Story/Childhood/Env/tent_royal", new Vector2(-9.5f, 2.3f), 3.8f, 0, true, -1.2f);
+        SpawnEnvProp(root, "Dummy_1", "Story/Childhood/Env/dummy_1", new Vector2(-10.8f, -0.2f), 2.5f, 0, true, -0.6f);
+        SpawnEnvProp(root, "Dummy_2", "Story/Childhood/Env/dummy_2", new Vector2(-8.4f, -0.2f), 2.5f, 0, true, -0.6f);
+        SpawnEnvProp(root, "Target_1", "Story/Childhood/Env/target_1", new Vector2(-5.8f, 2.2f), 2.5f, 0, true, -0.5f);
+        SpawnEnvProp(root, "Target_2", "Story/Childhood/Env/target_2", new Vector2(-4.6f, 2.2f), 2.5f, 0, true, -0.5f);
+        SpawnEnvProp(root, "Rack_Swords", "Story/Childhood/Env/rack_swords", new Vector2(-5.8f, -0.1f), 2.5f, 0, true, -0.5f);
+        SpawnEnvProp(root, "Rack_Spears", "Story/Childhood/Env/rack_spears", new Vector2(-4.5f, -0.1f), 2.5f, 0, true, -0.55f);
+        SpawnEnvProp(root, "Crates_W", "Story/Childhood/Env/crates", new Vector2(-7.2f, -5.8f), 2.5f, 0, true, -0.5f);
+        SpawnGlowProp(root, "Lamp_W1", "Story/Childhood/Env/lamp_double", new Vector2(-12.6f, 0.8f), 3.0f, Vector3.zero, new Color(0.75f, 0.38f, 1.0f, 0.42f));
+        SpawnGlowProp(root, "Lamp_W2", "Story/Childhood/Env/lamp_double", new Vector2(-4.8f, -4.8f), 3.0f, Vector3.zero, new Color(0.75f, 0.38f, 1.0f, 0.42f));
+
+        // Sayap Kanan - Plaza Air Mancur Kerajaan
         SpawnEnvProp(root, "RoyalFountain", "Story/Childhood/Env/fountain_purple", new Vector2(12.0f, 0.4f), 4.6f, 0, true, -1.6f);
         SpawnEnvProp(root, "Statue_King", "Story/Childhood/Env/statue_king", new Vector2(7.6f, 2.2f), 3.4f, 0, true, -1.3f);
         SpawnEnvProp(root, "Statue_Knight", "Story/Childhood/Env/statue_knight", new Vector2(16.4f, 2.2f), 3.4f, 0, true, -1.3f);
         SpawnEnvProp(root, "Statue_Griffin", "Story/Childhood/Env/statue_griffin", new Vector2(7.6f, -4.6f), 3.2f, 0, true, -1.1f);
         SpawnEnvProp(root, "Statue_Lion", "Story/Childhood/Env/statue_lion", new Vector2(16.4f, -4.6f), 3.2f, 0, true, -0.9f);
-        SpawnEnvProp(root, "Gate_South_Main", "Story/Childhood/Env/gate_ornate_lamps", new Vector2(0.0f, -8.0f), 3.6f, 180, false);
+        SpawnEnvProp(root, "Bush_EG1", "Story/Childhood/Env/bush_round_1", new Vector2(5.4f, 2.2f), 2.8f, 0, true, -0.45f);
+        SpawnEnvProp(root, "Bush_EG2", "Story/Childhood/Env/bush_round_2", new Vector2(18.6f, 2.2f), 2.8f, 0, true, -0.45f);
+        SpawnEnvProp(root, "Bush_EG3", "Story/Childhood/Env/bush_round_3", new Vector2(18.6f, -5.2f), 2.8f, 0, true, -0.45f);
+        SpawnEnvProp(root, "Gate_South_Main", "Story/Childhood/Env/gate_ornate_lamps", new Vector2(0.0f, -7.8f), 3.6f, 180, false);
+        SpawnEnvProp(root, "Balustrade_SL", "Story/Childhood/Env/balustrade_fl_1", new Vector2(-3.95f, -7.9f), 3.7f, 180, false);
+        SpawnEnvProp(root, "Balustrade_SR", "Story/Childhood/Env/balustrade_fl_2", new Vector2( 3.95f, -7.9f), 3.7f, 180, false);
+        SpawnEnvProp(root, "SouthPot_L", "Story/Childhood/Env/pot_flower_1", new Vector2(-2.95f, -7.0f), 2.3f, 0, true, -0.45f);
+        SpawnEnvProp(root, "SouthPot_R", "Story/Childhood/Env/pot_flower_2", new Vector2( 2.95f, -7.0f), 2.3f, 0, true, -0.45f);
+        for (int i = 0; i < 6; i++)
+        {
+            float fx = 7.00f + i * 3.45f;
+            SpawnEnvProp(root, "Fence_SW_" + i, "Story/Childhood/Env/fence_iron", new Vector2(-fx, -7.9f), 3.4f, 180, false);
+            SpawnEnvProp(root, "Fence_SE_" + i, "Story/Childhood/Env/fence_iron", new Vector2( fx, -7.9f), 3.4f, 180, false);
+        }
     }
 
     private void BuildInteriorPalace()
@@ -963,8 +994,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Sprite tileBorder = Resources.Load<Sprite>("Story/Childhood/Env/tile_carpet_border");
         Sprite tileCrestAu = Resources.Load<Sprite>("Story/Childhood/Env/tile_crest_gold");
 
-        const float stepX = 3.05f;
-        const float stepY = 2.50f;
+        const float stepX = 3.00f;
+        const float stepY = 2.46f;
         for (int ix = -6; ix <= 6; ix++)
         {
             float gx = ix * stepX;
@@ -989,7 +1020,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Sprite carpetCrimson = Resources.Load<Sprite>("Story/Childhood/Env/carpet_crimson");
         if (carpetCrimson != null)
         {
-            for (float cy = -5.8f; cy <= 3.2f; cy += 2.2f)
+            for (float cy = -5.8f; cy <= 3.2f; cy += 2.25f)
             {
                 var cGo = new GameObject("ThroneAxisCarpet");
                 cGo.transform.SetParent(root, false);
@@ -998,6 +1029,32 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 var csr = cGo.AddComponent<SpriteRenderer>();
                 csr.sprite = carpetCrimson;
                 csr.sortingOrder = -355;
+            }
+        }
+
+        Sprite wingRunnerP = Resources.Load<Sprite>("Story/Childhood/Env/carpet_runner_purple");
+        Sprite wingRunnerC = Resources.Load<Sprite>("Story/Childhood/Env/carpet_runner_crimson");
+        for (int i = 0; i < 3; i++)
+        {
+            if (wingRunnerP != null)
+            {
+                var wp = new GameObject("WestWingRunner_" + i);
+                wp.transform.SetParent(root, false);
+                wp.transform.position = new Vector3(-14.2f + i * 3.15f, -1.2f, 0f);
+                wp.transform.localScale = new Vector3(3.35f, 3.35f, 1f);
+                var wsr = wp.AddComponent<SpriteRenderer>();
+                wsr.sprite = wingRunnerP;
+                wsr.sortingOrder = -360;
+            }
+            if (wingRunnerC != null)
+            {
+                var ep = new GameObject("EastWingRunner_" + i);
+                ep.transform.SetParent(root, false);
+                ep.transform.position = new Vector3(7.9f + i * 3.15f, -1.2f, 0f);
+                ep.transform.localScale = new Vector3(3.35f, 3.35f, 1f);
+                var esr = ep.AddComponent<SpriteRenderer>();
+                esr.sprite = wingRunnerC;
+                esr.sortingOrder = -360;
             }
         }
 
@@ -1011,8 +1068,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "Royal_Throne", "Story/Childhood/Env/throne_royal", new Vector2(0.0f, 5.0f), 4.6f, 0, true, -1.6f);
         SpawnGlowProp(root, "StainedGlass_L1", "Story/Childhood/Env/stained_glass_1", new Vector2(-7.4f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
         SpawnGlowProp(root, "StainedGlass_R1", "Story/Childhood/Env/stained_glass_1", new Vector2( 7.4f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
-        SpawnEnvProp(root, "GrandStair_Indoor", "Story/Childhood/Env/grand_stair_purple", new Vector2(13.8f, 3.2f), 4.8f, 0, true, -1.8f);
+        SpawnEnvProp(root, "WallShield_L", "Story/Childhood/Env/wall_shield_purple", new Vector2(-16.8f, 6.2f), 3.1f, -230, false);
+        SpawnEnvProp(root, "WallShield_R", "Story/Childhood/Env/wall_shield_purple", new Vector2( 16.8f, 6.2f), 3.1f, -230, false);
+        SpawnEnvProp(root, "GrandStair_Indoor", "Story/Childhood/Env/grand_stair_purple", new Vector2(14.8f, 2.1f), 4.2f, 0, true, -1.8f);
         SpawnEnvProp(root, "SouthDoor_Arch", "Story/Childhood/Env/arch_stone_open", new Vector2(0.0f, -7.2f), 4.5f, 190, false);
+        for (int i = 0; i < 5; i++)
+        {
+            float bx = 3.85f + i * 3.45f;
+            SpawnEnvProp(root, "SouthRail_L" + i, "Story/Childhood/Env/balustrade_long", new Vector2(-bx, -7.4f), 3.4f, 190, false);
+            SpawnEnvProp(root, "SouthRail_R" + i, "Story/Childhood/Env/balustrade_long", new Vector2( bx, -7.4f), 3.4f, 190, false);
+        }
 
         riftVortexRoot = new GameObject("Throne_CataclysmRift");
         riftVortexRoot.transform.SetParent(root, false);
