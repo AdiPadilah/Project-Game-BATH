@@ -719,7 +719,7 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(southGroup, "SouthPot_L", "pot_flower_1", new Vector2(-2.95f, -7.0f), 2.3f, 0, true, -0.45f);
         SpawnProp(southGroup, "SouthPot_R", "pot_flower_2", new Vector2( 2.95f, -7.0f), 2.3f, 0, true, -0.45f);
 
-        // 7. Colliders Area 1 (Bisa langsung di-adjust di Scene View!)
+        // 7. Colliders Batas Luar Area 1 (Seluruh fountain, gazebo, tent, kereta, patung, & pagar membawa BoxCollider2D sendiri!)
         var colGroup = new GameObject("Courtyard_Colliders").transform;
         colGroup.SetParent(root, false);
         CreateBoxCol(colGroup, "Col_NorthWall_L", new Vector2(-14.6f, 5.2f), new Vector2(25.0f, 2.4f));
@@ -728,14 +728,6 @@ public static class StoryPalaceHierarchyBuilder
         CreateBoxCol(colGroup, "Col_SouthWall", new Vector2(0.0f, -8.3f), new Vector2(56.0f, 1.8f));
         CreateBoxCol(colGroup, "Col_WestWall", new Vector2(-26.8f, -1.5f), new Vector2(2.0f, 18.0f));
         CreateBoxCol(colGroup, "Col_EastWall", new Vector2( 26.0f, -1.5f), new Vector2(2.0f, 18.0f));
-        CreateBoxCol(colGroup, "Col_RoyalFountain", new Vector2(12.0f, -0.55f), new Vector2(4.4f, 2.2f));
-        CreateBoxCol(colGroup, "Col_GardenGazebo", new Vector2(-15.6f, 1.2f), new Vector2(3.1f, 1.7f));
-        CreateBoxCol(colGroup, "Col_RoyalTent", new Vector2(-8.5f, 2.0f), new Vector2(3.0f, 1.5f));
-        CreateBoxCol(colGroup, "Col_RoyalCarriage", new Vector2(-21.2f, 1.8f), new Vector2(4.1f, 1.3f));
-        CreateBoxCol(colGroup, "Col_Statue_King", new Vector2(7.6f, 1.35f), new Vector2(1.6f, 1.1f));
-        CreateBoxCol(colGroup, "Col_Statue_Knight", new Vector2(16.4f, 1.35f), new Vector2(1.6f, 1.1f));
-        CreateBoxCol(colGroup, "Col_Statue_Griffin", new Vector2(7.6f, -5.45f), new Vector2(1.6f, 1.0f));
-        CreateBoxCol(colGroup, "Col_Statue_Lion", new Vector2(16.4f, -5.45f), new Vector2(1.6f, 1.0f));
 
         return rootGo;
     }
@@ -846,19 +838,14 @@ public static class StoryPalaceHierarchyBuilder
             SpawnProp(southGroup, "SouthRail_R" + i, "balustrade_long", new Vector2( bx, -7.4f), 3.4f, 190, false);
         }
 
-        // 6. Colliders Area 2
+        // 6. Colliders Batas Luar Area 2 (Seluruh tahta, meja, tangga agung, & pagar membawa BoxCollider2D sendiri!)
         var colGroup = new GameObject("Interior_Colliders").transform;
         colGroup.SetParent(root, false);
         CreateBoxCol(colGroup, "Col_NorthWall", new Vector2(0.0f, 4.4f), new Vector2(44.0f, 2.2f));
-        CreateBoxCol(colGroup, "Col_RoyalThroneDais", new Vector2(0.0f, 3.5f), new Vector2(4.4f, 1.6f));
         CreateBoxCol(colGroup, "Col_SouthWall_L", new Vector2(-11.4f, -7.7f), new Vector2(19.0f, 1.8f));
         CreateBoxCol(colGroup, "Col_SouthWall_R", new Vector2( 11.4f, -7.7f), new Vector2(19.0f, 1.8f));
         CreateBoxCol(colGroup, "Col_WestWall", new Vector2(-20.8f, -1.5f), new Vector2(2.0f, 18.0f));
         CreateBoxCol(colGroup, "Col_EastWall", new Vector2( 20.8f, -1.5f), new Vector2(2.0f, 18.0f));
-        CreateBoxCol(colGroup, "Col_BanquetTable", new Vector2(-12.6f, 0.5f), new Vector2(4.8f, 1.8f));
-        CreateBoxCol(colGroup, "Col_TableWest", new Vector2(-12.6f, -4.1f), new Vector2(4.4f, 1.4f));
-        CreateBoxCol(colGroup, "Col_TableEast", new Vector2( 12.6f, -4.1f), new Vector2(4.4f, 1.4f));
-        CreateBoxCol(colGroup, "Col_GrandStair", new Vector2(15.0f, 1.0f), new Vector2(6.2f, 2.1f));
 
         // 7. Rift Kehancuran
         riftRoot = new GameObject("Throne_CataclysmRift");
@@ -1032,28 +1019,34 @@ public static class StoryPalaceHierarchyBuilder
     private static void AttachPropCollider(GameObject go, string key, float scale)
     {
         if (go == null || string.IsNullOrEmpty(key)) return;
-        // Skip lantai, air parit, jembatan, tangga, struktur dinding perbatasan, & objek Area1/2 yang sudah punya BoxCollider khusus di *_Colliders
-        if (key.StartsWith("water_") || key.StartsWith("bridge") || key.StartsWith("drawbridge") || key.StartsWith("stairs") ||
-            key.StartsWith("town_wall_") || key.StartsWith("town_tower") || key.StartsWith("town_gate") || key.StartsWith("town_bridge") ||
-            key.StartsWith("fort_wall_") || key.StartsWith("fort_tower_") || key.StartsWith("fort_gate") || key.StartsWith("fort_banner") ||
-            key.StartsWith("castle_") || key.StartsWith("tower_") || key.StartsWith("spire_") || key.StartsWith("fortress_") ||
-            key.StartsWith("banner_") || key.StartsWith("flag_") || key.StartsWith("gate_") || key.StartsWith("fence_iron") ||
-            key.StartsWith("balustrade_") || key.StartsWith("stained_") || key.StartsWith("curtain_") || key.StartsWith("wall_shield") ||
-            key.StartsWith("double_arch") || key.StartsWith("alcove_") || key.StartsWith("chandelier") || key.StartsWith("arch_stone_open") ||
-            key == "fountain_purple" || key == "gazebo_stone" || key == "tent_royal" || key == "carriage_royal" ||
-            key == "statue_king" || key == "statue_knight" || key == "statue_griffin" || key == "statue_lion" ||
-            key == "throne_royal" || key == "table_banquet_chairs" || key == "table_purple_cloth" || key == "grand_stair_purple")
+        // Skip hanya lantai, jembatan/tangga jalan, karpet, efek, dan hiasan dinding tinggi di luar jalur kaki
+        if (key.StartsWith("tile_") || key.StartsWith("carpet_") || key.StartsWith("road_") || key.StartsWith("grass_") ||
+            key.StartsWith("dirt_") || key.StartsWith("dec_") || key.StartsWith("solid_") || key.StartsWith("radial_") ||
+            key.StartsWith("bridge") || key.StartsWith("drawbridge") || key.StartsWith("stairs") ||
+            key.StartsWith("town_bridge") || key.StartsWith("town_drawbridge") ||
+            key.StartsWith("banner_") || key.StartsWith("flag_") || key.StartsWith("spire_") ||
+            key.StartsWith("curtain_") || key.StartsWith("stained_") || key.StartsWith("wall_shield") ||
+            key.StartsWith("fort_banner") || key.StartsWith("chandelier"))
             return;
 
         if (key == "arch_wisteria" || key == "flower_trellis_arch")
         {
-            // Dua pilar samping solid sehingga karakter bisa lewat di tengah lengkungan
             var cL = go.AddComponent<BoxCollider2D>();
             cL.offset = new Vector2(-0.39f, -0.26f);
             cL.size = new Vector2(0.16f, 0.30f);
             var cR = go.AddComponent<BoxCollider2D>();
             cR.offset = new Vector2(0.39f, -0.26f);
             cR.size = new Vector2(0.16f, 0.30f);
+            return;
+        }
+        if (key == "castle_keep_gate" || key == "castle_gatehouse" || key == "fort_gatehouse_main" || key == "arch_stone_open")
+        {
+            float sx = key == "arch_stone_open" ? 0.18f : (key == "castle_keep_gate" ? 0.72f : 0.80f);
+            float ox = key == "arch_stone_open" ? 0.34f : (key == "castle_keep_gate" ? 0.62f : 0.82f);
+            float oy = key == "arch_stone_open" ? -0.08f : -0.25f;
+            float sy = key == "arch_stone_open" ? 0.40f : 0.38f;
+            var cL = go.AddComponent<BoxCollider2D>(); cL.offset = new Vector2(-ox, oy); cL.size = new Vector2(sx, sy);
+            var cR = go.AddComponent<BoxCollider2D>(); cR.offset = new Vector2( ox, oy); cR.size = new Vector2(sx, sy);
             return;
         }
 
@@ -1074,7 +1067,28 @@ public static class StoryPalaceHierarchyBuilder
         else if (key == "bldg_pottery_shop")  { off = new Vector2(0f, -0.62f); sz = new Vector2(3.45f, 1.25f); }
         else if (key == "tree_oak_large" || key == "tree_wisteria_large") { off = new Vector2(0f, -0.50f); sz = new Vector2(0.34f, 0.24f); }
         else if (key == "fountain_noble")     { off = new Vector2(0f, -0.10f); sz = new Vector2(0.94f, 0.62f); }
-        else if (key == "town_carriage_side") { off = new Vector2(0f, -0.18f); sz = new Vector2(1.80f, 0.44f); }
+        else if (key == "fountain_purple")    { off = new Vector2(0f, -0.16f); sz = new Vector2(0.98f, 0.48f); }
+        else if (key == "gazebo_stone")       { off = new Vector2(0f, -0.19f); sz = new Vector2(0.74f, 0.41f); }
+        else if (key == "tent_royal")         { off = new Vector2(0f, -0.13f); sz = new Vector2(0.79f, 0.39f); }
+        else if (key == "carriage_royal")     { off = new Vector2(0f, -0.12f); sz = new Vector2(1.24f, 0.39f); }
+        else if (key == "town_carriage_side") { off = new Vector2(0f, -0.18f); sz = new Vector2(1.76f, 0.42f); }
+        else if (key == "throne_royal")       { off = new Vector2(0f, -0.28f); sz = new Vector2(0.76f, 0.36f); }
+        else if (key == "alcove_dais")        { off = new Vector2(0f, -0.34f); sz = new Vector2(0.88f, 0.42f); }
+        else if (key == "table_banquet_chairs") { off = new Vector2(0f, -0.14f); sz = new Vector2(0.84f, 0.34f); }
+        else if (key == "grand_stair_purple") { off = new Vector2(0f, -0.22f); sz = new Vector2(1.58f, 0.54f); }
+        else if (key == "gate_ornate_lamps")  { off = new Vector2(0f, -0.10f); sz = new Vector2(1.34f, 0.38f); }
+        else if (key.StartsWith("balustrade_fl_")) { off = new Vector2(0f, -0.06f); sz = new Vector2(0.64f, 0.28f); }
+        else if (key == "balustrade_long")    { off = Vector2.zero; sz = new Vector2(1.06f, 0.22f); }
+        else if (key == "fence_iron")         { off = new Vector2(0f, -0.08f); sz = new Vector2(1.06f, 0.30f); }
+        else if (key.StartsWith("double_arch")) { off = new Vector2(0f, -0.14f); sz = new Vector2(0.95f, 0.28f); }
+        else if (key == "water_moat")         { off = Vector2.zero; sz = new Vector2(1.18f, 1.02f); }
+        else if (key == "fortress_wall_gargoyle") { off = new Vector2(0f, -0.24f); sz = new Vector2(2.35f, 0.48f); }
+        else if (key.StartsWith("tower_purple_")) { off = new Vector2(0f, -0.34f); sz = new Vector2(0.44f, 0.40f); }
+        else if (key == "town_wall_rampart")  { off = new Vector2(0f, -0.20f); sz = new Vector2(1.24f, 0.42f); }
+        else if (key == "town_gatehouse")     { off = new Vector2(0f, -0.22f); sz = new Vector2(3.30f, 0.48f); }
+        else if (key == "town_tower" || key.StartsWith("fort_tower_")) { off = new Vector2(0f, -0.28f); sz = new Vector2(0.52f, 0.42f); }
+        else if (key == "fort_wall_side_w" || key == "fort_wall_side_e") { off = Vector2.zero; sz = new Vector2(0.80f, 0.92f); }
+        else if (key.StartsWith("fort_wall_")) { off = new Vector2(0f, -0.18f); sz = new Vector2(0.98f, 0.42f); }
         else if (key.StartsWith("stall_"))    { off = new Vector2(0f, -0.26f); sz = new Vector2(1.08f, 0.48f); }
         else if (key == "bakery_oven")        { off = new Vector2(0f, -0.28f); sz = new Vector2(1.18f, 0.62f); }
         else if (key.StartsWith("bakery_") || key.StartsWith("armory_") || key.StartsWith("pottery_") ||
@@ -1090,9 +1104,11 @@ public static class StoryPalaceHierarchyBuilder
         else if (key == "fence_noble" || key.StartsWith("hedge_") || key.StartsWith("bush_") ||
                  key == "flower_wood_box" || key.StartsWith("flower_patch") || key == "flower_bed_long" || key == "flower_bed_sm_1")
         { off = new Vector2(0f, -0.12f); sz = new Vector2(key == "flower_bed_long" ? 1.28f : 0.72f, 0.32f); }
+        else if (key == "statue_king" || key == "statue_knight") { off = new Vector2(0f, -0.26f); sz = new Vector2(0.48f, 0.33f); }
+        else if (key == "statue_griffin" || key == "statue_lion") { off = new Vector2(0f, -0.21f); sz = new Vector2(0.52f, 0.32f); }
         else if (key.StartsWith("statue_") || key.StartsWith("topiary_") || key.StartsWith("armor_guard_") || key.StartsWith("pillar_"))
-        { off = new Vector2(0f, -0.26f); sz = new Vector2(0.36f, 0.26f); }
-        else if (key.Contains("lamp") || key.StartsWith("brazier_") || key.StartsWith("fort_brazier_") || key.StartsWith("fort_lantern_") || key == "candelabra" || key.StartsWith("tree_potted"))
+        { off = new Vector2(0f, -0.26f); sz = new Vector2(0.40f, 0.28f); }
+        else if (key.Contains("lamp") || key.StartsWith("brazier_") || key.StartsWith("fort_brazier_") || key.StartsWith("fort_lantern_") || key == "candelabra" || key.StartsWith("tree_potted") || key.StartsWith("pot_flower_"))
         { off = new Vector2(0f, -0.24f); sz = new Vector2(0.24f, 0.22f); }
         else if (key.StartsWith("dummy_") || key.StartsWith("fort_dummy_") || key.StartsWith("target_") || key.StartsWith("rack_") || key.StartsWith("fort_rack_") || key.StartsWith("book_pedestal") || key.StartsWith("plant_"))
         { off = new Vector2(0f, -0.18f); sz = new Vector2(0.40f, 0.26f); }

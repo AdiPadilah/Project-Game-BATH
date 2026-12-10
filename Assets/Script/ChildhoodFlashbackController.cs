@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -81,7 +82,41 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private Sprite sprAetherFront, sprEloraFront;
     private Sprite[][] aetherDirs; // 0=Down, 1=Left, 2=Right, 3=Up (masing-masing 4 frame)
     private Sprite[][] eloraDirs;
+    private Sprite[] aetherSitFrames;
+    private Sprite[] eloraSitFrames;
     private Sprite radialGlowSprite;
+    private Collider2D playerCol;
+    private YSortSprite playerYs;
+    private YSortSprite eloraYs;
+
+    private sealed class InteractiveSeat
+    {
+        public Transform root;
+        public int zone;
+        public Vector2 aetherOffset;
+        public Vector2 eloraOffset;
+        public float interactRadius;
+        public int orderDelta;
+        public string prompt;
+    }
+
+    private sealed class RideableCarriage
+    {
+        public Transform tr;
+        public SpriteRenderer sr;
+        public YSortSprite ys;
+        public Rigidbody2D rb;
+        public Collider2D col;
+        public int zone;
+        public bool baseFacesRight;
+        public bool facingRight;
+        public Vector3 baseScale;
+        public Vector2 windowCenterLocal;
+        public GameObject cabinRiders;
+        public SpriteRenderer riderAetherSr;
+        public SpriteRenderer riderEloraSr;
+        public float dustTimer;
+    }
 
     private AudioSource bgmSource;
     private AudioSource sfxSource;
@@ -104,6 +139,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private readonly List<TownNpcEntry> townNpcs = new List<TownNpcEntry>();
     private TownNpcEntry nearestTownNpc;
     private TownNpcEntry activeTalkingNpc;
+    private readonly List<InteractiveSeat> interactiveSeats = new List<InteractiveSeat>();
+    private readonly List<RideableCarriage> rideableCarriages = new List<RideableCarriage>();
+    private InteractiveSeat activeSeat;
+    private InteractiveSeat nearestSeat;
+    private RideableCarriage activeCarriage;
+    private RideableCarriage nearestCarriage;
+    private bool isActionHop = false;
+    private float actionLockUntil = 0f;
+    private Vector3 seatReturnPos;
+    private GameObject actionPromptMarker;
+    private TMP_Text actionPromptTmp;
 
     // Story & Zone State
     // activeZone: 0 = Area0_KotaAsteria, 1 = Area1_HalamanIstana, 2 = Area2_DalamIstana
@@ -189,6 +235,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         SyncWaypointsAndBoundsFromHierarchy();
         BindTownNpcCatalogue();
+        BindInteractiveEnvironment();
         BuildHUD();
         SetupAudio();
 
@@ -257,6 +304,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         sprAetherFront = aetherDirs[0][0];
         sprEloraFront  = eloraDirs[0][0];
+
+        aetherSitFrames = new Sprite[]
+        {
+            Resources.Load<Sprite>("Story/Childhood/Chars/aether_chibi_sit_down_0") ?? sprAetherFront,
+            Resources.Load<Sprite>("Story/Childhood/Chars/aether_chibi_sit_down_1") ?? sprAetherFront
+        };
+        eloraSitFrames = new Sprite[]
+        {
+            Resources.Load<Sprite>("Story/Childhood/Chars/elora_chibi_sit_down_0") ?? sprEloraFront,
+            Resources.Load<Sprite>("Story/Childhood/Chars/elora_chibi_sit_down_1") ?? sprEloraFront
+        };
     }
 
     private Sprite[][] Load4DirFrames(string prefix, string fallbackResource)
@@ -325,7 +383,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 var c = playerTr.gameObject.AddComponent<CircleCollider2D>();
                 c.offset = new Vector2(0f, -0.78f);
                 c.radius = 0.34f;
+                col = c;
             }
+            playerCol = col;
+            playerYs = playerTr.GetComponent<YSortSprite>();
         }
 
         if (eloraTr == null)
@@ -339,6 +400,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             eloraBaseScale = eloraTr.localScale;
             eloraSr = eloraTr.GetComponent<SpriteRenderer>();
             if (eloraSr != null && eloraSr.sprite == null) eloraSr.sprite = sprEloraFront;
+            eloraYs = eloraTr.GetComponent<YSortSprite>();
             Transform mk = eloraTr.Find("Marker_Talk");
             eloraPromptMarker = mk != null
                 ? EnsureWorldMarkerText(mk.gameObject, "[ ! BICARA ]", 3.0f, 200)
@@ -1196,6 +1258,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             sr.sortingOrder = fixedOrder;
         }
+        string key = Path.GetFileNameWithoutExtension(path);
+        AttachRuntimeCollider(go, key, scale);
         return go.transform;
     }
 
@@ -1210,8 +1274,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         playerSr = go.AddComponent<SpriteRenderer>();
         playerSr.sprite = sprAetherFront;
 
-        var ys = go.AddComponent<YSortSprite>();
-        ys.Configure(-0.55f, 5, true);
+        playerYs = go.AddComponent<YSortSprite>();
+        playerYs.Configure(-0.55f, 5, true);
 
         playerRb = go.AddComponent<Rigidbody2D>();
         playerRb.bodyType = RigidbodyType2D.Dynamic;
@@ -1224,6 +1288,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var col = go.AddComponent<BoxCollider2D>();
         col.offset = new Vector2(0f, -0.82f);
         col.size = new Vector2(0.80f, 0.62f);
+        playerCol = col;
 
         var sh = new GameObject("Shadow");
         sh.transform.SetParent(playerTr, false);
@@ -1246,8 +1311,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         eloraSr = go.AddComponent<SpriteRenderer>();
         eloraSr.sprite = sprEloraFront;
 
-        var ys = go.AddComponent<YSortSprite>();
-        ys.Configure(-0.54f, 4, true);
+        eloraYs = go.AddComponent<YSortSprite>();
+        eloraYs.Configure(-0.54f, 4, true);
 
         var sh = new GameObject("Shadow");
         sh.transform.SetParent(eloraTr, false);
@@ -1749,9 +1814,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         UpdateEloraCompanionFollow();
         AnimateEloraIdle();
         if (activeZone == 0) AnimateTownNpcs();
+        UpdateCarriageDustEffects(Time.deltaTime);
 
         if (Input.GetKeyDown(KeyCode.Escape) && !isCutscene)
         {
+            ForceEndSeatAndCarriageForCutscene();
             SkipToStage1Prologue();
             return;
         }
@@ -1763,12 +1830,35 @@ public class ChildhoodFlashbackController : MonoBehaviour
             moveInput = Vector2.zero;
             isPlayerMoving = false;
             if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
+            if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
             AnimateAetherIdle();
             return;
         }
 
+        if (isActionHop)
+        {
+            moveInput = Vector2.zero;
+            isPlayerMoving = false;
+            if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
+            if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+            return;
+        }
+
+        if (activeSeat != null)
+        {
+            UpdateSeatedState();
+            return;
+        }
+
+        if (activeCarriage != null)
+        {
+            UpdateCarriageDriving();
+            CheckZoneTransitionsAndStory();
+            return;
+        }
+
         ReadMovementInputAndVisuals();
-        UpdateTownNpcPrompt();
+        UpdateWorldInteractions();
         CheckZoneTransitionsAndStory();
     }
 
@@ -1895,6 +1985,82 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
     }
 
+    private void UpdateWorldInteractions()
+    {
+        UpdateTownNpcPrompt();
+        if (nearestTownNpc != null)
+        {
+            nearestSeat = null;
+            nearestCarriage = null;
+            if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+            return;
+        }
+
+        nearestCarriage = null;
+        nearestSeat = null;
+        if (playerTr == null || isActionHop)
+        {
+            if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+            return;
+        }
+
+        Vector2 pPos = playerTr.position;
+        float bestDist = 999f;
+
+        for (int i = 0; i < rideableCarriages.Count; i++)
+        {
+            var c = rideableCarriages[i];
+            if (c.zone != activeZone || c.tr == null || !c.tr.gameObject.activeInHierarchy) continue;
+            float d = Vector2.Distance(pPos, c.tr.position);
+            if (d <= 2.85f && d < bestDist)
+            {
+                bestDist = d;
+                nearestCarriage = c;
+            }
+        }
+
+        for (int i = 0; i < interactiveSeats.Count; i++)
+        {
+            var s = interactiveSeats[i];
+            if (s.zone != activeZone || s.root == null || !s.root.gameObject.activeInHierarchy) continue;
+            float d = Vector2.Distance(pPos, s.root.position);
+            if (d <= s.interactRadius && d < bestDist)
+            {
+                bestDist = d;
+                nearestCarriage = null;
+                nearestSeat = s;
+            }
+        }
+
+        if (actionPromptMarker != null)
+        {
+            if (nearestCarriage != null)
+            {
+                actionPromptMarker.SetActive(true);
+                actionPromptMarker.transform.position = nearestCarriage.tr.position + new Vector3(0f, 1.55f + Mathf.Sin(Time.time * 4.2f) * 0.06f, 0f);
+                if (actionPromptTmp != null) actionPromptTmp.text = "[E] Naik Kereta Kuda";
+            }
+            else if (nearestSeat != null)
+            {
+                actionPromptMarker.SetActive(true);
+                actionPromptMarker.transform.position = nearestSeat.root.position + new Vector3(0f, 1.28f + Mathf.Sin(Time.time * 4.2f) * 0.06f, 0f);
+                if (actionPromptTmp != null) actionPromptTmp.text = nearestSeat.prompt;
+            }
+            else
+            {
+                actionPromptMarker.SetActive(false);
+            }
+        }
+
+        if (Input.GetKeyDown(KeyCode.E) && Time.time >= actionLockUntil)
+        {
+            if (nearestCarriage != null)
+                StartCoroutine(BoardCarriageRoutine(nearestCarriage));
+            else if (nearestSeat != null)
+                StartCoroutine(SitDownRoutine(nearestSeat));
+        }
+    }
+
     private void UpdateTownNpcPrompt()
     {
         nearestTownNpc = null;
@@ -1935,6 +2101,754 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             StartCoroutine(TalkToTownNpcRoutine(nearestTownNpc));
         }
+    }
+
+    private sealed class DustPuff
+    {
+        public GameObject go;
+        public SpriteRenderer sr;
+        public Vector3 vel;
+        public float age;
+        public float life;
+    }
+    private readonly List<DustPuff> carriageDusts = new List<DustPuff>();
+
+    private void BindInteractiveEnvironment()
+    {
+        interactiveSeats.Clear();
+        rideableCarriages.Clear();
+
+        if (actionPromptMarker == null)
+        {
+            actionPromptMarker = CreateWorldMarker(transform, "World_ActionPrompt", "[E] Duduk", Vector3.zero, 3.2f, 225);
+            actionPromptTmp = actionPromptMarker.GetComponent<TextMeshPro>();
+        }
+        actionPromptMarker.SetActive(false);
+
+        ScanZoneInteractives(townRoot, 0);
+        ScanZoneInteractives(courtyardRoot, 1);
+        ScanZoneInteractives(interiorRoot, 2);
+    }
+
+    private void ScanZoneInteractives(GameObject zoneGo, int zoneIdx)
+    {
+        if (zoneGo == null) return;
+        foreach (var sr in zoneGo.GetComponentsInChildren<SpriteRenderer>(true))
+        {
+            if (sr == null || sr.sprite == null) continue;
+            GameObject go = sr.gameObject;
+            string n = go.name;
+            string sprKey = sr.sprite.name.ToLowerInvariant();
+
+            if (go.GetComponent<Collider2D>() == null && ShouldAttachRuntimeCollider(n, sprKey))
+                AttachRuntimeCollider(go, sprKey, go.transform.localScale.x);
+
+            if (sprKey == "bench_noble")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-0.26f, 0.10f), eloraOffset = new Vector2(0.26f, 0.10f),
+                    interactRadius = 2.25f, orderDelta = 12, prompt = "[E] Duduk di Bangku"
+                });
+            }
+            else if (sprKey == "bench_purple_town")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-0.46f, 0.04f), eloraOffset = new Vector2(0.46f, 0.04f),
+                    interactRadius = 2.25f, orderDelta = 12, prompt = "[E] Duduk di Bangku Pasar"
+                });
+            }
+            else if (sprKey == "bench_stone")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-0.38f, 0.08f), eloraOffset = new Vector2(0.38f, 0.08f),
+                    interactRadius = 2.35f, orderDelta = 12, prompt = "[E] Duduk di Bangku Taman"
+                });
+            }
+            else if (sprKey == "table_banquet_chairs")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-1.02f, 0.56f), eloraOffset = new Vector2(0.0f, 0.56f),
+                    interactRadius = 2.85f, orderDelta = 26, prompt = "[E] Duduk di Kursi Perjamuan"
+                });
+            }
+            else if (sprKey == "throne_royal")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(0.0f, 0.06f), eloraOffset = new Vector2(1.45f, -0.88f),
+                    interactRadius = 2.75f, orderDelta = 34, prompt = "[E] Duduk di Singgasana"
+                });
+            }
+            else if (sprKey == "carriage_royal" || sprKey == "town_carriage_side")
+            {
+                RegisterRideableCarriage(go, sr, zoneIdx, sprKey == "town_carriage_side");
+            }
+        }
+    }
+
+    private void RegisterRideableCarriage(GameObject go, SpriteRenderer sr, int zoneIdx, bool baseRight)
+    {
+        var col = go.GetComponent<Collider2D>();
+        if (col == null)
+        {
+            AttachRuntimeCollider(go, baseRight ? "town_carriage_side" : "carriage_royal", go.transform.localScale.x);
+            col = go.GetComponent<Collider2D>();
+        }
+        var rb = go.GetComponent<Rigidbody2D>();
+        if (rb == null) rb = go.AddComponent<Rigidbody2D>();
+        rb.bodyType = RigidbodyType2D.Kinematic;
+        rb.gravityScale = 0f;
+        rb.drag = 10f;
+        rb.constraints = RigidbodyConstraints2D.FreezeRotation;
+        rb.interpolation = RigidbodyInterpolation2D.Interpolate;
+        rb.collisionDetectionMode = CollisionDetectionMode2D.Continuous;
+
+        var ys = go.GetComponent<YSortSprite>();
+        if (ys == null)
+        {
+            ys = go.AddComponent<YSortSprite>();
+            ys.Configure(baseRight ? -0.80f : -0.85f, 0, true);
+        }
+
+        // Buat siluet penumpang mini Aether & Elora yang terlihat dari balik jendela kereta saat dinaiki!
+        Transform oldRiders = go.transform.Find("CabinRiders");
+        if (oldRiders != null) Destroy(oldRiders.gameObject);
+        var ridersGo = new GameObject("CabinRiders");
+        ridersGo.transform.SetParent(go.transform, false);
+
+        Vector2 win = baseRight ? new Vector2(-0.35f, 0.11f) : new Vector2(0.28f, 0.10f);
+        float rScaleAe = baseRight ? 0.118f : 0.082f;
+        float rScaleEl = baseRight ? 0.114f : 0.078f;
+        Sprite bustAe = CreateCabinBustSprite(sprAetherFront);
+        Sprite bustEl = CreateCabinBustSprite(sprEloraFront);
+
+        var rAe = new GameObject("Rider_Aether");
+        rAe.transform.SetParent(ridersGo.transform, false);
+        rAe.transform.localPosition = new Vector3(win.x - 0.11f, win.y, 0f);
+        rAe.transform.localScale = new Vector3(rScaleAe, rScaleAe, 1f);
+        var rAeSr = rAe.AddComponent<SpriteRenderer>();
+        rAeSr.sprite = bustAe;
+        rAeSr.color = new Color(0.92f, 0.88f, 1.0f, 0.96f);
+        rAeSr.sortingOrder = sr.sortingOrder + 1;
+
+        var rEl = new GameObject("Rider_Elora");
+        rEl.transform.SetParent(ridersGo.transform, false);
+        rEl.transform.localPosition = new Vector3(win.x + 0.11f, win.y, 0f);
+        rEl.transform.localScale = new Vector3(rScaleEl, rScaleEl, 1f);
+        var rElSr = rEl.AddComponent<SpriteRenderer>();
+        rElSr.sprite = bustEl;
+        rElSr.color = new Color(0.96f, 0.90f, 1.0f, 0.96f);
+        rElSr.sortingOrder = sr.sortingOrder + 1;
+
+        ridersGo.SetActive(false);
+
+        if (col != null)
+        {
+            for (int n = 0; n < townNpcs.Count; n++)
+            {
+                if (townNpcs[n].tr == null) continue;
+                var npcCol = townNpcs[n].tr.GetComponent<Collider2D>();
+                if (npcCol != null) Physics2D.IgnoreCollision(col, npcCol, true);
+            }
+        }
+
+        rideableCarriages.Add(new RideableCarriage
+        {
+            tr = go.transform,
+            sr = sr,
+            ys = ys,
+            rb = rb,
+            col = col,
+            zone = zoneIdx,
+            baseFacesRight = baseRight,
+            facingRight = baseRight,
+            baseScale = go.transform.localScale,
+            windowCenterLocal = win,
+            cabinRiders = ridersGo,
+            riderAetherSr = rAeSr,
+            riderEloraSr = rElSr
+        });
+    }
+
+    private static bool ShouldAttachRuntimeCollider(string objName, string sprKey)
+    {
+        if (objName.StartsWith("NPC_") || objName.StartsWith("Shadow") || objName.StartsWith("PropHalo") ||
+            objName.StartsWith("Marker_") || objName.Contains("EnterMarker") || objName.StartsWith("Rift") ||
+            objName.StartsWith("Col_") || objName.Contains("Floor") || objName.StartsWith("Crest_") ||
+            objName.Contains("Carpet") || objName.Contains("Mote") || objName.Contains("Backdrop") ||
+            objName.Contains("Sky") || objName.Contains("Veil") || objName.StartsWith("HallStoneFrame") ||
+            objName == "YoungAether" || objName == "YoungElora")
+            return false;
+
+        if (sprKey.StartsWith("tile_") || sprKey.StartsWith("carpet_") || sprKey.StartsWith("road_") ||
+            sprKey.StartsWith("grass_") || sprKey.StartsWith("dirt_") || sprKey.StartsWith("dec_") ||
+            sprKey.StartsWith("solid_") || sprKey.StartsWith("radial_") || sprKey.StartsWith("bridge") ||
+            sprKey.StartsWith("drawbridge") || sprKey.StartsWith("stairs") || sprKey.StartsWith("town_bridge") ||
+            sprKey.StartsWith("town_drawbridge") || sprKey.StartsWith("banner_") || sprKey.StartsWith("flag_") ||
+            sprKey.StartsWith("spire_") || sprKey.StartsWith("curtain_") || sprKey.StartsWith("stained_") ||
+            sprKey.StartsWith("wall_shield") || sprKey.StartsWith("fort_banner") || sprKey.StartsWith("chandelier"))
+            return false;
+
+        return true;
+    }
+
+    private static void AttachRuntimeCollider(GameObject go, string key, float scale)
+    {
+        if (go == null || string.IsNullOrEmpty(key) || go.GetComponent<Collider2D>() != null) return;
+        key = key.ToLowerInvariant();
+        if (!ShouldAttachRuntimeCollider(go.name, key)) return;
+
+        if (key == "arch_wisteria" || key == "flower_trellis_arch")
+        {
+            var cL = go.AddComponent<BoxCollider2D>(); cL.offset = new Vector2(-0.39f, -0.26f); cL.size = new Vector2(0.16f, 0.30f);
+            var cR = go.AddComponent<BoxCollider2D>(); cR.offset = new Vector2( 0.39f, -0.26f); cR.size = new Vector2(0.16f, 0.30f);
+            return;
+        }
+        if (key == "castle_keep_gate" || key == "castle_gatehouse" || key == "fort_gatehouse_main" || key == "arch_stone_open")
+        {
+            float sx = key == "arch_stone_open" ? 0.18f : (key == "castle_keep_gate" ? 0.72f : 0.80f);
+            float ox = key == "arch_stone_open" ? 0.34f : (key == "castle_keep_gate" ? 0.62f : 0.82f);
+            float oy = key == "arch_stone_open" ? -0.08f : -0.25f;
+            float sy = key == "arch_stone_open" ? 0.40f : 0.38f;
+            var cL = go.AddComponent<BoxCollider2D>(); cL.offset = new Vector2(-ox, oy); cL.size = new Vector2(sx, sy);
+            var cR = go.AddComponent<BoxCollider2D>(); cR.offset = new Vector2( ox, oy); cR.size = new Vector2(sx, sy);
+            return;
+        }
+
+        Vector2 off = new Vector2(0f, -0.15f);
+        Vector2 sz = Vector2.zero;
+
+        if (key == "bldg_manor_city")    { off = new Vector2(0f, -0.60f); sz = new Vector2(3.85f, 1.25f); }
+        else if (key == "bldg_manor_tower")   { off = new Vector2(0f, -0.78f); sz = new Vector2(4.10f, 1.38f); }
+        else if (key == "bldg_bakery")        { off = new Vector2(0f, -0.68f); sz = new Vector2(3.20f, 1.32f); }
+        else if (key == "bldg_armory_shop")   { off = new Vector2(0f, -0.58f); sz = new Vector2(3.15f, 1.20f); }
+        else if (key == "bldg_flower_shop")   { off = new Vector2(0f, -0.82f); sz = new Vector2(4.35f, 1.40f); }
+        else if (key == "bldg_pottery_shop")  { off = new Vector2(0f, -0.62f); sz = new Vector2(3.45f, 1.25f); }
+        else if (key == "tree_oak_large" || key == "tree_wisteria_large") { off = new Vector2(0f, -0.50f); sz = new Vector2(0.34f, 0.24f); }
+        else if (key == "fountain_noble")     { off = new Vector2(0f, -0.10f); sz = new Vector2(0.94f, 0.62f); }
+        else if (key == "fountain_purple")    { off = new Vector2(0f, -0.16f); sz = new Vector2(0.98f, 0.48f); }
+        else if (key == "gazebo_stone")       { off = new Vector2(0f, -0.19f); sz = new Vector2(0.74f, 0.41f); }
+        else if (key == "tent_royal")         { off = new Vector2(0f, -0.13f); sz = new Vector2(0.79f, 0.39f); }
+        else if (key == "carriage_royal")     { off = new Vector2(0f, -0.12f); sz = new Vector2(1.24f, 0.39f); }
+        else if (key == "town_carriage_side") { off = new Vector2(0f, -0.18f); sz = new Vector2(1.76f, 0.42f); }
+        else if (key == "throne_royal")       { off = new Vector2(0f, -0.28f); sz = new Vector2(0.76f, 0.36f); }
+        else if (key == "alcove_dais")        { off = new Vector2(0f, -0.34f); sz = new Vector2(0.88f, 0.42f); }
+        else if (key == "table_banquet_chairs") { off = new Vector2(0f, -0.14f); sz = new Vector2(0.84f, 0.34f); }
+        else if (key == "grand_stair_purple") { off = new Vector2(0f, -0.22f); sz = new Vector2(1.58f, 0.54f); }
+        else if (key == "gate_ornate_lamps")  { off = new Vector2(0f, -0.10f); sz = new Vector2(1.34f, 0.38f); }
+        else if (key.StartsWith("balustrade_fl_")) { off = new Vector2(0f, -0.06f); sz = new Vector2(0.64f, 0.28f); }
+        else if (key == "balustrade_long")    { off = Vector2.zero; sz = new Vector2(1.06f, 0.22f); }
+        else if (key == "fence_iron")         { off = new Vector2(0f, -0.08f); sz = new Vector2(1.06f, 0.30f); }
+        else if (key.StartsWith("double_arch")) { off = new Vector2(0f, -0.14f); sz = new Vector2(0.95f, 0.28f); }
+        else if (key == "water_moat")         { off = Vector2.zero; sz = new Vector2(1.18f, 1.02f); }
+        else if (key == "fortress_wall_gargoyle") { off = new Vector2(0f, -0.24f); sz = new Vector2(2.35f, 0.48f); }
+        else if (key.StartsWith("tower_purple_")) { off = new Vector2(0f, -0.34f); sz = new Vector2(0.44f, 0.40f); }
+        else if (key == "town_wall_rampart")  { off = new Vector2(0f, -0.20f); sz = new Vector2(1.24f, 0.42f); }
+        else if (key == "town_gatehouse")     { off = new Vector2(0f, -0.22f); sz = new Vector2(3.30f, 0.48f); }
+        else if (key == "town_tower" || key.StartsWith("fort_tower_")) { off = new Vector2(0f, -0.28f); sz = new Vector2(0.52f, 0.42f); }
+        else if (key == "fort_wall_side_w" || key == "fort_wall_side_e") { off = Vector2.zero; sz = new Vector2(0.80f, 0.92f); }
+        else if (key.StartsWith("fort_wall_")) { off = new Vector2(0f, -0.18f); sz = new Vector2(0.98f, 0.42f); }
+        else if (key.StartsWith("stall_"))    { off = new Vector2(0f, -0.26f); sz = new Vector2(1.08f, 0.48f); }
+        else if (key == "bakery_oven")        { off = new Vector2(0f, -0.28f); sz = new Vector2(1.18f, 0.62f); }
+        else if (key.StartsWith("bakery_") || key.StartsWith("armory_") || key.StartsWith("pottery_") ||
+                 key.StartsWith("jewel_") || key.StartsWith("table_") || key == "flower_cart")
+        { off = new Vector2(0f, -0.15f); sz = new Vector2(0.92f, 0.42f); }
+        else if (key.StartsWith("town_cart_") || key == "cart_wood") { off = new Vector2(0f, -0.12f); sz = new Vector2(0.86f, 0.44f); }
+        else if (key == "town_well_roof" || key == "well_stone" || key == "sundial") { off = new Vector2(0f, -0.20f); sz = new Vector2(0.56f, 0.36f); }
+        else if (key.StartsWith("fort_stair_")) { off = new Vector2(0f, -0.20f); sz = new Vector2(0.84f, 0.50f); }
+        else if (key.StartsWith("town_barrels") || key.StartsWith("town_crates") || key == "barrels" || key == "crates" || key == "chest_gold" || key == "fort_crates" || key == "fort_barrels")
+        { off = new Vector2(0f, -0.14f); sz = new Vector2(0.66f, 0.40f); }
+        else if (key == "town_notice_board" || key == "notice_board" || key.StartsWith("sign_")) { off = new Vector2(0f, -0.20f); sz = new Vector2(0.54f, 0.28f); }
+        else if (key.StartsWith("bench_")) { off = new Vector2(0f, -0.06f); sz = new Vector2(key == "bench_purple_town" ? 0.84f : 0.48f, 0.28f); }
+        else if (key == "fence_noble" || key.StartsWith("hedge_") || key.StartsWith("bush_") ||
+                 key == "flower_wood_box" || key.StartsWith("flower_patch") || key == "flower_bed_long" || key == "flower_bed_sm_1")
+        { off = new Vector2(0f, -0.12f); sz = new Vector2(key == "flower_bed_long" ? 1.28f : 0.72f, 0.32f); }
+        else if (key == "statue_king" || key == "statue_knight") { off = new Vector2(0f, -0.26f); sz = new Vector2(0.48f, 0.33f); }
+        else if (key == "statue_griffin" || key == "statue_lion") { off = new Vector2(0f, -0.21f); sz = new Vector2(0.52f, 0.32f); }
+        else if (key.StartsWith("statue_") || key.StartsWith("topiary_") || key.StartsWith("armor_guard_") || key.StartsWith("pillar_"))
+        { off = new Vector2(0f, -0.26f); sz = new Vector2(0.40f, 0.28f); }
+        else if (key.Contains("lamp") || key.StartsWith("brazier_") || key.StartsWith("fort_brazier_") || key.StartsWith("fort_lantern_") || key == "candelabra" || key.StartsWith("tree_potted") || key.StartsWith("pot_flower_"))
+        { off = new Vector2(0f, -0.24f); sz = new Vector2(0.24f, 0.22f); }
+        else if (key.StartsWith("dummy_") || key.StartsWith("fort_dummy_") || key.StartsWith("target_") || key.StartsWith("rack_") || key.StartsWith("fort_rack_") || key.StartsWith("book_pedestal") || key.StartsWith("plant_"))
+        { off = new Vector2(0f, -0.18f); sz = new Vector2(0.40f, 0.26f); }
+
+        if (sz.x > 0f && sz.y > 0f)
+        {
+            var bc = go.AddComponent<BoxCollider2D>();
+            bc.offset = off;
+            bc.size = sz;
+        }
+    }
+
+    private IEnumerator SitDownRoutine(InteractiveSeat seat)
+    {
+        if (seat == null || seat.root == null || playerTr == null) yield break;
+        isActionHop = true;
+        actionLockUntil = Time.time + 0.35f;
+        if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+
+        moveInput = Vector2.zero;
+        isPlayerMoving = false;
+        eloraIsMoving = false;
+        if (playerRb != null)
+        {
+            playerRb.velocity = Vector2.zero;
+            playerRb.bodyType = RigidbodyType2D.Kinematic;
+        }
+        if (playerCol != null) playerCol.enabled = false;
+        eloraFollowingPlayer = false;
+        seatReturnPos = playerTr.position;
+
+        Vector3 aeStart = playerTr.position;
+        Vector3 elStart = eloraTr != null ? eloraTr.position : aeStart;
+        Vector3 aeTarget = seat.root.position + new Vector3(seat.aetherOffset.x, seat.aetherOffset.y, 0f);
+        Vector3 elTarget = seat.root.position + new Vector3(seat.eloraOffset.x, seat.eloraOffset.y, 0f);
+
+        if (playerYs != null) playerYs.Configure(-0.55f, seat.orderDelta, true);
+        if (eloraYs != null)  eloraYs.Configure(-0.54f, seat.orderDelta - 1, true);
+
+        float dur = 0.24f;
+        float elapsed = 0f;
+        while (elapsed < dur)
+        {
+            elapsed += Time.deltaTime;
+            float u = Mathf.Clamp01(elapsed / dur);
+            float hop = Mathf.Sin(u * Mathf.PI) * 0.42f;
+            playerTr.position = Vector3.Lerp(aeStart, aeTarget, u) + new Vector3(0f, hop, 0f);
+            if (eloraTr != null) eloraTr.position = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, hop, 0f);
+            yield return null;
+        }
+
+        playerTr.position = aeTarget;
+        if (eloraTr != null) eloraTr.position = elTarget;
+        playerDir = 0;
+        eloraDir = 0;
+        lastFacing = Vector2.down;
+        if (playerSr != null && aetherSitFrames != null) { playerSr.sprite = aetherSitFrames[0]; playerSr.flipX = false; }
+        if (eloraSr != null  && eloraSitFrames != null)  { eloraSr.sprite  = eloraSitFrames[0];  eloraSr.flipX = false; }
+
+        activeSeat = seat;
+        isActionHop = false;
+    }
+
+    private void UpdateSeatedState()
+    {
+        if (activeSeat == null || activeSeat.root == null)
+        {
+            StartCoroutine(StandUpRoutine());
+            return;
+        }
+
+        int frameAe = (Mathf.FloorToInt(idleAnimPhase * 2.1f) % 2);
+        int frameEl = (Mathf.FloorToInt((idleAnimPhase + 0.24f) * 2.1f) % 2);
+        if (playerSr != null && aetherSitFrames != null) { playerSr.sprite = aetherSitFrames[frameAe]; playerSr.flipX = false; }
+        if (eloraSr != null  && eloraSitFrames != null)  { eloraSr.sprite  = eloraSitFrames[frameEl];  eloraSr.flipX = false; }
+
+        float breathe = Mathf.Sin(idleAnimPhase * 2.6f);
+        float sway    = Mathf.Sin(idleAnimPhase * 1.35f) * 1.4f;
+        if (playerTr != null)
+        {
+            playerTr.localScale = new Vector3(playerBaseScale.x * (1f - breathe * 0.018f), playerBaseScale.y * (1f + breathe * 0.028f), 1f);
+            playerTr.localRotation = Quaternion.Euler(0f, 0f, sway);
+        }
+        if (eloraTr != null)
+        {
+            eloraTr.localScale = new Vector3(eloraBaseScale.x * (1f + breathe * 0.018f), eloraBaseScale.y * (1f - breathe * 0.024f), 1f);
+            eloraTr.localRotation = Quaternion.Euler(0f, 0f, -sway);
+        }
+
+        if (actionPromptMarker != null)
+        {
+            actionPromptMarker.SetActive(true);
+            actionPromptMarker.transform.position = playerTr.position + new Vector3(0.45f, 1.15f + Mathf.Sin(Time.time * 3.5f) * 0.04f, 0f);
+            if (actionPromptTmp != null) actionPromptTmp.text = "[E / Gerak] Berdiri";
+        }
+
+        if (Time.time >= actionLockUntil)
+        {
+            float h = (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? 1f : 0f)
+                    - (Input.GetKey(KeyCode.LeftArrow)  || Input.GetKey(KeyCode.A) ? 1f : 0f);
+            float v = (Input.GetKey(KeyCode.UpArrow)    || Input.GetKey(KeyCode.W) ? 1f : 0f)
+                    - (Input.GetKey(KeyCode.DownArrow)  || Input.GetKey(KeyCode.S) ? 1f : 0f);
+            if (Input.GetKeyDown(KeyCode.E) || Mathf.Abs(h) > 0.1f || Mathf.Abs(v) > 0.1f)
+                StartCoroutine(StandUpRoutine());
+        }
+    }
+
+    private IEnumerator StandUpRoutine()
+    {
+        if (activeSeat == null || isActionHop) yield break;
+        isActionHop = true;
+        actionLockUntil = Time.time + 0.30f;
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+
+        Vector3 aeStart = playerTr.position;
+        Vector3 aeTarget = seatReturnPos;
+        Vector3 elStart = eloraTr != null ? eloraTr.position : aeStart;
+        Vector3 elTarget = aeTarget + new Vector3(0.95f, 0f, 0f);
+
+        if (playerYs != null) playerYs.Configure(-0.55f, 5, true);
+        if (eloraYs != null)  eloraYs.Configure(-0.54f, 4, true);
+
+        float dur = 0.20f;
+        float elapsed = 0f;
+        while (elapsed < dur)
+        {
+            elapsed += Time.deltaTime;
+            float u = Mathf.Clamp01(elapsed / dur);
+            float hop = Mathf.Sin(u * Mathf.PI) * 0.30f;
+            playerTr.position = Vector3.Lerp(aeStart, aeTarget, u) + new Vector3(0f, hop, 0f);
+            if (eloraTr != null) eloraTr.position = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, hop, 0f);
+            yield return null;
+        }
+
+        playerTr.position = aeTarget;
+        playerTr.localScale = playerBaseScale;
+        playerTr.localRotation = Quaternion.identity;
+        if (eloraTr != null)
+        {
+            eloraTr.position = elTarget;
+            eloraTr.localScale = eloraBaseScale;
+            eloraTr.localRotation = Quaternion.identity;
+        }
+
+        if (playerCol != null) playerCol.enabled = true;
+        if (playerRb != null)
+        {
+            playerRb.bodyType = RigidbodyType2D.Dynamic;
+            playerRb.velocity = Vector2.zero;
+        }
+
+        activeSeat = null;
+        eloraFollowingPlayer = true;
+        isActionHop = false;
+    }
+
+    private IEnumerator BoardCarriageRoutine(RideableCarriage car)
+    {
+        if (car == null || car.tr == null || playerTr == null) yield break;
+        isActionHop = true;
+        actionLockUntil = Time.time + 0.38f;
+        if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+
+        moveInput = Vector2.zero;
+        isPlayerMoving = false;
+        eloraIsMoving = false;
+        if (playerRb != null)
+        {
+            playerRb.velocity = Vector2.zero;
+            playerRb.bodyType = RigidbodyType2D.Kinematic;
+        }
+        if (playerCol != null) playerCol.enabled = false;
+        eloraFollowingPlayer = false;
+
+        Vector3 aeStart = playerTr.position;
+        Vector3 elStart = eloraTr != null ? eloraTr.position : aeStart;
+        Vector3 target = car.tr.position;
+
+        float dur = 0.28f;
+        float elapsed = 0f;
+        while (elapsed < dur)
+        {
+            elapsed += Time.deltaTime;
+            float u = Mathf.Clamp01(elapsed / dur);
+            float hop = Mathf.Sin(u * Mathf.PI) * 0.52f;
+            playerTr.position = Vector3.Lerp(aeStart, target, u) + new Vector3(0f, hop, 0f);
+            if (eloraTr != null) eloraTr.position = Vector3.Lerp(elStart, target, u) + new Vector3(0f, hop, 0f);
+            yield return null;
+        }
+
+        SetPlayerAndEloraVisible(false);
+        if (car.cabinRiders != null) car.cabinRiders.SetActive(true);
+        SyncCarriageRidersSorting(car);
+
+        if (car.rb != null)
+        {
+            car.rb.bodyType = RigidbodyType2D.Dynamic;
+            car.rb.velocity = Vector2.zero;
+        }
+        if (car.ys != null) car.ys.Configure(car.baseFacesRight ? -0.80f : -0.85f, 0, true);
+
+        AudioClip chime = Resources.Load<AudioClip>("Audio/star_1");
+        if (chime != null && sfxSource != null) sfxSource.PlayOneShot(chime, 0.55f);
+
+        activeCarriage = car;
+        isActionHop = false;
+    }
+
+    private void UpdateCarriageDriving()
+    {
+        if (activeCarriage == null || activeCarriage.tr == null) return;
+
+        float h = (Input.GetKey(KeyCode.RightArrow) || Input.GetKey(KeyCode.D) ? 1f : 0f)
+                - (Input.GetKey(KeyCode.LeftArrow)  || Input.GetKey(KeyCode.A) ? 1f : 0f);
+        float v = (Input.GetKey(KeyCode.UpArrow)    || Input.GetKey(KeyCode.W) ? 1f : 0f)
+                - (Input.GetKey(KeyCode.DownArrow)  || Input.GetKey(KeyCode.S) ? 1f : 0f);
+        Vector2 dir = new Vector2(h, v);
+        if (dir.sqrMagnitude > 1f) dir.Normalize();
+        moveInput = dir;
+        isPlayerMoving = dir.sqrMagnitude > 0.01f;
+
+        if (Mathf.Abs(dir.x) > 0.05f)
+            activeCarriage.facingRight = dir.x > 0f;
+
+        bool flip = (activeCarriage.facingRight != activeCarriage.baseFacesRight);
+        if (activeCarriage.sr != null) activeCarriage.sr.flipX = flip;
+        if (activeCarriage.cabinRiders != null)
+            activeCarriage.cabinRiders.transform.localScale = new Vector3(flip ? -1f : 1f, 1f, 1f);
+        SyncCarriageRidersSorting(activeCarriage);
+
+        if (isPlayerMoving)
+        {
+            float trot = Mathf.Abs(Mathf.Sin(Time.time * 14f)) * 0.032f;
+            float rock = Mathf.Sin(Time.time * 14f) * 1.4f;
+            activeCarriage.tr.localScale = new Vector3(activeCarriage.baseScale.x, activeCarriage.baseScale.y + trot, 1f);
+            activeCarriage.tr.localRotation = Quaternion.Euler(0f, 0f, rock);
+
+            activeCarriage.dustTimer -= Time.deltaTime;
+            if (activeCarriage.dustTimer <= 0f)
+            {
+                activeCarriage.dustTimer = 0.11f;
+                SpawnCarriageDustPuff(activeCarriage, dir);
+            }
+        }
+        else
+        {
+            float breathe = Mathf.Sin(idleAnimPhase * 2.2f) * 0.014f;
+            activeCarriage.tr.localScale = new Vector3(activeCarriage.baseScale.x, activeCarriage.baseScale.y + breathe, 1f);
+            activeCarriage.tr.localRotation = Quaternion.identity;
+        }
+
+        playerTr.position = activeCarriage.tr.position;
+        if (eloraTr != null) eloraTr.position = activeCarriage.tr.position;
+
+        if (actionPromptMarker != null)
+        {
+            actionPromptMarker.SetActive(true);
+            actionPromptMarker.transform.position = activeCarriage.tr.position + new Vector3(0f, 1.70f + Mathf.Sin(Time.time * 3.5f) * 0.04f, 0f);
+            if (actionPromptTmp != null) actionPromptTmp.text = "[E] Turun Kereta";
+        }
+
+        if (Time.time >= actionLockUntil && Input.GetKeyDown(KeyCode.E))
+            StartCoroutine(DismountCarriageRoutine());
+    }
+
+    private IEnumerator DismountCarriageRoutine()
+    {
+        if (activeCarriage == null || isActionHop) yield break;
+        RideableCarriage car = activeCarriage;
+        isActionHop = true;
+        actionLockUntil = Time.time + 0.35f;
+        moveInput = Vector2.zero;
+        isPlayerMoving = false;
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+
+        if (car.rb != null)
+        {
+            car.rb.velocity = Vector2.zero;
+            car.rb.bodyType = RigidbodyType2D.Kinematic;
+        }
+        car.tr.localScale = car.baseScale;
+        car.tr.localRotation = Quaternion.identity;
+        if (car.cabinRiders != null) car.cabinRiders.SetActive(false);
+
+        Vector2 cPos = car.tr.position;
+        Vector2 safeLand = FindClearSpotAroundCarriage(cPos, car);
+
+        playerTr.position = cPos;
+        if (eloraTr != null) eloraTr.position = cPos;
+        SetPlayerAndEloraVisible(true);
+
+        Vector3 startPos = cPos;
+        Vector3 aeTarget = safeLand;
+        Vector3 elTarget = safeLand + new Vector2(0.88f, 0f);
+
+        float dur = 0.24f;
+        float elapsed = 0f;
+        while (elapsed < dur)
+        {
+            elapsed += Time.deltaTime;
+            float u = Mathf.Clamp01(elapsed / dur);
+            float hop = Mathf.Sin(u * Mathf.PI) * 0.40f;
+            playerTr.position = Vector3.Lerp(startPos, aeTarget, u) + new Vector3(0f, hop, 0f);
+            if (eloraTr != null) eloraTr.position = Vector3.Lerp(startPos, elTarget, u) + new Vector3(0f, hop, 0f);
+            yield return null;
+        }
+
+        playerTr.position = aeTarget;
+        if (eloraTr != null) eloraTr.position = elTarget;
+        if (playerCol != null) playerCol.enabled = true;
+        if (playerRb != null)
+        {
+            playerRb.bodyType = RigidbodyType2D.Dynamic;
+            playerRb.velocity = Vector2.zero;
+        }
+
+        activeCarriage = null;
+        eloraFollowingPlayer = true;
+        isActionHop = false;
+    }
+
+    private Vector2 FindClearSpotAroundCarriage(Vector2 center, RideableCarriage car)
+    {
+        Vector2[] offsets =
+        {
+            new Vector2( 0.0f, -1.35f),
+            new Vector2(-2.55f, -0.45f),
+            new Vector2( 2.55f, -0.45f),
+            new Vector2( 0.0f,  1.40f),
+            new Vector2(-2.20f,  1.10f),
+            new Vector2( 2.20f,  1.10f)
+        };
+        float minX = activeZone == 0 ? townMinX : outMinX;
+        float maxX = activeZone == 0 ? townMaxX : outMaxX;
+        float minY = activeZone == 0 ? townMinY : outMinY;
+        float maxY = activeZone == 0 ? townMaxY : outMaxY;
+
+        for (int i = 0; i < offsets.Length; i++)
+        {
+            Vector2 cand = new Vector2(
+                Mathf.Clamp(center.x + offsets[i].x, minX, maxX),
+                Mathf.Clamp(center.y + offsets[i].y, minY, maxY));
+            var hits = Physics2D.OverlapBoxAll(cand + new Vector2(0f, -0.35f), new Vector2(0.55f, 0.45f), 0f);
+            bool blocked = false;
+            for (int h = 0; h < hits.Length; h++)
+            {
+                if (hits[h] == null || hits[h] == playerCol || (car != null && hits[h] == car.col)) continue;
+                if (hits[h].isTrigger) continue;
+                blocked = true;
+                break;
+            }
+            if (!blocked) return cand;
+        }
+        return new Vector2(Mathf.Clamp(center.x, minX, maxX), Mathf.Clamp(center.y - 1.35f, minY, maxY));
+    }
+
+    private static Sprite CreateCabinBustSprite(Sprite src)
+    {
+        if (src == null || src.texture == null) return src;
+        Rect r = src.rect;
+        float keepH = r.height * 0.64f;
+        Rect cropped = new Rect(r.x, r.y + r.height - keepH, r.width, keepH);
+        return Sprite.Create(src.texture, cropped, new Vector2(0.5f, 0.5f), src.pixelsPerUnit);
+    }
+
+    private void SyncCarriageRidersSorting(RideableCarriage car)
+    {
+        if (car == null || car.sr == null) return;
+        int ord = car.sr.sortingOrder + 1;
+        if (car.riderAetherSr != null) car.riderAetherSr.sortingOrder = ord;
+        if (car.riderEloraSr  != null) car.riderEloraSr.sortingOrder  = ord;
+    }
+
+    private void SetPlayerAndEloraVisible(bool visible)
+    {
+        if (playerSr != null) playerSr.enabled = visible;
+        if (playerTr != null)
+        {
+            Transform sh = playerTr.Find("Shadow");
+            if (sh != null) sh.gameObject.SetActive(visible);
+        }
+        if (eloraSr != null) eloraSr.enabled = visible;
+        if (eloraTr != null)
+        {
+            Transform sh = eloraTr.Find("Shadow");
+            if (sh != null) sh.gameObject.SetActive(visible);
+        }
+    }
+
+    private void SpawnCarriageDustPuff(RideableCarriage car, Vector2 moveDir)
+    {
+        Sprite glow = GetRadialGlowSprite();
+        if (glow == null || car.tr == null) return;
+        Transform parent = activeZone == 0 && townRoot != null ? townRoot.transform : (courtyardRoot != null ? courtyardRoot.transform : transform);
+        float rearDir = car.facingRight ? -1.4f : 1.4f;
+        var go = new GameObject("CarriageDust");
+        go.transform.SetParent(parent, false);
+        go.transform.position = car.tr.position + new Vector3(rearDir, -0.82f + Random.Range(-0.10f, 0.12f), 0f);
+        go.transform.localScale = new Vector3(0.45f, 0.30f, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = glow;
+        sr.color = new Color(0.86f, 0.80f, 0.72f, 0.48f);
+        sr.sortingOrder = (car.sr != null ? car.sr.sortingOrder : 0) - 2;
+        carriageDusts.Add(new DustPuff
+        {
+            go = go, sr = sr,
+            vel = new Vector3(-moveDir.x * 0.9f, 0.45f, 0f),
+            age = 0f, life = 0.48f
+        });
+    }
+
+    private void UpdateCarriageDustEffects(float dt)
+    {
+        for (int i = carriageDusts.Count - 1; i >= 0; i--)
+        {
+            var d = carriageDusts[i];
+            if (d.go == null) { carriageDusts.RemoveAt(i); continue; }
+            d.age += dt;
+            if (d.age >= d.life)
+            {
+                Destroy(d.go);
+                carriageDusts.RemoveAt(i);
+                continue;
+            }
+            float u = d.age / d.life;
+            d.go.transform.position += d.vel * dt;
+            float sc = 0.45f + u * 0.55f;
+            d.go.transform.localScale = new Vector3(sc, sc * 0.65f, 1f);
+            Color c = d.sr.color;
+            c.a = (1f - u) * 0.45f;
+            d.sr.color = c;
+        }
+    }
+
+    private void ForceEndSeatAndCarriageForCutscene()
+    {
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+        isActionHop = false;
+
+        if (activeSeat != null)
+        {
+            if (playerYs != null) playerYs.Configure(-0.55f, 5, true);
+            if (eloraYs != null)  eloraYs.Configure(-0.54f, 4, true);
+            if (playerTr != null)
+            {
+                playerTr.position = seatReturnPos;
+                playerTr.localScale = playerBaseScale;
+                playerTr.localRotation = Quaternion.identity;
+            }
+            if (eloraTr != null)
+            {
+                eloraTr.position = seatReturnPos + new Vector3(0.95f, 0f, 0f);
+                eloraTr.localScale = eloraBaseScale;
+                eloraTr.localRotation = Quaternion.identity;
+            }
+            activeSeat = null;
+        }
+
+        if (activeCarriage != null)
+        {
+            var car = activeCarriage;
+            if (car.rb != null) { car.rb.velocity = Vector2.zero; car.rb.bodyType = RigidbodyType2D.Kinematic; }
+            if (car.tr != null) { car.tr.localScale = car.baseScale; car.tr.localRotation = Quaternion.identity; }
+            if (car.cabinRiders != null) car.cabinRiders.SetActive(false);
+            Vector2 cPos = car.tr != null ? (Vector2)car.tr.position : (Vector2)playerTr.position;
+            Vector2 safeLand = FindClearSpotAroundCarriage(cPos, car);
+            SetPlayerAndEloraVisible(true);
+            if (playerTr != null) playerTr.position = safeLand;
+            if (eloraTr != null)  eloraTr.position  = safeLand + new Vector2(0.88f, 0f);
+            activeCarriage = null;
+        }
+
+        if (playerCol != null) playerCol.enabled = true;
+        if (playerRb != null)  { playerRb.bodyType = RigidbodyType2D.Dynamic; playerRb.velocity = Vector2.zero; }
+        eloraFollowingPlayer = true;
     }
 
     private IEnumerator TalkToTownNpcRoutine(TownNpcEntry npc)
@@ -1982,7 +2896,31 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private void FixedUpdate()
     {
         if (playerTr == null || playerRb == null) return;
-        if (isCutscene || moveInput.sqrMagnitude < 0.001f)
+
+        if (activeCarriage != null && activeCarriage.rb != null)
+        {
+            if (isCutscene || isActionHop || moveInput.sqrMagnitude < 0.001f)
+            {
+                activeCarriage.rb.velocity = Vector2.zero;
+                return;
+            }
+            const float CarriageSpeed = 5.4f;
+            Vector2 cNext = activeCarriage.rb.position + moveInput * CarriageSpeed * Time.fixedDeltaTime;
+            if (activeZone == 0)
+            {
+                cNext.x = Mathf.Clamp(cNext.x, townMinX + 0.8f, townMaxX - 0.8f);
+                cNext.y = Mathf.Clamp(cNext.y, townMinY + 0.5f, townMaxY - 0.5f);
+            }
+            else
+            {
+                cNext.x = Mathf.Clamp(cNext.x, outMinX + 1.0f, outMaxX - 1.0f);
+                cNext.y = Mathf.Clamp(cNext.y, outMinY + 0.5f, outMaxY - 0.5f);
+            }
+            activeCarriage.rb.MovePosition(cNext);
+            return;
+        }
+
+        if (isCutscene || isActionHop || activeSeat != null || moveInput.sqrMagnitude < 0.001f)
         {
             playerRb.velocity = Vector2.zero;
             return;
@@ -2079,6 +3017,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private void UpdateEloraCompanionFollow()
     {
+        if (activeSeat != null || activeCarriage != null || isActionHop)
+        {
+            eloraIsMoving = false;
+            return;
+        }
         if (!eloraFollowingPlayer || isCutscene || eloraTr == null || !eloraTr.gameObject.activeInHierarchy || playerTr == null)
         {
             if (eloraFollowingPlayer && isCutscene) eloraIsMoving = false;
@@ -2145,6 +3088,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private void AnimateEloraIdle()
     {
+        if (activeSeat != null || activeCarriage != null || isActionHop) return;
         if (eloraIsMoving || eloraTr == null || !eloraTr.gameObject.activeInHierarchy) return;
         if (eloraSr == null || eloraDirs == null) return;
 
@@ -2216,19 +3160,24 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private void UpdateCameraFollow()
     {
         if (mainCam == null || playerTr == null) return;
-        Vector3 target = ComputeClampedCameraTarget(playerTr.position, activeZone);
+        Vector3 focus = (activeCarriage != null && activeCarriage.tr != null) ? activeCarriage.tr.position : playerTr.position;
+        Vector3 target = ComputeClampedCameraTarget(focus, activeZone);
         mainCam.transform.position = Vector3.Lerp(mainCam.transform.position, target, Time.deltaTime * 5.2f);
     }
 
     private void CheckZoneTransitionsAndStory()
     {
-        Vector2 pPos = playerTr.position;
+        if (activeSeat != null || isActionHop) return;
+        Vector2 pPos = (activeCarriage != null && activeCarriage.tr != null)
+            ? (Vector2)activeCarriage.tr.position
+            : (Vector2)playerTr.position;
 
         if (activeZone == 0 && storyStep >= 2)
         {
             bool atTownExit = Mathf.Abs(pPos.x - townEastGateDoorPos.x) <= 2.35f && Mathf.Abs(pPos.y - townEastGateDoorPos.y) <= 2.25f;
             if (atTownExit)
             {
+                ForceEndSeatAndCarriageForCutscene();
                 storyStep = 3;
                 if (townGateBeaconMarker != null) townGateBeaconMarker.SetActive(false);
                 StartCoroutine(TransitionTownToCourtyardRoutine());
@@ -2240,6 +3189,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             bool atKeepDoor = Mathf.Abs(pPos.x - castleKeepDoorPos.x) <= 2.15f && pPos.y >= castleKeepDoorPos.y - 0.85f;
             if (atKeepDoor)
             {
+                ForceEndSeatAndCarriageForCutscene();
                 storyStep = 6;
                 if (gateBeaconMarker != null) gateBeaconMarker.SetActive(false);
                 StartCoroutine(TransitionToInteriorPalaceRoutine());
@@ -2251,6 +3201,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             bool atSouthExit = Mathf.Abs(pPos.x - interiorSouthDoorPos.x) <= 2.0f && pPos.y <= interiorSouthDoorPos.y + 0.35f;
             if (atSouthExit)
             {
+                ForceEndSeatAndCarriageForCutscene();
                 StartCoroutine(TransitionBackToCourtyardRoutine());
                 return;
             }
@@ -2259,15 +3210,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (eloraTr == null || !eloraTr.gameObject.activeInHierarchy) return;
 
         if (activeZone == 0 && storyStep == 0 && (pPos.y >= -3.8f || Vector2.Distance(pPos, spotMarketPlay) <= 2.8f))
-            StartCoroutine(MemoryBeat0MarketPlayRoutine());
+        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat0MarketPlayRoutine()); }
         else if (activeZone == 0 && storyStep == 1 && pPos.y >= 11.4f)
-            StartCoroutine(MemoryBeat0bSunsetReturnRoutine());
+        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat0bSunsetReturnRoutine()); }
         else if (activeZone == 1 && storyStep == 3 && Vector2.Distance(pPos, spotGardenTraining) <= 3.2f)
-            StartCoroutine(MemoryBeat1TrainingYardRoutine());
+        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat1TrainingYardRoutine()); }
         else if (activeZone == 1 && storyStep == 4 && Vector2.Distance(pPos, spotFountainPlaza) <= 3.6f)
-            StartCoroutine(MemoryBeat2FountainRoutine());
+        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat2FountainRoutine()); }
         else if (activeZone == 2 && storyStep == 6 && pPos.y >= spotThroneRoom.y - 1.5f)
-            StartCoroutine(MemoryBeat3ThroneCollapseRoutine());
+        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat3ThroneCollapseRoutine()); }
     }
 
     private IEnumerator MemoryBeat0MarketPlayRoutine()
