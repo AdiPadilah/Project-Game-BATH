@@ -902,6 +902,8 @@ public static class StoryPalaceHierarchyBuilder
                 {
                     if (ix == 0) tile = "lux_carpet_t_south";
                     else if (ix == -4 || ix == 4) tile = "lux_carpet_t_north";
+                    else if (ix == -6) tile = "lux_carpet_end_w";
+                    else if (ix == 6) tile = "lux_carpet_end_e";
                     else tile = "lux_carpet_h";
                 }
                 else if (iy == 0 && (ix == -4 || ix == 4))
@@ -912,7 +914,7 @@ public static class StoryPalaceHierarchyBuilder
                 {
                     tile = "lux_carpet_v";
                 }
-                CreateTile(floorGroup, "HallTile_" + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.35f, -410);
+                CreateTile(floorGroup, "HallTile_" + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.255f, -410);
             }
         }
 
@@ -927,7 +929,7 @@ public static class StoryPalaceHierarchyBuilder
                 string tile = ((ix == -4 || ix == 4) && iy == 1)
                     ? "lux_carpet_v"
                     : "lux_parquet";
-                CreateTile(floorGroup, pfx + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.35f, -410);
+                CreateTile(floorGroup, pfx + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.255f, -410);
             }
         }
 
@@ -971,9 +973,9 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(corWalls, "HallPlant_NE",        "lux_plant_2",     new Vector2( 16.2f, 0.45f), 2.40f, 0, true, -0.70f);
         SpawnGlowProp(corWalls, "HallBrazier_L",   "lux_brazier",     new Vector2( -2.4f,-4.35f), 2.55f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
         SpawnGlowProp(corWalls, "HallBrazier_R",   "lux_brazier",     new Vector2(  2.4f,-4.35f), 2.55f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
-        SpawnGlowProp(corWalls, "HallChandelier_L","lux_chandelier",  new Vector2(-10.4f,-0.80f), 2.75f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f));
-        SpawnGlowProp(corWalls, "HallChandelier_C","lux_chandelier",  new Vector2(  0.0f,-0.80f), 2.75f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f));
-        SpawnGlowProp(corWalls, "HallChandelier_R","lux_chandelier",  new Vector2( 10.4f,-0.80f), 2.75f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f));
+        SpawnGlowProp(corWalls, "HallChandelier_L","lux_chandelier",  new Vector2( -6.5f,-0.70f), 2.15f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f), false, 210);
+        SpawnGlowProp(corWalls, "HallChandelier_C","lux_chandelier",  new Vector2(  0.0f,-0.65f), 2.10f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f), false, 210);
+        SpawnGlowProp(corWalls, "HallChandelier_R","lux_chandelier",  new Vector2(  6.5f,-0.70f), 2.15f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f), false, 210);
 
         // Tangga Turun kembali ke Ruang Tahta di bagian bawah-tengah lorong
         SpawnProp(corWalls, "UpperStair_Down", "grand_stair_top_down", new Vector2(0.0f, -5.20f), 3.45f, -220, false);
@@ -1024,9 +1026,9 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(divWall, "CenterDividerNorthCap", "lux_bed_wall_plain", new Vector2(0.0f, 9.65f), 3.32f, -260, false);
         for (int dy = 0; dy < 3; dy++)
         {
-            SpawnProp(divWall, "CenterDividerWall_" + dy, "lux_divider_wall_v", new Vector2(0.0f, 4.95f + dy * 1.95f), 3.25f, -245, false);
+            SpawnProp(divWall, "CenterDividerWall_" + dy, "lux_divider_wall_v", new Vector2(0.0f, 4.55f + dy * 1.65f), 3.25f, -245, false);
         }
-        SpawnProp(divWall, "CenterDividerPillar_0", "lux_pillar_gold", new Vector2(0.0f, 3.65f), 2.95f, 0, true, -1.1f);
+        SpawnProp(divWall, "CenterDividerPillar_0", "lux_pillar_gold", new Vector2(0.0f, 3.45f), 2.95f, 0, true, -1.1f);
 
         var colGroup = new GameObject("Upper_Colliders").transform;
         colGroup.SetParent(root, false);
@@ -1351,9 +1353,9 @@ public static class StoryPalaceHierarchyBuilder
         return go.transform;
     }
 
-    private static void SpawnGlowProp(Transform parent, string name, string envSprite, Vector2 pos, float scale, Vector3 haloOffset, Color haloColor)
+    private static void SpawnGlowProp(Transform parent, string name, string envSprite, Vector2 pos, float scale, Vector3 haloOffset, Color haloColor, bool ySort = true, int order = 0)
     {
-        Transform tr = SpawnProp(parent, name, envSprite, pos, scale, 0, true, -0.95f);
+        Transform tr = SpawnProp(parent, name, envSprite, pos, scale, order, ySort, -0.95f);
         if (tr == null) return;
         CreateChildSprite(tr, "PropHalo", "radial_glow_48", haloOffset, new Vector3(1.55f, 1.55f, 1f), -220, haloColor);
     }

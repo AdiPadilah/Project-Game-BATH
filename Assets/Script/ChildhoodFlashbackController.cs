@@ -1347,10 +1347,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 string tile = "Story/Childhood/Env/lux_floor_marble";
                 if (iy == -1 && ix >= -6 && ix <= 6)
-                    tile = ix == 0 ? "Story/Childhood/Env/lux_carpet_t_south" : ((ix == -4 || ix == 4) ? "Story/Childhood/Env/lux_carpet_t_north" : "Story/Childhood/Env/lux_carpet_h");
+                    tile = ix == 0 ? "Story/Childhood/Env/lux_carpet_t_south" : ((ix == -4 || ix == 4) ? "Story/Childhood/Env/lux_carpet_t_north" : (ix == -6 ? "Story/Childhood/Env/lux_carpet_end_w" : (ix == 6 ? "Story/Childhood/Env/lux_carpet_end_e" : "Story/Childhood/Env/lux_carpet_h")));
                 else if ((iy == 0 && (ix == -4 || ix == 4)) || (iy == -2 && ix == 0))
                     tile = "Story/Childhood/Env/lux_carpet_v";
-                SpawnEnvProp(root, $"HallTile_{ix}_{iy}", tile, new Vector2(gx, iy * 2.60f), 3.35f, -410, false);
+                SpawnEnvProp(root, $"HallTile_{ix}_{iy}", tile, new Vector2(gx, iy * 2.60f), 3.255f, -410, false);
             }
             string wk = (ix == -4 || ix == 4) ? "lux_wall_arch_door" : (ix == 0 ? "lux_wall_banner" : ((ix == -2 || ix == 2) ? "lux_wall_torch" : "lux_wall_sconce"));
             SpawnEnvProp(root, $"HallNorthWall_{ix}", "Story/Childhood/Env/" + wk, new Vector2(gx, 2.45f), 3.30f, -260, false);
@@ -1363,14 +1363,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 for (int iy = 1; iy <= 3; iy++)
                 {
                     string tile = (ix == doorX && iy == 1) ? "Story/Childhood/Env/lux_carpet_v" : "Story/Childhood/Env/lux_parquet";
-                    SpawnEnvProp(root, $"BedTile_{rm}_{ix}_{iy}", tile, new Vector2(ix * 2.60f, iy * 2.60f), 3.35f, -410, false);
+                    SpawnEnvProp(root, $"BedTile_{rm}_{ix}_{iy}", tile, new Vector2(ix * 2.60f, iy * 2.60f), 3.255f, -410, false);
                 }
                 string wk = Mathf.Abs(ix) == 4 ? "lux_bed_wall_curtain" : "lux_bed_wall_plain";
                 SpawnEnvProp(root, $"BedWall_{rm}_{ix}", "Story/Childhood/Env/" + wk, new Vector2(ix * 2.60f, 9.65f), 3.32f, -260, false);
             }
         }
         for (int iy = 1; iy <= 3; iy++)
-            SpawnEnvProp(root, $"BedTile_Div_0_{iy}", "Story/Childhood/Env/lux_parquet", new Vector2(0f, iy * 2.60f), 3.35f, -410, false);
+            SpawnEnvProp(root, $"BedTile_Div_0_{iy}", "Story/Childhood/Env/lux_parquet", new Vector2(0f, iy * 2.60f), 3.255f, -410, false);
         SpawnEnvProp(root, "Rug_AetherRoom", "Story/Childhood/Env/lux_rug_ornate", new Vector2(-10.4f, 6.25f), 4.4f, -355, false);
         SpawnEnvProp(root, "Rug_EloraRoom",  "Story/Childhood/Env/lux_rug_ornate", new Vector2( 10.4f, 6.25f), 4.4f, -355, false);
         SpawnEnvProp(root, "UpperStair_Down","Story/Childhood/Env/grand_stair_top_down", new Vector2(0.0f, -5.20f), 3.45f, -220, false);
@@ -1385,9 +1385,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "DivNorthCap", "Story/Childhood/Env/lux_bed_wall_plain", new Vector2(0f, 9.65f), 3.32f, -260, false);
         for (int dy = 0; dy < 3; dy++)
         {
-            SpawnEnvProp(root, "DivWall_" + dy, "Story/Childhood/Env/lux_divider_wall_v", new Vector2(0f, 4.95f + dy * 1.95f), 3.25f, -245, false);
+            SpawnEnvProp(root, "DivWall_" + dy, "Story/Childhood/Env/lux_divider_wall_v", new Vector2(0f, 4.55f + dy * 1.65f), 3.25f, -245, false);
         }
-        SpawnEnvProp(root, "DivPil_0", "Story/Childhood/Env/lux_pillar_gold", new Vector2(0f, 3.65f), 2.95f, 0, true, -1.1f);
+        SpawnEnvProp(root, "DivPil_0", "Story/Childhood/Env/lux_pillar_gold", new Vector2(0f, 3.45f), 2.95f, 0, true, -1.1f);
         System.Action<string, Vector2, Vector2> addCol = (cname, cp, csz) => {
             var cg = new GameObject(cname); cg.transform.SetParent(root, false); cg.transform.position = cp;
             var b = cg.AddComponent<BoxCollider2D>(); b.size = csz;
