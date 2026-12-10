@@ -84,6 +84,22 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private Sprite[][] eloraDirs;
     private Sprite[] aetherSitFrames;
     private Sprite[] eloraSitFrames;
+    private Sprite[][] kusirWalkDirs;
+    private Sprite[][] kusirDriveDirs;
+    private Sprite kusirSaluteSpr, kusirWaveSpr, kusirWaitSpr;
+    private Sprite[] royalCarriageSide, royalCarriageDown, royalCarriageUp;
+    private Sprite[] townCarriageSide, townCarriageDown, townCarriageUp;
+    private Sprite royalWheelFrontSpr, royalWheelRearSpr;
+    private Sprite townWheelFrontSpr, townWheelRearSpr;
+    private Sprite[] rajaSitFrames, ratuSitFrames;
+    private Sprite rajaActionStandSpr, rajaActionWaveSpr, ratuActionSceptSpr, ratuActionWaveSpr;
+    private Transform kingNpcTr, queenNpcTr;
+    private SpriteRenderer kingNpcSr, queenNpcSr;
+    private YSortSprite kingNpcYs, queenNpcYs;
+    private readonly Vector3 kingThroneSitPos  = new Vector3(-1.36f, 4.46f, 0f);
+    private readonly Vector3 queenThroneSitPos = new Vector3( 1.36f, 4.46f, 0f);
+    private readonly Vector3 kingQueenScale    = new Vector3(1.65f, 1.65f, 1f);
+    private bool kingQueenStanding = false;
     private Sprite radialGlowSprite;
     private Collider2D playerCol;
     private YSortSprite playerYs;
@@ -107,14 +123,32 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public YSortSprite ys;
         public Rigidbody2D rb;
         public Collider2D col;
+        public BoxCollider2D boxCol;
         public int zone;
+        public int dir; // 0=Down, 1=Left, 2=Right, 3=Up
+        public bool isTownVariant;
         public bool baseFacesRight;
         public bool facingRight;
         public Vector3 baseScale;
+        public Vector2 baseColSize;
+        public Vector2 baseColOffset;
         public Vector2 windowCenterLocal;
+        public Vector2 driverSeatLocal;
+        public Vector2 wheelFrontBaseLocal;
+        public Vector2 wheelRearBaseLocal;
         public GameObject cabinRiders;
         public SpriteRenderer riderAetherSr;
         public SpriteRenderer riderEloraSr;
+        public Transform wheelFrontTr, wheelRearTr;
+        public SpriteRenderer wheelFrontSr, wheelRearSr;
+        public Transform kusirDriverTr;
+        public SpriteRenderer kusirDriverSr;
+        public Transform kusirStandTr;
+        public SpriteRenderer kusirStandSr;
+        public Vector3 kusirStandBaseScale;
+        public float kusirStandPhase;
+        public float gaitPhase;
+        public float wheelAngle;
         public float dustTimer;
     }
 
@@ -156,7 +190,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
     // storyStep:  0 = Pasar Kota (Siang), 1 = Plaza Bangsawan (Transisi Sore),
     //             2 = Gerbang Timur Kota (Pulang), 3 = Taman Latihan (Halaman Istana),
     //             4 = Alun-Alun Air Mancur (Halaman), 5 = Masuk Istana,
-    //             6 = Ruang Tahta (Dalam Istana), 7 = Selesai
+    //             6 = Kediaman: Temui Raja & Ratu (Portal belum terbuka),
+    //             7 = Kediaman: Santai & Jelajah Istana (Portal belum terbuka), 8 = Puncak Portal & Selesai
     private int activeZone = 0;
     private int storyStep = 0;
     private bool townIsSunset = false;
@@ -315,6 +350,34 @@ public class ChildhoodFlashbackController : MonoBehaviour
             Resources.Load<Sprite>("Story/Childhood/Chars/elora_chibi_sit_down_0") ?? sprEloraFront,
             Resources.Load<Sprite>("Story/Childhood/Chars/elora_chibi_sit_down_1") ?? sprEloraFront
         };
+
+        kusirWalkDirs  = Load4DirFrames("kusir_walk",  "Story/Childhood/Chars/kusir_wait");
+        kusirDriveDirs = Load4DirFrames("kusir_drive", "Story/Childhood/Chars/kusir_wait");
+        kusirSaluteSpr = Resources.Load<Sprite>("Story/Childhood/Chars/kusir_salute") ?? kusirWalkDirs[0][0];
+        kusirWaveSpr   = Resources.Load<Sprite>("Story/Childhood/Chars/kusir_wave")   ?? kusirSaluteSpr;
+        kusirWaitSpr   = Resources.Load<Sprite>("Story/Childhood/Chars/kusir_wait")   ?? kusirWalkDirs[0][0];
+
+        Sprite baseRoyal = Resources.Load<Sprite>("Story/Childhood/Env/carriage_royal");
+        Sprite baseTown  = Resources.Load<Sprite>("Story/Childhood/Town/town_carriage_side");
+        royalCarriageSide = new Sprite[] { Resources.Load<Sprite>("Story/Childhood/Env/carriage_royal_side_0") ?? baseRoyal, Resources.Load<Sprite>("Story/Childhood/Env/carriage_royal_side_1") ?? baseRoyal };
+        royalCarriageDown = new Sprite[] { Resources.Load<Sprite>("Story/Childhood/Env/carriage_royal_down_0") ?? baseRoyal, Resources.Load<Sprite>("Story/Childhood/Env/carriage_royal_down_1") ?? baseRoyal };
+        royalCarriageUp   = new Sprite[] { Resources.Load<Sprite>("Story/Childhood/Env/carriage_royal_up_0")   ?? baseRoyal, Resources.Load<Sprite>("Story/Childhood/Env/carriage_royal_up_1")   ?? baseRoyal };
+        townCarriageSide  = new Sprite[] { Resources.Load<Sprite>("Story/Childhood/Town/town_carriage_side_0") ?? baseTown,  Resources.Load<Sprite>("Story/Childhood/Town/town_carriage_side_1") ?? baseTown };
+        townCarriageDown  = new Sprite[] { Resources.Load<Sprite>("Story/Childhood/Town/town_carriage_down_0") ?? baseTown,  Resources.Load<Sprite>("Story/Childhood/Town/town_carriage_down_1") ?? baseTown };
+        townCarriageUp    = new Sprite[] { Resources.Load<Sprite>("Story/Childhood/Town/town_carriage_up_0")   ?? baseTown,  Resources.Load<Sprite>("Story/Childhood/Town/town_carriage_up_1")   ?? baseTown };
+        royalWheelFrontSpr = Resources.Load<Sprite>("Story/Childhood/Env/wheel_royal_front");
+        royalWheelRearSpr  = Resources.Load<Sprite>("Story/Childhood/Env/wheel_royal_rear");
+        townWheelFrontSpr  = Resources.Load<Sprite>("Story/Childhood/Town/wheel_town_front");
+        townWheelRearSpr   = Resources.Load<Sprite>("Story/Childhood/Town/wheel_town_rear");
+
+        Sprite rDef = Resources.Load<Sprite>("Story/Childhood/Chars/raja_down_0");
+        Sprite qDef = Resources.Load<Sprite>("Story/Childhood/Chars/ratu_down_0");
+        rajaSitFrames = new Sprite[] { Resources.Load<Sprite>("Story/Childhood/Chars/raja_sit_down_0") ?? rDef, Resources.Load<Sprite>("Story/Childhood/Chars/raja_sit_down_1") ?? rDef };
+        ratuSitFrames = new Sprite[] { Resources.Load<Sprite>("Story/Childhood/Chars/ratu_sit_down_0") ?? qDef, Resources.Load<Sprite>("Story/Childhood/Chars/ratu_sit_down_1") ?? qDef };
+        rajaActionStandSpr = Resources.Load<Sprite>("Story/Childhood/Chars/raja_action_0") ?? rDef;
+        rajaActionWaveSpr  = Resources.Load<Sprite>("Story/Childhood/Chars/raja_action_1") ?? rDef;
+        ratuActionSceptSpr = Resources.Load<Sprite>("Story/Childhood/Chars/ratu_action_0") ?? qDef;
+        ratuActionWaveSpr  = Resources.Load<Sprite>("Story/Childhood/Chars/ratu_action_1") ?? qDef;
     }
 
     private Sprite[][] Load4DirFrames(string prefix, string fallbackResource)
@@ -1001,7 +1064,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "Statue_LionGazebo", "Story/Childhood/Env/statue_lion_front", new Vector2(-13.1f, 2.3f), 2.5f, 0, true, -0.75f);
         SpawnEnvProp(root, "Bush_WG1", "Story/Childhood/Env/bush_round_1", new Vector2(-17.8f, -4.8f), 2.4f, 0, true, -0.55f);
         SpawnEnvProp(root, "Bush_WG2", "Story/Childhood/Env/bush_round_2", new Vector2(-13.4f, -4.8f), 2.4f, 0, true, -0.55f);
-        SpawnEnvProp(root, "Bench_WestGarden", "Story/Childhood/Env/bench_stone", new Vector2(-15.6f, -4.3f), 2.7f, 0, true, -0.5f);
+        SpawnEnvProp(root, "Bench_WestGarden", "Story/Childhood/Env/bench_stone", new Vector2(-15.6f, -4.15f), 3.85f, 0, true, -0.72f);
         SpawnEnvProp(root, "FlowerBed_W1", "Story/Childhood/Env/flower_bed_long", new Vector2(-15.6f, -5.6f), 2.9f, 0, true, -0.55f);
         SpawnEnvProp(root, "FlowerBed_W2", "Story/Childhood/Env/flower_bed_sm_1", new Vector2(-11.8f, -5.4f), 2.7f, 0, true, -0.5f);
 
@@ -1113,8 +1176,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         for (int i = 0; i < wallXs.Length; i++)
             SpawnEnvProp(root, "IndoorWallArch_" + i, "Story/Childhood/Env/double_arch_top", new Vector2(wallXs[i], 5.95f), 5.5f, -310, false);
 
-        SpawnEnvProp(root, "Throne_AlcoveDais", "Story/Childhood/Env/alcove_dais", new Vector2(0.0f, 5.55f), 4.9f, -260, false);
-        SpawnEnvProp(root, "Royal_Throne", "Story/Childhood/Env/throne_royal", new Vector2(0.0f, 4.70f), 4.1f, 0, true, -1.6f);
+        SpawnEnvProp(root, "Throne_AlcoveDais", "Story/Childhood/Env/alcove_dais", new Vector2(0.0f, 5.65f), 5.65f, -260, false);
+        SpawnEnvProp(root, "Royal_Throne", "Story/Childhood/Env/throne_royal", new Vector2(-1.36f, 4.72f), 3.05f, 0, true, -1.30f);
+        SpawnEnvProp(root, "Royal_Throne_Queen", "Story/Childhood/Env/throne_royal", new Vector2( 1.36f, 4.72f), 3.05f, 0, true, -1.30f);
         SpawnEnvProp(root, "Banner_ThroneL", "Story/Childhood/Env/banner_fleur_1", new Vector2(-3.25f, 6.00f), 2.8f, -230, false);
         SpawnEnvProp(root, "Banner_ThroneR", "Story/Childhood/Env/banner_fleur_1", new Vector2( 3.25f, 6.00f), 2.8f, -230, false);
         SpawnGlowProp(root, "StainedGlass_L1", "Story/Childhood/Env/stained_glass_1", new Vector2(-7.8f, 5.98f), 2.65f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
@@ -1142,7 +1206,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "HallArmor_L2", "Story/Childhood/Env/armor_guard_3", new Vector2(-3.5f, -4.6f), 2.6f, 0, true, -0.8f);
         SpawnEnvProp(root, "HallArmor_R2", "Story/Childhood/Env/armor_guard_1", new Vector2( 3.5f, -4.6f), 2.6f, 0, true, -0.8f);
 
-        SpawnEnvProp(root, "BanquetTable_N", "Story/Childhood/Env/table_banquet_chairs", new Vector2(-12.6f, 0.8f), 3.6f, 0, true, -0.95f);
+        SpawnEnvProp(root, "BanquetTable_N", "Story/Childhood/Env/table_banquet_chairs", new Vector2(-12.6f, 1.05f), 4.45f, 0, true, -1.15f);
         SpawnEnvProp(root, "Table_Purple_S", "Story/Childhood/Env/table_purple_cloth", new Vector2(-12.6f, -4.0f), 3.3f, 0, true, -0.75f);
         SpawnEnvProp(root, "BookPedestal_1", "Story/Childhood/Env/book_pedestal_1", new Vector2(-17.0f,  2.0f), 2.7f, 0, true, -0.6f);
         SpawnEnvProp(root, "BookPedestal_2", "Story/Childhood/Env/book_pedestal_2", new Vector2(-17.0f, -1.4f), 2.7f, 0, true, -0.6f);
@@ -1697,6 +1761,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         yield return FadeScreenRoutine(0f, 1f, 0.42f);
 
         SetZoneActive(2, instant: false);
+        if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
+        kingQueenStanding = false;
+        EnsureRoyalThroneMonarchs();
+        AnimateKingAndQueen();
         playerTr.position = new Vector3(interiorSpawnPos.x, interiorSpawnPos.y, 0f);
         lastFacing = Vector2.up;
         playerDir = 3;
@@ -1718,7 +1786,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return FadeScreenRoutine(1f, 0f, 0.45f);
 
-        SetObjectiveText("Melangkah menuju Singgasana Istana bersama Elora");
+        SetObjectiveText("Temui Ayahanda Raja & Ibunda Ratu di Singgasana");
         isCutscene = false;
     }
 
@@ -1814,6 +1882,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         UpdateEloraCompanionFollow();
         AnimateEloraIdle();
         if (activeZone == 0) AnimateTownNpcs();
+        AnimateParkedCarriagesAndKusirs(Time.deltaTime);
+        if (activeZone == 2) AnimateKingAndQueen();
         UpdateCarriageDustEffects(Time.deltaTime);
 
         if (Input.GetKeyDown(KeyCode.Escape) && !isCutscene)
@@ -2032,6 +2102,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
             }
         }
 
+        bool canAudience = (activeZone == 2 && storyStep == 7 && Vector2.Distance(pPos, new Vector2(0f, 4.45f)) <= 3.75f && nearestSeat == null);
+
         if (actionPromptMarker != null)
         {
             if (nearestCarriage != null)
@@ -2046,6 +2118,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 actionPromptMarker.transform.position = nearestSeat.root.position + new Vector3(0f, 1.28f + Mathf.Sin(Time.time * 4.2f) * 0.06f, 0f);
                 if (actionPromptTmp != null) actionPromptTmp.text = nearestSeat.prompt;
             }
+            else if (canAudience)
+            {
+                actionPromptMarker.SetActive(true);
+                actionPromptMarker.transform.position = new Vector3(0f, 6.05f + Mathf.Sin(Time.time * 4.2f) * 0.06f, 0f);
+                if (actionPromptTmp != null) actionPromptTmp.text = "[E] Bicara Raja & Ratu";
+            }
             else
             {
                 actionPromptMarker.SetActive(false);
@@ -2058,6 +2136,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 StartCoroutine(BoardCarriageRoutine(nearestCarriage));
             else if (nearestSeat != null)
                 StartCoroutine(SitDownRoutine(nearestSeat));
+            else if (canAudience)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                StartCoroutine(MemoryBeat4ThroneCollapseRoutine());
+            }
         }
     }
 
@@ -2128,6 +2211,90 @@ public class ChildhoodFlashbackController : MonoBehaviour
         ScanZoneInteractives(townRoot, 0);
         ScanZoneInteractives(courtyardRoot, 1);
         ScanZoneInteractives(interiorRoot, 2);
+        EnsureRoyalThroneMonarchs();
+        if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
+    }
+
+    private void CreateShadowChild(Transform parent, Vector3 localPos, Vector3 localScale)
+    {
+        var sh = new GameObject("Shadow");
+        sh.transform.SetParent(parent, false);
+        sh.transform.localPosition = localPos;
+        sh.transform.localScale = localScale;
+        var shSr = sh.AddComponent<SpriteRenderer>();
+        shSr.sprite = GetRadialGlowSprite();
+        shSr.color = new Color(0.05f, 0.02f, 0.12f, 0.50f);
+        shSr.sortingOrder = -120;
+    }
+
+    private void EnsureRoyalThroneMonarchs()
+    {
+        if (interiorRoot == null) return;
+        Transform hallParent = interiorRoot.transform.Find("Walls_ThroneAndArches") ?? interiorRoot.transform;
+
+        Transform tKing = interiorRoot.transform.Find("NPC_Raja_Aldric");
+        if (tKing == null) tKing = hallParent.Find("NPC_Raja_Aldric");
+        if (tKing == null)
+        {
+            var go = new GameObject("NPC_Raja_Aldric");
+            go.transform.SetParent(hallParent, false);
+            go.transform.position = kingThroneSitPos;
+            go.transform.localScale = kingQueenScale;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = (rajaSitFrames != null && rajaSitFrames.Length > 0) ? rajaSitFrames[0] : null;
+            var ys = go.AddComponent<YSortSprite>();
+            ys.Configure(-0.90f, 18, true);
+            CreateShadowChild(go.transform, new Vector3(0f, -0.44f, 0f), new Vector3(0.55f, 0.18f, 1f));
+            tKing = go.transform;
+        }
+        kingNpcTr = tKing;
+        kingNpcSr = tKing.GetComponent<SpriteRenderer>();
+        kingNpcYs = tKing.GetComponent<YSortSprite>();
+
+        Transform tQueen = interiorRoot.transform.Find("NPC_Ratu_Sylvia");
+        if (tQueen == null) tQueen = hallParent.Find("NPC_Ratu_Sylvia");
+        if (tQueen == null)
+        {
+            var go = new GameObject("NPC_Ratu_Sylvia");
+            go.transform.SetParent(hallParent, false);
+            go.transform.position = queenThroneSitPos;
+            go.transform.localScale = kingQueenScale;
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = (ratuSitFrames != null && ratuSitFrames.Length > 0) ? ratuSitFrames[0] : null;
+            var ys = go.AddComponent<YSortSprite>();
+            ys.Configure(-0.90f, 18, true);
+            CreateShadowChild(go.transform, new Vector3(0f, -0.44f, 0f), new Vector3(0.55f, 0.18f, 1f));
+            tQueen = go.transform;
+        }
+        queenNpcTr = tQueen;
+        queenNpcSr = tQueen.GetComponent<SpriteRenderer>();
+        queenNpcYs = tQueen.GetComponent<YSortSprite>();
+        kingQueenStanding = false;
+    }
+
+    private void AnimateKingAndQueen()
+    {
+        if (kingNpcTr == null || queenNpcTr == null) return;
+        float ph = idleAnimPhase;
+        int f = ((int)(ph * 1.4f)) % 2;
+
+        if (!kingQueenStanding)
+        {
+            if (kingNpcSr != null && rajaSitFrames != null && rajaSitFrames.Length > 0)
+                kingNpcSr.sprite = rajaSitFrames[f % rajaSitFrames.Length];
+            if (queenNpcSr != null && ratuSitFrames != null && ratuSitFrames.Length > 0)
+                queenNpcSr.sprite = ratuSitFrames[f % ratuSitFrames.Length];
+        }
+        else
+        {
+            if (kingNpcSr != null && rajaActionStandSpr != null)  kingNpcSr.sprite  = rajaActionStandSpr;
+            if (queenNpcSr != null && ratuActionSceptSpr != null) queenNpcSr.sprite = ratuActionSceptSpr;
+        }
+
+        float bK = Mathf.Sin(ph * 2.1f);
+        float bQ = Mathf.Sin(ph * 2.1f + 1.2f);
+        kingNpcTr.localScale  = new Vector3(kingQueenScale.x * (1f - bK * 0.015f), kingQueenScale.y * (1f + bK * 0.024f), 1f);
+        queenNpcTr.localScale = new Vector3(kingQueenScale.x * (1f - bQ * 0.015f), kingQueenScale.y * (1f + bQ * 0.024f), 1f);
     }
 
     private void ScanZoneInteractives(GameObject zoneGo, int zoneIdx)
@@ -2147,40 +2314,32 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.26f, 0.10f), eloraOffset = new Vector2(0.26f, 0.10f),
-                    interactRadius = 2.25f, orderDelta = 12, prompt = "[E] Duduk di Bangku"
+                    aetherOffset = new Vector2(-0.42f, -0.02f), eloraOffset = new Vector2(0.42f, -0.02f),
+                    interactRadius = 2.65f, orderDelta = 26, prompt = "[E] Duduk di Bangku"
                 });
             }
             else if (sprKey == "bench_purple_town")
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.46f, 0.04f), eloraOffset = new Vector2(0.46f, 0.04f),
-                    interactRadius = 2.25f, orderDelta = 12, prompt = "[E] Duduk di Bangku Pasar"
+                    aetherOffset = new Vector2(-0.54f, -0.04f), eloraOffset = new Vector2(0.54f, -0.04f),
+                    interactRadius = 2.75f, orderDelta = 26, prompt = "[E] Duduk di Bangku Pasar"
                 });
             }
             else if (sprKey == "bench_stone")
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.38f, 0.08f), eloraOffset = new Vector2(0.38f, 0.08f),
-                    interactRadius = 2.35f, orderDelta = 12, prompt = "[E] Duduk di Bangku Taman"
+                    aetherOffset = new Vector2(-0.44f, -0.02f), eloraOffset = new Vector2(0.44f, -0.02f),
+                    interactRadius = 2.65f, orderDelta = 26, prompt = "[E] Duduk di Bangku Taman"
                 });
             }
             else if (sprKey == "table_banquet_chairs")
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-1.02f, 0.56f), eloraOffset = new Vector2(0.0f, 0.56f),
-                    interactRadius = 2.85f, orderDelta = 26, prompt = "[E] Duduk di Kursi Perjamuan"
-                });
-            }
-            else if (sprKey == "throne_royal")
-            {
-                interactiveSeats.Add(new InteractiveSeat {
-                    root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(0.0f, 0.06f), eloraOffset = new Vector2(1.45f, -0.88f),
-                    interactRadius = 2.75f, orderDelta = 34, prompt = "[E] Duduk di Singgasana"
+                    aetherOffset = new Vector2(-1.18f, 0.68f), eloraOffset = new Vector2(0.06f, 0.68f),
+                    interactRadius = 3.15f, orderDelta = 34, prompt = "[E] Duduk di Kursi Perjamuan"
                 });
             }
             else if (sprKey == "carriage_royal" || sprKey == "town_carriage_side")
@@ -2198,6 +2357,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
             AttachRuntimeCollider(go, baseRight ? "town_carriage_side" : "carriage_royal", go.transform.localScale.x);
             col = go.GetComponent<Collider2D>();
         }
+        var boxCol = col as BoxCollider2D;
+        Vector2 bColSz  = boxCol != null ? boxCol.size   : (baseRight ? new Vector2(1.76f, 0.42f) : new Vector2(1.24f, 0.39f));
+        Vector2 bColOff = boxCol != null ? boxCol.offset : new Vector2(0f, baseRight ? -0.18f : -0.12f);
+
         var rb = go.GetComponent<Rigidbody2D>();
         if (rb == null) rb = go.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Kinematic;
@@ -2214,7 +2377,64 @@ public class ChildhoodFlashbackController : MonoBehaviour
             ys.Configure(baseRight ? -0.80f : -0.85f, 0, true);
         }
 
-        // Buat siluet penumpang mini Aether & Elora yang terlihat dari balik jendela kereta saat dinaiki!
+        Vector3 bScale = go.transform.localScale;
+        float invSc = 1f / Mathf.Max(0.5f, Mathf.Abs(bScale.x));
+
+        // 1. Roda berputar (Child Front & Rear Wheels)
+        Transform oldWf = go.transform.Find("Wheel_Front");
+        if (oldWf != null) Destroy(oldWf.gameObject);
+        Transform oldWr = go.transform.Find("Wheel_Rear");
+        if (oldWr != null) Destroy(oldWr.gameObject);
+
+        Vector2 wfLocal = baseRight ? new Vector2(0.01f, -0.27f) : new Vector2(0.00f, -0.23f);
+        Vector2 wrLocal = baseRight ? new Vector2(-0.79f, -0.24f) : new Vector2(0.60f, -0.20f);
+
+        var wfGo = new GameObject("Wheel_Front");
+        wfGo.transform.SetParent(go.transform, false);
+        wfGo.transform.localPosition = new Vector3(wfLocal.x, wfLocal.y, 0f);
+        var wfSr = wfGo.AddComponent<SpriteRenderer>();
+        wfSr.sprite = baseRight ? townWheelFrontSpr : royalWheelFrontSpr;
+        wfSr.sortingOrder = sr.sortingOrder + 1;
+
+        var wrGo = new GameObject("Wheel_Rear");
+        wrGo.transform.SetParent(go.transform, false);
+        wrGo.transform.localPosition = new Vector3(wrLocal.x, wrLocal.y, 0f);
+        var wrSr = wrGo.AddComponent<SpriteRenderer>();
+        wrSr.sprite = baseRight ? townWheelRearSpr : royalWheelRearSpr;
+        wrSr.sortingOrder = sr.sortingOrder + 1;
+
+        // 2. Kusir yang duduk di bangku pengemudi sambil memegang tali kekang (aktif saat dinaiki)
+        Transform oldDriver = go.transform.Find("KusirDriver");
+        if (oldDriver != null) Destroy(oldDriver.gameObject);
+        Vector2 drvSeat = baseRight ? new Vector2(0.18f, 0.14f) : new Vector2(-0.02f, 0.10f);
+        var drvGo = new GameObject("KusirDriver");
+        drvGo.transform.SetParent(go.transform, false);
+        drvGo.transform.localPosition = new Vector3(drvSeat.x, drvSeat.y, 0f);
+        float drvSc = 1.42f * invSc;
+        drvGo.transform.localScale = new Vector3(drvSc, drvSc, 1f);
+        var drvSr = drvGo.AddComponent<SpriteRenderer>();
+        drvSr.sprite = kusirDriveDirs != null ? kusirDriveDirs[baseRight ? 2 : 1][0] : kusirWaitSpr;
+        drvSr.sortingOrder = sr.sortingOrder + 2;
+        drvGo.SetActive(false);
+
+        // 3. Kusir berdiri menunggu di samping kereta (aktif saat kereta parkir)
+        Transform zoneParent = go.transform.parent;
+        string standName = "NPC_Kusir_" + go.name;
+        Transform oldStand = zoneParent != null ? zoneParent.Find(standName) : null;
+        if (oldStand != null) Destroy(oldStand.gameObject);
+        var kStand = new GameObject(standName);
+        if (zoneParent != null) kStand.transform.SetParent(zoneParent, false);
+        Vector3 standPos = go.transform.position + new Vector3(baseRight ? 1.15f : -1.15f, -0.45f, 0f);
+        kStand.transform.position = standPos;
+        Vector3 kScale = new Vector3(1.52f, 1.52f, 1f);
+        kStand.transform.localScale = kScale;
+        var kStandSr = kStand.AddComponent<SpriteRenderer>();
+        kStandSr.sprite = kusirWaitSpr ?? (kusirWalkDirs != null ? kusirWalkDirs[0][0] : null);
+        var kStandYs = kStand.AddComponent<YSortSprite>();
+        kStandYs.Configure(-0.82f, 4, true);
+        CreateShadowChild(kStand.transform, new Vector3(0f, -0.40f, 0f), new Vector3(0.55f, 0.18f, 1f));
+
+        // 4. Penumpang mini Aether & Elora di jendela kabin
         Transform oldRiders = go.transform.Find("CabinRiders");
         if (oldRiders != null) Destroy(oldRiders.gameObject);
         var ridersGo = new GameObject("CabinRiders");
@@ -2256,22 +2476,42 @@ public class ChildhoodFlashbackController : MonoBehaviour
             }
         }
 
-        rideableCarriages.Add(new RideableCarriage
+        var carEntry = new RideableCarriage
         {
             tr = go.transform,
             sr = sr,
             ys = ys,
             rb = rb,
             col = col,
+            boxCol = boxCol,
             zone = zoneIdx,
+            dir = baseRight ? 2 : 1,
+            isTownVariant = baseRight,
             baseFacesRight = baseRight,
             facingRight = baseRight,
-            baseScale = go.transform.localScale,
+            baseScale = bScale,
+            baseColSize = bColSz,
+            baseColOffset = bColOff,
             windowCenterLocal = win,
+            driverSeatLocal = drvSeat,
+            wheelFrontBaseLocal = wfLocal,
+            wheelRearBaseLocal = wrLocal,
             cabinRiders = ridersGo,
             riderAetherSr = rAeSr,
-            riderEloraSr = rElSr
-        });
+            riderEloraSr = rElSr,
+            wheelFrontTr = wfGo.transform,
+            wheelRearTr = wrGo.transform,
+            wheelFrontSr = wfSr,
+            wheelRearSr = wrSr,
+            kusirDriverTr = drvGo.transform,
+            kusirDriverSr = drvSr,
+            kusirStandTr = kStand.transform,
+            kusirStandSr = kStandSr,
+            kusirStandBaseScale = kScale,
+            kusirStandPhase = rideableCarriages.Count * 1.1f
+        };
+        rideableCarriages.Add(carEntry);
+        UpdateCarriageVisuals(carEntry, false, 0f);
     }
 
     private static bool ShouldAttachRuntimeCollider(string objName, string sprKey)
@@ -2363,7 +2603,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         else if (key.StartsWith("town_barrels") || key.StartsWith("town_crates") || key == "barrels" || key == "crates" || key == "chest_gold" || key == "fort_crates" || key == "fort_barrels")
         { off = new Vector2(0f, -0.14f); sz = new Vector2(0.66f, 0.40f); }
         else if (key == "town_notice_board" || key == "notice_board" || key.StartsWith("sign_")) { off = new Vector2(0f, -0.20f); sz = new Vector2(0.54f, 0.28f); }
-        else if (key.StartsWith("bench_")) { off = new Vector2(0f, -0.06f); sz = new Vector2(key == "bench_purple_town" ? 0.84f : 0.48f, 0.28f); }
+        else if (key.StartsWith("bench_")) { off = new Vector2(0f, -0.10f); sz = new Vector2(key == "bench_purple_town" ? 0.86f : 0.48f, 0.22f); }
         else if (key == "fence_noble" || key.StartsWith("hedge_") || key.StartsWith("bush_") ||
                  key == "flower_wood_box" || key.StartsWith("flower_patch") || key == "flower_bed_long" || key == "flower_bed_sm_1")
         { off = new Vector2(0f, -0.12f); sz = new Vector2(key == "flower_bed_long" ? 1.28f : 0.72f, 0.32f); }
@@ -2565,8 +2805,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         SetPlayerAndEloraVisible(false);
+        if (car.kusirStandTr != null) car.kusirStandTr.gameObject.SetActive(false);
+        if (car.kusirDriverTr != null) car.kusirDriverTr.gameObject.SetActive(true);
         if (car.cabinRiders != null) car.cabinRiders.SetActive(true);
-        SyncCarriageRidersSorting(car);
+        UpdateCarriageVisuals(car, false, 0f);
 
         if (car.rb != null)
         {
@@ -2582,6 +2824,147 @@ public class ChildhoodFlashbackController : MonoBehaviour
         isActionHop = false;
     }
 
+    private void AnimateParkedCarriagesAndKusirs(float dt)
+    {
+        for (int i = 0; i < rideableCarriages.Count; i++)
+        {
+            var c = rideableCarriages[i];
+            if (c == null || c.tr == null || !c.tr.gameObject.activeInHierarchy) continue;
+            if (c != activeCarriage)
+                UpdateCarriageVisuals(c, false, dt);
+
+            if (c.kusirStandTr != null && c.kusirStandTr.gameObject.activeInHierarchy)
+            {
+                bool playerNear = playerTr != null && Vector2.Distance(playerTr.position, c.kusirStandTr.position) <= 3.1f;
+                float ph = Time.time + c.kusirStandPhase;
+                if (c.kusirStandSr != null)
+                {
+                    if (playerNear && kusirWaveSpr != null)
+                        c.kusirStandSr.sprite = ((int)(ph * 2.5f) % 2 == 0) ? kusirWaveSpr : kusirSaluteSpr;
+                    else if (kusirWaitSpr != null)
+                        c.kusirStandSr.sprite = kusirWaitSpr;
+                }
+                float b = Mathf.Sin(ph * 2.3f);
+                c.kusirStandTr.localScale = new Vector3(
+                    c.kusirStandBaseScale.x * (1f - b * 0.015f),
+                    c.kusirStandBaseScale.y * (1f + b * 0.025f), 1f);
+            }
+        }
+    }
+
+    private void UpdateCarriageVisuals(RideableCarriage car, bool isMoving, float dt)
+    {
+        if (car == null || car.tr == null || car.sr == null) return;
+        bool mounted = (activeCarriage == car);
+
+        if (isMoving) car.gaitPhase += dt * 9.5f;
+        int trotIdx = isMoving ? (((int)car.gaitPhase) % 2) : 0;
+        int kusirFrame = isMoving ? (((int)(car.gaitPhase * 1.4f)) % 4) : 0;
+
+        bool isSide = (car.dir == 1 || car.dir == 2);
+        bool flip = isSide && (car.facingRight != car.baseFacesRight);
+
+        Sprite[] sideSet = car.isTownVariant ? townCarriageSide : royalCarriageSide;
+        Sprite[] downSet = car.isTownVariant ? townCarriageDown : royalCarriageDown;
+        Sprite[] upSet   = car.isTownVariant ? townCarriageUp   : royalCarriageUp;
+
+        if (car.dir == 0 && downSet != null && downSet[0] != null)
+        {
+            car.sr.flipX = false;
+            car.sr.sprite = downSet[trotIdx];
+        }
+        else if (car.dir == 3 && upSet != null && upSet[0] != null)
+        {
+            car.sr.flipX = false;
+            car.sr.sprite = upSet[trotIdx];
+        }
+        else if (sideSet != null && sideSet[0] != null)
+        {
+            car.sr.flipX = flip;
+            car.sr.sprite = sideSet[trotIdx];
+        }
+
+        if (car.boxCol != null)
+        {
+            if (isSide)
+            {
+                car.boxCol.size = car.baseColSize;
+                car.boxCol.offset = car.baseColOffset;
+            }
+            else
+            {
+                car.boxCol.size = new Vector2(car.isTownVariant ? 0.68f : 0.56f, car.isTownVariant ? 0.72f : 0.64f);
+                car.boxCol.offset = new Vector2(0f, -0.18f);
+            }
+        }
+
+        if (isMoving && isSide)
+            car.wheelAngle += (car.facingRight ? -420f : 420f) * dt;
+
+        if (car.wheelFrontTr != null)
+        {
+            car.wheelFrontTr.gameObject.SetActive(isSide);
+            if (isSide)
+            {
+                car.wheelFrontTr.localPosition = new Vector3(flip ? -car.wheelFrontBaseLocal.x : car.wheelFrontBaseLocal.x, car.wheelFrontBaseLocal.y, 0f);
+                car.wheelFrontTr.localRotation = Quaternion.Euler(0f, 0f, car.wheelAngle);
+            }
+        }
+        if (car.wheelRearTr != null)
+        {
+            car.wheelRearTr.gameObject.SetActive(isSide);
+            if (isSide)
+            {
+                car.wheelRearTr.localPosition = new Vector3(flip ? -car.wheelRearBaseLocal.x : car.wheelRearBaseLocal.x, car.wheelRearBaseLocal.y, 0f);
+                car.wheelRearTr.localRotation = Quaternion.Euler(0f, 0f, car.wheelAngle * 0.82f);
+            }
+        }
+
+        if (car.kusirDriverTr != null && car.kusirDriverSr != null)
+        {
+            car.kusirDriverTr.gameObject.SetActive(mounted);
+            if (mounted && kusirDriveDirs != null)
+            {
+                car.kusirDriverSr.sprite = kusirDriveDirs[car.dir][kusirFrame];
+                car.kusirDriverSr.flipX = false;
+                if (isSide)
+                {
+                    car.kusirDriverTr.localPosition = new Vector3(flip ? -car.driverSeatLocal.x : car.driverSeatLocal.x, car.driverSeatLocal.y, 0f);
+                }
+                else if (car.dir == 0)
+                {
+                    car.kusirDriverTr.localPosition = new Vector3(0f, 0.04f, 0f);
+                }
+                else
+                {
+                    car.kusirDriverTr.localPosition = new Vector3(0f, 0.16f, 0f);
+                }
+            }
+        }
+
+        if (car.cabinRiders != null)
+        {
+            bool showCabin = mounted && (car.dir != 3);
+            car.cabinRiders.SetActive(showCabin);
+            if (showCabin)
+            {
+                if (isSide)
+                {
+                    car.cabinRiders.transform.localPosition = Vector3.zero;
+                    car.cabinRiders.transform.localScale = new Vector3(flip ? -1f : 1f, 1f, 1f);
+                }
+                else
+                {
+                    float wSc = car.isTownVariant ? 0.72f : 0.92f;
+                    car.cabinRiders.transform.localPosition = new Vector3(-car.windowCenterLocal.x * wSc, 0.12f - car.windowCenterLocal.y * wSc, 0f);
+                    car.cabinRiders.transform.localScale = new Vector3(wSc, wSc, 1f);
+                }
+            }
+        }
+
+        SyncCarriageRidersSorting(car);
+    }
+
     private void UpdateCarriageDriving()
     {
         if (activeCarriage == null || activeCarriage.tr == null) return;
@@ -2590,24 +2973,30 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 - (Input.GetKey(KeyCode.LeftArrow)  || Input.GetKey(KeyCode.A) ? 1f : 0f);
         float v = (Input.GetKey(KeyCode.UpArrow)    || Input.GetKey(KeyCode.W) ? 1f : 0f)
                 - (Input.GetKey(KeyCode.DownArrow)  || Input.GetKey(KeyCode.S) ? 1f : 0f);
-        Vector2 dir = new Vector2(h, v);
-        if (dir.sqrMagnitude > 1f) dir.Normalize();
-        moveInput = dir;
-        isPlayerMoving = dir.sqrMagnitude > 0.01f;
-
-        if (Mathf.Abs(dir.x) > 0.05f)
-            activeCarriage.facingRight = dir.x > 0f;
-
-        bool flip = (activeCarriage.facingRight != activeCarriage.baseFacesRight);
-        if (activeCarriage.sr != null) activeCarriage.sr.flipX = flip;
-        if (activeCarriage.cabinRiders != null)
-            activeCarriage.cabinRiders.transform.localScale = new Vector3(flip ? -1f : 1f, 1f, 1f);
-        SyncCarriageRidersSorting(activeCarriage);
+        Vector2 dirVec = new Vector2(h, v);
+        if (dirVec.sqrMagnitude > 1f) dirVec.Normalize();
+        moveInput = dirVec;
+        isPlayerMoving = dirVec.sqrMagnitude > 0.01f;
 
         if (isPlayerMoving)
         {
-            float trot = Mathf.Abs(Mathf.Sin(Time.time * 14f)) * 0.032f;
-            float rock = Mathf.Sin(Time.time * 14f) * 1.4f;
+            if (Mathf.Abs(dirVec.x) >= Mathf.Abs(dirVec.y) * 0.9f)
+            {
+                activeCarriage.dir = dirVec.x >= 0f ? 2 : 1;
+                activeCarriage.facingRight = (dirVec.x >= 0f);
+            }
+            else
+            {
+                activeCarriage.dir = dirVec.y >= 0f ? 3 : 0;
+            }
+        }
+
+        UpdateCarriageVisuals(activeCarriage, isPlayerMoving, Time.deltaTime);
+
+        if (isPlayerMoving)
+        {
+            float trot = Mathf.Abs(Mathf.Sin(Time.time * 14f)) * 0.026f;
+            float rock = (activeCarriage.dir == 1 || activeCarriage.dir == 2) ? Mathf.Sin(Time.time * 14f) * 1.15f : 0f;
             activeCarriage.tr.localScale = new Vector3(activeCarriage.baseScale.x, activeCarriage.baseScale.y + trot, 1f);
             activeCarriage.tr.localRotation = Quaternion.Euler(0f, 0f, rock);
 
@@ -2615,12 +3004,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (activeCarriage.dustTimer <= 0f)
             {
                 activeCarriage.dustTimer = 0.11f;
-                SpawnCarriageDustPuff(activeCarriage, dir);
+                SpawnCarriageDustPuff(activeCarriage, dirVec);
             }
         }
         else
         {
-            float breathe = Mathf.Sin(idleAnimPhase * 2.2f) * 0.014f;
+            float breathe = Mathf.Sin(idleAnimPhase * 2.2f) * 0.012f;
             activeCarriage.tr.localScale = new Vector3(activeCarriage.baseScale.x, activeCarriage.baseScale.y + breathe, 1f);
             activeCarriage.tr.localRotation = Quaternion.identity;
         }
@@ -2657,9 +3046,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
         car.tr.localScale = car.baseScale;
         car.tr.localRotation = Quaternion.identity;
         if (car.cabinRiders != null) car.cabinRiders.SetActive(false);
+        if (car.kusirDriverTr != null) car.kusirDriverTr.gameObject.SetActive(false);
+        activeCarriage = null;
+        UpdateCarriageVisuals(car, false, 0f);
 
         Vector2 cPos = car.tr.position;
         Vector2 safeLand = FindClearSpotAroundCarriage(cPos, car);
+        if (car.kusirStandTr != null)
+        {
+            car.kusirStandTr.position = new Vector3(cPos.x + (car.facingRight ? -1.1f : 1.1f), cPos.y - 0.55f, 0f);
+            car.kusirStandTr.gameObject.SetActive(true);
+        }
 
         playerTr.position = cPos;
         if (eloraTr != null) eloraTr.position = cPos;
@@ -2690,7 +3087,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
             playerRb.velocity = Vector2.zero;
         }
 
-        activeCarriage = null;
         eloraFollowingPlayer = true;
         isActionHop = false;
     }
@@ -2745,6 +3141,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         int ord = car.sr.sortingOrder + 1;
         if (car.riderAetherSr != null) car.riderAetherSr.sortingOrder = ord;
         if (car.riderEloraSr  != null) car.riderEloraSr.sortingOrder  = ord;
+        if (car.wheelFrontSr  != null) car.wheelFrontSr.sortingOrder  = ord;
+        if (car.wheelRearSr   != null) car.wheelRearSr.sortingOrder   = ord;
+        if (car.kusirDriverSr != null) car.kusirDriverSr.sortingOrder = (car.dir == 3) ? (car.sr.sortingOrder - 1) : (ord + 1);
     }
 
     private void SetPlayerAndEloraVisible(bool visible)
@@ -2768,10 +3167,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Sprite glow = GetRadialGlowSprite();
         if (glow == null || car.tr == null) return;
         Transform parent = activeZone == 0 && townRoot != null ? townRoot.transform : (courtyardRoot != null ? courtyardRoot.transform : transform);
-        float rearDir = car.facingRight ? -1.4f : 1.4f;
+        Vector3 rearOff;
+        if (car.dir == 3)      rearOff = new Vector3(0f, -1.25f, 0f);
+        else if (car.dir == 0) rearOff = new Vector3(0f, -0.95f, 0f);
+        else                   rearOff = new Vector3(car.facingRight ? -1.4f : 1.4f, -0.82f + Random.Range(-0.10f, 0.12f), 0f);
         var go = new GameObject("CarriageDust");
         go.transform.SetParent(parent, false);
-        go.transform.position = car.tr.position + new Vector3(rearDir, -0.82f + Random.Range(-0.10f, 0.12f), 0f);
+        go.transform.position = car.tr.position + rearOff;
         go.transform.localScale = new Vector3(0.45f, 0.30f, 1f);
         var sr = go.AddComponent<SpriteRenderer>();
         sr.sprite = glow;
@@ -2835,15 +3237,22 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (activeCarriage != null)
         {
             var car = activeCarriage;
+            activeCarriage = null;
             if (car.rb != null) { car.rb.velocity = Vector2.zero; car.rb.bodyType = RigidbodyType2D.Kinematic; }
             if (car.tr != null) { car.tr.localScale = car.baseScale; car.tr.localRotation = Quaternion.identity; }
             if (car.cabinRiders != null) car.cabinRiders.SetActive(false);
+            if (car.kusirDriverTr != null) car.kusirDriverTr.gameObject.SetActive(false);
+            UpdateCarriageVisuals(car, false, 0f);
             Vector2 cPos = car.tr != null ? (Vector2)car.tr.position : (Vector2)playerTr.position;
+            if (car.kusirStandTr != null)
+            {
+                car.kusirStandTr.position = new Vector3(cPos.x + (car.facingRight ? -1.1f : 1.1f), cPos.y - 0.55f, 0f);
+                car.kusirStandTr.gameObject.SetActive(true);
+            }
             Vector2 safeLand = FindClearSpotAroundCarriage(cPos, car);
             SetPlayerAndEloraVisible(true);
             if (playerTr != null) playerTr.position = safeLand;
             if (eloraTr != null)  eloraTr.position  = safeLand + new Vector2(0.88f, 0f);
-            activeCarriage = null;
         }
 
         if (playerCol != null) playerCol.enabled = true;
@@ -3196,7 +3605,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 return;
             }
         }
-        else if (activeZone == 2 && storyStep == 6)
+        else if (activeZone == 2 && (storyStep == 6 || storyStep == 7))
         {
             bool atSouthExit = Mathf.Abs(pPos.x - interiorSouthDoorPos.x) <= 2.0f && pPos.y <= interiorSouthDoorPos.y + 0.35f;
             if (atSouthExit)
@@ -3217,8 +3626,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat1TrainingYardRoutine()); }
         else if (activeZone == 1 && storyStep == 4 && Vector2.Distance(pPos, spotFountainPlaza) <= 3.6f)
         { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat2FountainRoutine()); }
-        else if (activeZone == 2 && storyStep == 6 && pPos.y >= spotThroneRoom.y - 1.5f)
-        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat3ThroneCollapseRoutine()); }
+        else if (activeZone == 2 && storyStep == 6 && pPos.y >= 1.1f)
+        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat3RoyalHomecomingRoutine()); }
     }
 
     private IEnumerator MemoryBeat0MarketPlayRoutine()
@@ -3404,12 +3813,93 @@ public class ChildhoodFlashbackController : MonoBehaviour
         isCutscene = false;
     }
 
-    private IEnumerator MemoryBeat3ThroneCollapseRoutine()
+    private IEnumerator MemoryBeat3RoyalHomecomingRoutine()
+    {
+        isCutscene = true;
+        storyStep = 7;
+        eloraFollowingPlayer = false;
+        if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
+
+        lastFacing = Vector2.up;
+        playerDir = 3;
+        UpdateKidSpriteDirection(lastFacing);
+        if (eloraSr != null && eloraDirs != null)
+        {
+            eloraDir = 3;
+            eloraSr.sprite = eloraDirs[3][0];
+            eloraSr.flipX = false;
+        }
+        if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
+
+        var ui = StoryDialogueUI.EnsureInstance();
+        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
+        {
+            new StoryDialogueUI.DialogueLine(
+                "Ratu Sylvia",
+                "Selamat pulang, Aether, Elora. Ibu melihat cahaya senja di jendela sejak tadi — sepertinya ada dua anak kecil yang keasyikan mencuri waktu di kota.",
+                "Story/Childhood/Chars/ratu_portrait",
+                "Singgasana Istana Asteria",
+                new Color(0.95f, 0.78f, 0.90f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 1.06f),
+            new StoryDialogueUI.DialogueLine(
+                "Raja Aldric",
+                "Ha-ha, biarkan saja, Sylvia. Tembok istana ini berdiri kokoh karena batu, tapi baru terasa hidup kalau langkah kaki kalian berdua terdengar lagi di lantai aula.",
+                "Story/Childhood/Chars/raja_portrait",
+                "Singgasana Istana Asteria",
+                new Color(0.92f, 0.80f, 0.56f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 0.88f),
+            new StoryDialogueUI.DialogueLine(
+                "Elora",
+                "Hehe, maaf Ayahanda, Ibunda! Tadi Kak Aether jagain aku terus dari pasar sampai halaman!",
+                "Story/Childhood/Chars/elora_kid_expr_happy",
+                "Singgasana Istana Asteria",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 1.26f),
+            new StoryDialogueUI.DialogueLine(
+                "Ratu Sylvia",
+                "Anak baik. Istirahatlah dulu kalau masih ingin duduk di ruang perjamuan atau berkeliling aula. Nanti hampiri singgasana lagi saat kalian siap mendengar amanat Ayahanda.",
+                "Story/Childhood/Chars/ratu_portrait",
+                "Singgasana Istana Asteria",
+                new Color(0.95f, 0.78f, 0.90f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 1.05f)
+        });
+
+        eloraFollowingPlayer = true;
+        SetObjectiveText("Nikmati istana & ruang perjamuan, atau tekan [E] di Tahta");
+        isCutscene = false;
+    }
+
+    private IEnumerator MemoryBeat4ThroneCollapseRoutine()
     {
         isCutscene = true;
         eloraFollowingPlayer = false;
-        storyStep = 7;
+        storyStep = 8;
         if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
+
+        lastFacing = Vector2.up;
+        playerDir = 3;
+        UpdateKidSpriteDirection(lastFacing);
+
+        var ui = StoryDialogueUI.EnsureInstance();
+        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
+        {
+            new StoryDialogueUI.DialogueLine(
+                "Raja Aldric",
+                "Aether, Elora... dengar baik-baik. Tugas seorang pelindung bukan mencari cahaya saat siang terang, melainkan tetap berdiri ketika gelap datang tanpa permisi.",
+                "Story/Childhood/Chars/raja_portrait",
+                "Singgasana Istana Asteria",
+                new Color(0.92f, 0.80f, 0.56f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 0.88f)
+        });
+
+        // Raja & Ratu bangkit waspada saat portal kehancuran tiba-tiba terbuka!
+        kingQueenStanding = true;
+        AnimateKingAndQueen();
         FaceEachOther();
 
         if (bgmSource != null)
@@ -3430,9 +3920,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (interiorBackdropSr != null) interiorBackdropSr.color = new Color(0.015f, 0.008f, 0.03f, 1f);
         StartCoroutine(ShakeCameraRoutine(0.24f, 0.55f));
 
-        var ui = StoryDialogueUI.EnsureInstance();
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
+            new StoryDialogueUI.DialogueLine(
+                "Ratu Sylvia",
+                "Aldric—langit di atas singgasana retak! Lindungi anak-anak!!",
+                "Story/Childhood/Chars/ratu_portrait",
+                "Ruang Tahta Asteria",
+                new Color(0.95f, 0.72f, 0.68f, 1f),
+                isFlashbackTint: true,
+                voicePitch: 1.08f),
             new StoryDialogueUI.DialogueLine(
                 "Elora",
                 "Kak Aether...! Kaca patri dan atap ruang tahta terbelah! Kenapa seluruh cahaya Istana Asteria tersedot ke pusaran di atas singgasana?!",
@@ -3623,7 +4120,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     public void SkipToStage1Prologue()
     {
-        if (isCutscene && storyStep >= 7) return;
+        if (isCutscene && storyStep >= 8) return;
         StopAllCoroutines();
         StartCoroutine(SkipRoutine());
     }

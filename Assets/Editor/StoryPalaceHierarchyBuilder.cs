@@ -380,10 +380,10 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("Plaza_Topiary_SE",   "topiary_round_noble", 4.8f, -2.6f, 2.15f, -0.75f),
             new TownPlacement("Plaza_Statue_W",     "statue_noble",       -4.8f,  0.2f, 2.15f, -0.75f),
             new TownPlacement("Plaza_Statue_E",     "statue_noble",        4.8f,  0.2f, 2.15f, -0.75f),
-            new TownPlacement("Plaza_Bench_NL",     "bench_noble",        -3.4f,  3.8f, 1.85f, -0.45f),
-            new TownPlacement("Plaza_Bench_NR",     "bench_noble",         3.4f,  3.8f, 1.85f, -0.45f),
-            new TownPlacement("Plaza_Bench_SL",     "bench_noble",        -3.4f, -3.5f, 1.85f, -0.45f),
-            new TownPlacement("Plaza_Bench_SR",     "bench_noble",         3.4f, -3.5f, 1.85f, -0.45f),
+            new TownPlacement("Plaza_Bench_NL",     "bench_noble",        -3.4f,  3.8f, 3.65f, -0.82f),
+            new TownPlacement("Plaza_Bench_NR",     "bench_noble",         3.4f,  3.8f, 3.65f, -0.82f),
+            new TownPlacement("Plaza_Bench_SL",     "bench_noble",        -3.4f, -3.5f, 3.65f, -0.82f),
+            new TownPlacement("Plaza_Bench_SR",     "bench_noble",         3.4f, -3.5f, 3.65f, -0.82f),
             new TownPlacement("NorthApproach_L",    "topiary_cypress",    -4.0f, 15.8f, 2.15f, -0.80f),
             new TownPlacement("NorthApproach_R",    "topiary_cypress",     4.0f, 15.8f, 2.15f, -0.80f)
         });
@@ -407,7 +407,7 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("Bldg_ManorCity_NW",   "bldg_manor_city",     -26.5f,  8.8f, 2.05f, -2.4f),
             new TownPlacement("NW_Topiary_L",        "topiary_cypress",     -29.4f,  4.6f, 2.15f, -0.80f),
             new TownPlacement("NW_Topiary_R",        "topiary_cypress",     -23.6f,  4.6f, 2.15f, -0.80f),
-            new TownPlacement("NW_Bench",            "bench_noble",         -26.5f,  4.2f, 1.85f, -0.45f),
+            new TownPlacement("NW_Bench",            "bench_noble",         -26.5f,  4.2f, 3.65f, -0.82f),
             // NW-Inner: Grand Tower Residence
             new TownPlacement("Bldg_ManorTower_NW",  "bldg_manor_tower",    -11.4f,  9.0f, 2.15f, -2.6f),
             new TownPlacement("NW_Fence_L",          "fence_noble",         -14.6f,  5.5f, 2.05f, -0.60f),
@@ -422,8 +422,8 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("NE_Statue_R",         "statue_noble",         14.4f,  4.8f, 2.15f, -0.75f),
             new TownPlacement("NE_Topiary_L",        "topiary_cypress",       7.2f,  4.0f, 2.15f, -0.80f),
             new TownPlacement("NE_Topiary_R",        "topiary_cypress",      15.6f,  4.0f, 2.15f, -0.80f),
-            new TownPlacement("NE_Bench_L",          "bench_noble",           9.2f,  3.4f, 1.85f, -0.45f),
-            new TownPlacement("NE_Bench_R",          "bench_noble",          13.6f,  3.4f, 1.85f, -0.45f),
+            new TownPlacement("NE_Bench_L",          "bench_noble",           9.2f,  3.4f, 3.65f, -0.82f),
+            new TownPlacement("NE_Bench_R",          "bench_noble",          13.6f,  3.4f, 3.65f, -0.82f),
             new TownPlacement("NE_NoticeBoard",      "town_notice_board",    11.4f,  5.4f, 1.95f, -0.65f),
             // NE-Outer: Guild Ksatria & Lapangan Latihan Timur
             new TownPlacement("Bldg_Armory_NE",      "bldg_armory_shop",     26.5f,  8.8f, 2.10f, -2.1f),
@@ -462,7 +462,7 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("SE_TableTiara",       "table_tiara",           8.2f,-13.2f, 1.65f, -0.55f),
             new TownPlacement("SE_FlowerTrellis",    "flower_trellis_arch",  11.4f,-13.0f, 1.90f, -0.85f),
             new TownPlacement("SE_JewelCase",        "jewel_case",           14.6f,-13.2f, 1.65f, -0.50f),
-            new TownPlacement("SE_BenchMarket",      "bench_purple_town",    11.4f,-14.4f, 1.65f, -0.45f),
+            new TownPlacement("SE_BenchMarket",      "bench_purple_town",    11.4f,-14.95f, 2.60f, -0.70f),
             new TownPlacement("SE_SignFlower",       "sign_flower_board",     6.4f,-13.2f, 1.60f, -0.45f),
             // SE-Outer: Blok Tembikar & Kerajinan Timur (ditempatkan rapi di pelataran datar bebas trotoar)
             new TownPlacement("Bldg_PotteryShop_SE", "bldg_pottery_shop",    26.5f, -7.2f, 2.10f, -2.1f),
@@ -512,8 +512,8 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("Arch_Estate_NW",     "arch_wisteria",      -11.4f,  2.8f, 2.35f, -1.00f),
             new TownPlacement("Arch_Cathedral_NE",  "arch_wisteria",       11.4f,  2.8f, 2.35f, -1.00f),
             new TownPlacement("Arch_Market_SE",     "arch_wisteria",       11.4f, -3.2f, 2.35f, -1.00f),
-            new TownPlacement("BenchPark_NW",       "bench_noble",        -15.4f,  3.2f, 1.85f, -0.45f),
-            new TownPlacement("BenchPark_NE",       "bench_noble",         15.4f,  3.2f, 1.85f, -0.45f),
+            new TownPlacement("BenchPark_NW",       "bench_noble",        -15.4f,  3.2f, 3.65f, -0.82f),
+            new TownPlacement("BenchPark_NE",       "bench_noble",         15.4f,  3.2f, 3.65f, -0.82f),
             new TownPlacement("FlowerPlanter_SW",   "flower_wood_box",    -21.8f,-14.0f, 1.80f, -0.45f),
             new TownPlacement("FlowerPlanter_SE",   "flower_wood_box",     21.8f,-14.0f, 1.80f, -0.45f),
             new TownPlacement("HedgeLPink_NW",      "hedge_L_pink",       -29.8f,  2.6f, 1.95f, -0.60f),
@@ -667,7 +667,7 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(gardenGroup, "FlowerBed_W1", "flower_bed_long", new Vector2(-15.6f, -5.6f), 2.9f, 0, true, -0.55f);
         SpawnProp(gardenGroup, "Bush_GardenL", "bush_round_1", new Vector2(-17.8f, -4.8f), 2.4f, 0, true, -0.55f);
         SpawnProp(gardenGroup, "Bush_GardenR", "bush_round_2", new Vector2(-13.4f, -4.8f), 2.4f, 0, true, -0.55f);
-        SpawnProp(gardenGroup, "Bench_WestGarden", "bench_stone", new Vector2(-15.6f, -4.3f), 2.7f, 0, true, -0.5f);
+        SpawnProp(gardenGroup, "Bench_WestGarden", "bench_stone", new Vector2(-15.6f, -4.15f), 3.85f, 0, true, -0.72f);
         SpawnProp(gardenGroup, "FlowerBed_Wall", "flower_bed_long", new Vector2(-11.2f, 3.8f), 2.8f, 0, true, -0.55f);
 
         // 4c. Lapangan Latihan Ksatria (X = -11.5..-4.2, jalan tengah y=-2.5 bebas hambatan!)
@@ -690,8 +690,8 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(plazaGroup, "Statue_Knight", "statue_knight", new Vector2(16.4f, 2.2f), 3.3f, 0, true, -1.3f);
         SpawnProp(plazaGroup, "Statue_Griffin", "statue_griffin", new Vector2(7.6f, -4.8f), 3.1f, 0, true, -1.1f);
         SpawnProp(plazaGroup, "Statue_Lion", "statue_lion", new Vector2(16.4f, -4.8f), 3.1f, 0, true, -0.9f);
-        SpawnProp(plazaGroup, "Bench_MidL", "bench_stone", new Vector2(10.2f, -5.4f), 2.7f, 0, true, -0.5f);
-        SpawnProp(plazaGroup, "Bench_MidR", "bench_stone", new Vector2(13.8f, -5.4f), 2.7f, 0, true, -0.5f);
+        SpawnProp(plazaGroup, "Bench_MidL", "bench_stone", new Vector2(10.0f, -5.4f), 3.85f, 0, true, -0.72f);
+        SpawnProp(plazaGroup, "Bench_MidR", "bench_stone", new Vector2(14.0f, -5.4f), 3.85f, 0, true, -0.72f);
         SpawnGlowProp(plazaGroup, "Lamp_PlazaL", "lamp_single", new Vector2(9.2f, 1.8f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
         SpawnGlowProp(plazaGroup, "Lamp_PlazaR", "lamp_single", new Vector2(14.8f, 1.8f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(0.75f, 0.38f, 1f, 0.42f));
         SpawnGlowProp(plazaGroup, "Brazier_PlazaL", "brazier_purple_1", new Vector2(4.8f, 0.2f), 2.7f, new Vector3(0f, 0.25f, 0f), new Color(0.85f, 0.42f, 1f, 0.42f));
@@ -770,8 +770,9 @@ public static class StoryPalaceHierarchyBuilder
         for (int i = 0; i < wallXs.Length; i++)
             SpawnProp(hallGroup, "IndoorWallArch_" + i, "double_arch_top", new Vector2(wallXs[i], 5.95f), 5.5f, -310, false);
 
-        SpawnProp(hallGroup, "Throne_AlcoveDais", "alcove_dais", new Vector2(0.0f, 5.55f), 4.9f, -260, false);
-        SpawnProp(hallGroup, "Royal_Throne", "throne_royal", new Vector2(0.0f, 4.70f), 4.1f, 0, true, -1.6f);
+        SpawnProp(hallGroup, "Throne_AlcoveDais", "alcove_dais", new Vector2(0.0f, 5.65f), 5.65f, -260, false);
+        SpawnProp(hallGroup, "Royal_Throne", "throne_royal", new Vector2(-1.36f, 4.72f), 3.05f, 0, true, -1.30f);
+        SpawnProp(hallGroup, "Royal_Throne_Queen", "throne_royal", new Vector2( 1.36f, 4.72f), 3.05f, 0, true, -1.30f);
 
         SpawnProp(hallGroup, "Banner_ThroneL", "banner_fleur_1", new Vector2(-3.25f, 6.00f), 2.8f, -230, false);
         SpawnProp(hallGroup, "Banner_ThroneR", "banner_fleur_1", new Vector2( 3.25f, 6.00f), 2.8f, -230, false);
@@ -807,7 +808,7 @@ public static class StoryPalaceHierarchyBuilder
         // 3. Sayap Barat Dalam Istana (Ruang Perjamuan & Perpustakaan)
         var westGroup = new GameObject("WestWing_BanquetAndLibrary").transform;
         westGroup.SetParent(root, false);
-        SpawnProp(westGroup, "BanquetTable_N", "table_banquet_chairs", new Vector2(-12.6f, 0.8f), 3.6f, 0, true, -0.95f);
+        SpawnProp(westGroup, "BanquetTable_N", "table_banquet_chairs", new Vector2(-12.6f, 1.05f), 4.45f, 0, true, -1.15f);
         SpawnProp(westGroup, "Table_Purple_S", "table_purple_cloth", new Vector2(-12.6f, -4.0f), 3.3f, 0, true, -0.75f);
         SpawnProp(westGroup, "BookPedestal_1", "book_pedestal_1", new Vector2(-17.0f,  2.0f), 2.7f, 0, true, -0.6f);
         SpawnProp(westGroup, "BookPedestal_2", "book_pedestal_2", new Vector2(-17.0f, -1.4f), 2.7f, 0, true, -0.6f);
@@ -1100,7 +1101,7 @@ public static class StoryPalaceHierarchyBuilder
         else if (key.StartsWith("town_barrels") || key.StartsWith("town_crates") || key == "barrels" || key == "crates" || key == "chest_gold" || key == "fort_crates" || key == "fort_barrels")
         { off = new Vector2(0f, -0.14f); sz = new Vector2(0.66f, 0.40f); }
         else if (key == "town_notice_board" || key == "notice_board" || key.StartsWith("sign_")) { off = new Vector2(0f, -0.20f); sz = new Vector2(0.54f, 0.28f); }
-        else if (key.StartsWith("bench_")) { off = new Vector2(0f, -0.06f); sz = new Vector2(key == "bench_purple_town" ? 0.84f : 0.48f, 0.28f); }
+        else if (key.StartsWith("bench_")) { off = new Vector2(0f, -0.10f); sz = new Vector2(key == "bench_purple_town" ? 0.86f : 0.48f, 0.22f); }
         else if (key == "fence_noble" || key.StartsWith("hedge_") || key.StartsWith("bush_") ||
                  key == "flower_wood_box" || key.StartsWith("flower_patch") || key == "flower_bed_long" || key == "flower_bed_sm_1")
         { off = new Vector2(0f, -0.12f); sz = new Vector2(key == "flower_bed_long" ? 1.28f : 0.72f, 0.32f); }
