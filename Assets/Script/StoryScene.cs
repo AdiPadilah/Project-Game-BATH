@@ -127,9 +127,9 @@ public class StoryScene : MonoBehaviour
 
     private void LoadAssets()
     {
-        modalPanelSprite = Resources.Load<Sprite>("UI/panel_fantasy_modal");
-        btnFantasyNormal = Resources.Load<Sprite>("UI/btn_fantasy_normal");
-        btnFantasyHover  = Resources.Load<Sprite>("UI/btn_fantasy_hover");
+        modalPanelSprite = Resources.Load<Sprite>("UI/rpg_dialogue_box") ?? Resources.Load<Sprite>("UI/panel_fantasy_modal");
+        btnFantasyNormal = Resources.Load<Sprite>("UI/rpg_hud_strip") ?? Resources.Load<Sprite>("UI/btn_fantasy_normal");
+        btnFantasyHover  = Resources.Load<Sprite>("UI/rpg_name_tab") ?? Resources.Load<Sprite>("UI/btn_fantasy_hover");
         btnFantasyPressed= Resources.Load<Sprite>("UI/btn_fantasy_pressed");
         screenVignette   = Resources.Load<Sprite>("UI/screen_vignette");
 
@@ -150,7 +150,8 @@ public class StoryScene : MonoBehaviour
         sfxClick  = Resources.Load<AudioClip>("Audio/ui_click");
         sfxPage   = Resources.Load<AudioClip>("Audio/ui_hover");
         sfxImpact = Resources.Load<AudioClip>("Audio/star_1");
-        tmpFont   = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        tmpFont   = Resources.Load<TMP_FontAsset>("Fonts & Materials/Jersey10-Regular SDF")
+                 ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
     }
 
     private void BuildStoryBeats()
@@ -365,7 +366,7 @@ public class StoryScene : MonoBehaviour
         brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
         brt.offsetMin = Vector2.zero; brt.offsetMax = Vector2.zero;
         Image bi = baseBG.AddComponent<Image>();
-        bi.color = new Color(0.04f, 0.02f, 0.08f, 1f);
+        bi.color = new Color(0.05f, 0.04f, 0.04f, 1f);
 
         // Screen Vignette
         if (screenVignette != null)
@@ -378,7 +379,7 @@ public class StoryScene : MonoBehaviour
             vrt.offsetMin = Vector2.zero; vrt.offsetMax = Vector2.zero;
             Image vi = vigGO.AddComponent<Image>();
             vi.sprite = screenVignette;
-            vi.color  = new Color(1f, 1f, 1f, 0.70f);
+            vi.color  = new Color(0.04f, 0.03f, 0.03f, 0.65f);
             vi.raycastTarget = false;
         }
     }
@@ -394,21 +395,19 @@ public class StoryScene : MonoBehaviour
         hRT.sizeDelta = new Vector2(1920f, 54f);
 
         Image hImg = headerGO.AddComponent<Image>();
-        hImg.color = new Color(0.05f, 0.03f, 0.10f, 0.95f);
-
-        CreateGoldDivider(headerGO.transform, 0f, 0f);
+        hImg.color = new Color(0.08f, 0.07f, 0.07f, 0.94f);
 
         // Title
-        TMP_Text txtTitle = CreateTMP(headerGO.transform, "Title", 15f, FontStyles.Bold,
-            new Color(1f, 0.88f, 0.45f, 1f), TextAlignmentOptions.Left);
+        TMP_Text txtTitle = CreateTMP(headerGO.transform, "Title", 24f, FontStyles.Normal,
+            new Color(0.95f, 0.87f, 0.68f, 1f), TextAlignmentOptions.Left);
         txtTitle.rectTransform.anchorMin = new Vector2(0f, 0f); txtTitle.rectTransform.anchorMax = new Vector2(0.6f, 1f);
         txtTitle.rectTransform.offsetMin = new Vector2(40f, 0f); txtTitle.rectTransform.offsetMax = Vector2.zero;
         txtTitle.characterSpacing = 2f;
-        txtTitle.text = "✦ BORN AFTER THE END  •  PROLOG MANHWA KSATRIA ✦";
+        txtTitle.text = "BORN AFTER THE END - PROLOG";
 
         // Page Counter
-        txtPageCounter = CreateTMP(headerGO.transform, "PageCounter", 14f, FontStyles.Normal,
-            new Color(0.75f, 0.70f, 0.65f, 0.85f), TextAlignmentOptions.Right);
+        txtPageCounter = CreateTMP(headerGO.transform, "PageCounter", 20f, FontStyles.Normal,
+            new Color(0.76f, 0.71f, 0.64f, 0.90f), TextAlignmentOptions.Right);
         txtPageCounter.rectTransform.anchorMin = new Vector2(0.6f, 0f); txtPageCounter.rectTransform.anchorMax = new Vector2(1f, 1f);
         txtPageCounter.rectTransform.offsetMin = Vector2.zero; txtPageCounter.rectTransform.offsetMax = new Vector2(-180f, 0f);
 
@@ -418,21 +417,21 @@ public class StoryScene : MonoBehaviour
         RectTransform sRT = skipGO.AddComponent<RectTransform>();
         sRT.anchorMin = new Vector2(1f, 0.5f); sRT.anchorMax = new Vector2(1f, 0.5f);
         sRT.pivot     = new Vector2(1f, 0.5f);
-        sRT.sizeDelta = new Vector2(120f, 32f);
+        sRT.sizeDelta = new Vector2(130f, 34f);
         sRT.anchoredPosition = new Vector2(-30f, 0f);
 
         Image sImg = skipGO.AddComponent<Image>();
         if (btnFantasyNormal != null) { sImg.sprite = btnFantasyNormal; sImg.type = Image.Type.Sliced; }
-        sImg.color = new Color(0.25f, 0.18f, 0.35f, 0.85f);
+        sImg.color = Color.white;
 
         btnSkip = skipGO.AddComponent<Button>();
         btnSkip.onClick.AddListener(OnSkipAllClicked);
 
-        TMP_Text sTxt = CreateTMP(skipGO.transform, "Lbl", 12f, FontStyles.Bold,
+        TMP_Text sTxt = CreateTMP(skipGO.transform, "Lbl", 19f, FontStyles.Normal,
             new Color(0.90f, 0.85f, 0.75f, 1f), TextAlignmentOptions.Center);
         sTxt.rectTransform.anchorMin = Vector2.zero; sTxt.rectTransform.anchorMax = Vector2.one;
         sTxt.rectTransform.offsetMin = Vector2.zero; sTxt.rectTransform.offsetMax = Vector2.zero;
-        sTxt.text = "LEWATI [ESC]";
+        sTxt.text = "Lewati [Esc]";
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -450,17 +449,17 @@ public class StoryScene : MonoBehaviour
         mfRT.sizeDelta = new Vector2(1140f, 460f);
         mfRT.anchoredPosition = new Vector2(0f, 130f);
 
-        // Frame Background & Sliced Modal Border
+        // Frame Background & Sliced RPG Border
         Image frameBg = manhwaFrameGO.AddComponent<Image>();
         if (modalPanelSprite != null) { frameBg.sprite = modalPanelSprite; frameBg.type = Image.Type.Sliced; }
-        frameBg.color = new Color(0.06f, 0.04f, 0.14f, 0.98f);
+        frameBg.color = Color.white;
 
         // Inner Mask for Manhwa Artwork
         GameObject artMaskGO = new GameObject("ArtMask");
         artMaskGO.transform.SetParent(manhwaFrameGO.transform, false);
         RectTransform amRT = artMaskGO.AddComponent<RectTransform>();
         amRT.anchorMin = Vector2.zero; amRT.anchorMax = Vector2.one;
-        amRT.offsetMin = new Vector2(12f, 12f); amRT.offsetMax = new Vector2(-12f, -12f);
+        amRT.offsetMin = new Vector2(18f, 18f); amRT.offsetMax = new Vector2(-18f, -18f);
 
         artMaskGO.AddComponent<Mask>().showMaskGraphic = false;
         artMaskGO.AddComponent<Image>().color = Color.white;
@@ -474,7 +473,7 @@ public class StoryScene : MonoBehaviour
 
         imgManhwaArt = artImgGO.AddComponent<Image>();
         imgManhwaArt.sprite = artPeacefulDays;
-        imgManhwaArt.preserveAspect = false; // Fit perfectly into container
+        imgManhwaArt.preserveAspect = false;
         imgManhwaArt.color = Color.white;
 
         // Subtle dark gradient vignette over illustration
@@ -488,28 +487,26 @@ public class StoryScene : MonoBehaviour
         {
             Image avi = artVigGO.AddComponent<Image>();
             avi.sprite = screenVignette;
-            avi.color = new Color(0f, 0f, 0f, 0.40f);
+            avi.color = new Color(0f, 0f, 0f, 0.35f);
             avi.raycastTarget = false;
         }
 
-        // Onomatopoeia / SFX Floating Text (ala Manhwa Korea)
+        // Onomatopoeia / SFX Floating Text
         GameObject sfxGO = new GameObject("ManhwaSFX");
         sfxGO.transform.SetParent(manhwaFrameGO.transform, false);
         RectTransform sfxRT = sfxGO.AddComponent<RectTransform>();
         sfxRT.anchorMin = new Vector2(0f, 1f); sfxRT.anchorMax = new Vector2(0f, 1f);
         sfxRT.pivot     = new Vector2(0f, 1f);
-        sfxRT.anchoredPosition = new Vector2(30f, -22f);
-        sfxRT.sizeDelta = new Vector2(450f, 50f);
+        sfxRT.anchoredPosition = new Vector2(34f, -26f);
+        sfxRT.sizeDelta = new Vector2(450f, 44f);
 
         txtManhwaSFX = sfxGO.AddComponent<TextMeshProUGUI>();
         txtManhwaSFX.font = tmpFont;
         txtManhwaSFX.fontSize = 26f;
-        txtManhwaSFX.fontStyle = FontStyles.Bold | FontStyles.Italic;
-        txtManhwaSFX.color = new Color(1.0f, 0.85f, 0.35f, 1f);
-        txtManhwaSFX.outlineWidth = 0.25f;
-        txtManhwaSFX.outlineColor = Color.black;
-        txtManhwaSFX.characterSpacing = 3f;
-        txtManhwaSFX.text = "[ HAHAHA! (SENYUM & TAWA) ]";
+        txtManhwaSFX.fontStyle = FontStyles.Normal;
+        txtManhwaSFX.color = new Color(0.95f, 0.87f, 0.68f, 1f);
+        txtManhwaSFX.characterSpacing = 2f;
+        txtManhwaSFX.text = "";
 
         // Chapter / Episode Tag Top-Right
         GameObject tagGO = new GameObject("ChapterTag");
@@ -517,24 +514,20 @@ public class StoryScene : MonoBehaviour
         RectTransform tagRT = tagGO.AddComponent<RectTransform>();
         tagRT.anchorMin = new Vector2(1f, 1f); tagRT.anchorMax = new Vector2(1f, 1f);
         tagRT.pivot     = new Vector2(1f, 1f);
-        tagRT.anchoredPosition = new Vector2(-30f, -22f);
+        tagRT.anchoredPosition = new Vector2(-34f, -26f);
         tagRT.sizeDelta = new Vector2(450f, 32f);
 
         txtChapterTag = tagGO.AddComponent<TextMeshProUGUI>();
         txtChapterTag.font = tmpFont;
-        txtChapterTag.fontSize = 14f;
-        txtChapterTag.fontStyle = FontStyles.Bold;
-        txtChapterTag.color = new Color(1f, 0.88f, 0.45f, 1f);
+        txtChapterTag.fontSize = 20f;
+        txtChapterTag.fontStyle = FontStyles.Normal;
+        txtChapterTag.color = new Color(0.95f, 0.87f, 0.68f, 1f);
         txtChapterTag.alignment = TextAlignmentOptions.Right;
-        txtChapterTag.characterSpacing = 2f;
-        txtChapterTag.text = "PROLOG • HARI-HARI DAMAI";
-
-        // 4 Corner Gold Diamonds
-        BuildFrameDiamonds(manhwaFrameGO.transform, 570f, 270f);
+        txtChapterTag.text = "Prolog";
     }
 
     // ─────────────────────────────────────────────────────────────────────
-    // CAPTION & DIALOGUE BOX (Proporsional, Rapi, Bebas Offset)
+    // CAPTION & DIALOGUE BOX
     // ─────────────────────────────────────────────────────────────────────
     private void BuildCaptionDialogueBox()
     {
@@ -545,63 +538,59 @@ public class StoryScene : MonoBehaviour
         cbRT.anchorMin = new Vector2(0.5f, 0.5f);
         cbRT.anchorMax = new Vector2(0.5f, 0.5f);
         cbRT.pivot     = new Vector2(0.5f, 0.5f);
-        cbRT.sizeDelta = new Vector2(1140f, 290f);
-        cbRT.anchoredPosition = new Vector2(0f, -196f);
+        cbRT.sizeDelta = new Vector2(1140f, 270f);
+        cbRT.anchoredPosition = new Vector2(0f, -192f);
 
         Image cbImg = captionBoxGO.AddComponent<Image>();
         if (modalPanelSprite != null) { cbImg.sprite = modalPanelSprite; cbImg.type = Image.Type.Sliced; }
-        cbImg.color = new Color(0.06f, 0.04f, 0.12f, 0.98f);
+        cbImg.color = Color.white;
 
-        CreateGoldDivider(captionBoxGO.transform, 1f, 0f);
-        CreateGoldDivider(captionBoxGO.transform, 0f, 0f);
-
-        // Speaker Pill / Name Badge
+        // Speaker Name Plaque docked on top-left border seam
         GameObject pillGO = new GameObject("SpeakerPill");
         pillGO.transform.SetParent(captionBoxGO.transform, false);
         RectTransform pRT = pillGO.AddComponent<RectTransform>();
         pRT.anchorMin = new Vector2(0f, 1f); pRT.anchorMax = new Vector2(0f, 1f);
-        pRT.pivot     = new Vector2(0f, 1f);
-        pRT.anchoredPosition = new Vector2(30f, -14f);
-        pRT.sizeDelta = new Vector2(320f, 32f);
+        pRT.pivot     = new Vector2(0f, 0f);
+        pRT.anchoredPosition = new Vector2(28f, -6f);
+        pRT.sizeDelta = new Vector2(300f, 40f);
 
         imgSpeakerPill = pillGO.AddComponent<Image>();
-        if (btnFantasyNormal != null) { imgSpeakerPill.sprite = btnFantasyNormal; imgSpeakerPill.type = Image.Type.Sliced; }
-        imgSpeakerPill.color = new Color(0.85f, 0.60f, 0.20f, 0.95f);
+        if (btnFantasyHover != null) { imgSpeakerPill.sprite = btnFantasyHover; imgSpeakerPill.type = Image.Type.Sliced; }
+        imgSpeakerPill.color = Color.white;
 
-        txtSpeakerBadge = CreateTMP(pillGO.transform, "TxtBadge", 13.5f, FontStyles.Bold,
-            Color.white, TextAlignmentOptions.Center);
+        txtSpeakerBadge = CreateTMP(pillGO.transform, "TxtBadge", 24f, FontStyles.Normal,
+            new Color(0.95f, 0.87f, 0.68f, 1f), TextAlignmentOptions.Center);
         txtSpeakerBadge.rectTransform.anchorMin = Vector2.zero; txtSpeakerBadge.rectTransform.anchorMax = Vector2.one;
         txtSpeakerBadge.rectTransform.offsetMin = Vector2.zero; txtSpeakerBadge.rectTransform.offsetMax = Vector2.zero;
-        txtSpeakerBadge.characterSpacing = 2f;
-        txtSpeakerBadge.text = "[ NARASI ]";
+        txtSpeakerBadge.text = "Kisah";
 
-        // Subtitle Context (Di samping speaker pill)
-        txtChapterSubtitle = CreateTMP(captionBoxGO.transform, "TxtSubtitle", 13f, FontStyles.Italic,
-            new Color(0.92f, 0.88f, 0.75f, 0.95f), TextAlignmentOptions.Left);
-        txtChapterSubtitle.rectTransform.anchorMin = new Vector2(0f, 1f); txtChapterSubtitle.rectTransform.anchorMax = new Vector2(1f, 1f);
-        txtChapterSubtitle.rectTransform.pivot     = new Vector2(0f, 1f);
-        txtChapterSubtitle.rectTransform.anchoredPosition = new Vector2(370f, -15f);
-        txtChapterSubtitle.rectTransform.sizeDelta = new Vector2(-400f, 30f);
-        txtChapterSubtitle.text = "10 Tahun Lalu — Lembah Bunga Ashenvale";
+        // Subtitle Context
+        txtChapterSubtitle = CreateTMP(captionBoxGO.transform, "TxtSubtitle", 19f, FontStyles.Normal,
+            new Color(0.76f, 0.71f, 0.64f, 0.95f), TextAlignmentOptions.Right);
+        txtChapterSubtitle.rectTransform.anchorMin = new Vector2(0.28f, 1f); txtChapterSubtitle.rectTransform.anchorMax = new Vector2(1f, 1f);
+        txtChapterSubtitle.rectTransform.pivot     = new Vector2(1f, 0f);
+        txtChapterSubtitle.rectTransform.anchoredPosition = new Vector2(-28f, 4f);
+        txtChapterSubtitle.rectTransform.sizeDelta = new Vector2(0f, 26f);
+        txtChapterSubtitle.text = "Sepuluh Tahun Lalu";
 
         // Narrative / Dialogue Body Text
         GameObject bodyGO = new GameObject("NarrativeBody");
         bodyGO.transform.SetParent(captionBoxGO.transform, false);
         RectTransform bRT = bodyGO.AddComponent<RectTransform>();
         bRT.anchorMin = Vector2.zero; bRT.anchorMax = Vector2.one;
-        bRT.offsetMin = new Vector2(30f, 14f);
-        bRT.offsetMax = new Vector2(-30f, -55f);
+        bRT.offsetMin = new Vector2(34f, 24f);
+        bRT.offsetMax = new Vector2(-34f, -24f);
 
         txtNarrativeDialogue = bodyGO.AddComponent<TextMeshProUGUI>();
         txtNarrativeDialogue.font = tmpFont;
         txtNarrativeDialogue.enableAutoSizing = true;
-        txtNarrativeDialogue.fontSizeMin = 12f;
-        txtNarrativeDialogue.fontSizeMax = 16f;
+        txtNarrativeDialogue.fontSizeMin = 20f;
+        txtNarrativeDialogue.fontSizeMax = 25f;
         txtNarrativeDialogue.fontStyle = FontStyles.Normal;
-        txtNarrativeDialogue.color = new Color(1f, 0.95f, 0.90f, 1f);
+        txtNarrativeDialogue.color = new Color(0.95f, 0.92f, 0.86f, 1f);
         txtNarrativeDialogue.alignment = TextAlignmentOptions.TopLeft;
         txtNarrativeDialogue.enableWordWrapping = true;
-        txtNarrativeDialogue.lineSpacing = 2f;
+        txtNarrativeDialogue.lineSpacing = 6f;
         txtNarrativeDialogue.overflowMode = TextOverflowModes.Ellipsis;
         txtNarrativeDialogue.richText = true;
     }
@@ -620,35 +609,35 @@ public class StoryScene : MonoBehaviour
         nbRT.sizeDelta = new Vector2(1140f, 54f);
         nbRT.anchoredPosition = new Vector2(0f, 18f);
 
-        // 1. Button PREV [ ◄ SEBELUMNYA ]
+        // 1. Button PREV
         GameObject prevGO = new GameObject("BtnPrev");
         prevGO.transform.SetParent(navBar.transform, false);
         RectTransform pRT = prevGO.AddComponent<RectTransform>();
         pRT.anchorMin = new Vector2(0f, 0.5f); pRT.anchorMax = new Vector2(0f, 0.5f);
         pRT.pivot     = new Vector2(0f, 0.5f);
-        pRT.sizeDelta = new Vector2(210f, 46f);
+        pRT.sizeDelta = new Vector2(190f, 44f);
         pRT.anchoredPosition = new Vector2(0f, 0f);
 
         Image pImg = prevGO.AddComponent<Image>();
         if (btnFantasyNormal != null) { pImg.sprite = btnFantasyNormal; pImg.type = Image.Type.Sliced; }
-        pImg.color = new Color(0.18f, 0.12f, 0.28f, 0.95f);
+        pImg.color = Color.white;
 
         btnPrev = prevGO.AddComponent<Button>();
         btnPrev.onClick.AddListener(OnPrevClicked);
 
-        TMP_Text pTxt = CreateTMP(prevGO.transform, "Lbl", 14f, FontStyles.Bold,
+        TMP_Text pTxt = CreateTMP(prevGO.transform, "Lbl", 20f, FontStyles.Normal,
             new Color(0.90f, 0.85f, 0.75f, 1f), TextAlignmentOptions.Center);
         pTxt.rectTransform.anchorMin = Vector2.zero; pTxt.rectTransform.anchorMax = Vector2.one;
         pTxt.rectTransform.offsetMin = Vector2.zero; pTxt.rectTransform.offsetMax = Vector2.zero;
-        pTxt.text = "[ ◄ SEBELUMNYA ]";
+        pTxt.text = "Sebelumnya";
 
-        // 2. Button NEXT [ LANJUTKAN ► ]
+        // 2. Button NEXT
         GameObject nextGO = new GameObject("BtnNext");
         nextGO.transform.SetParent(navBar.transform, false);
         RectTransform nRT = nextGO.AddComponent<RectTransform>();
         nRT.anchorMin = new Vector2(1f, 0.5f); nRT.anchorMax = new Vector2(1f, 0.5f);
         nRT.pivot     = new Vector2(1f, 0.5f);
-        nRT.sizeDelta = new Vector2(340f, 50f);
+        nRT.sizeDelta = new Vector2(280f, 46f);
         nRT.anchoredPosition = new Vector2(0f, 0f);
 
         Image nImg = nextGO.AddComponent<Image>();
@@ -658,12 +647,11 @@ public class StoryScene : MonoBehaviour
         btnNext = nextGO.AddComponent<Button>();
         btnNext.onClick.AddListener(OnNextClicked);
 
-        txtBtnNextLabel = CreateTMP(nextGO.transform, "Lbl", 16f, FontStyles.Bold,
-            new Color(1f, 0.92f, 0.65f, 1f), TextAlignmentOptions.Center);
+        txtBtnNextLabel = CreateTMP(nextGO.transform, "Lbl", 22f, FontStyles.Normal,
+            new Color(0.95f, 0.87f, 0.68f, 1f), TextAlignmentOptions.Center);
         txtBtnNextLabel.rectTransform.anchorMin = Vector2.zero; txtBtnNextLabel.rectTransform.anchorMax = Vector2.one;
         txtBtnNextLabel.rectTransform.offsetMin = Vector2.zero; txtBtnNextLabel.rectTransform.offsetMax = Vector2.zero;
-        txtBtnNextLabel.characterSpacing = 2f;
-        txtBtnNextLabel.text = "▶  Lanjutkan [SPACE]";
+        txtBtnNextLabel.text = "Lanjut [Spasi]";
 
         // 3. Pagination Dots (Tengah)
         BuildPaginationDots(navBar.transform);
@@ -720,40 +708,38 @@ public class StoryScene : MonoBehaviour
         // 2. Onomatopoeia & Chapter Tag
         if (txtManhwaSFX != null)
         {
-            txtManhwaSFX.text  = beat.onomatopoeia;
-            txtManhwaSFX.color = beat.sfxColor;
+            txtManhwaSFX.text  = StoryDialogueUI.SanitizeRpgText(beat.onomatopoeia);
+            txtManhwaSFX.color = Color.Lerp(new Color(0.95f, 0.87f, 0.68f, 1f), beat.sfxColor, 0.35f);
         }
         if (txtChapterTag != null)
         {
-            txtChapterTag.text  = beat.chapterTag;
-            txtChapterTag.color = beat.moodColor;
+            txtChapterTag.text  = StoryDialogueUI.SanitizeRpgText(beat.chapterTag);
+            txtChapterTag.color = Color.Lerp(new Color(0.95f, 0.87f, 0.68f, 1f), beat.moodColor, 0.30f);
         }
 
         // 3. Speaker Badge & Subtitle
         if (txtSpeakerBadge != null)
         {
-            txtSpeakerBadge.text = $"[ {beat.speaker} ]";
-            txtSpeakerBadge.color = Color.white;
-            txtSpeakerBadge.outlineWidth = 0.25f;
-            txtSpeakerBadge.outlineColor = Color.black;
-            imgSpeakerPill.color = beat.moodColor;
+            txtSpeakerBadge.text = StoryDialogueUI.SanitizeRpgText(StoryDialogueUI.FormatSpeakerName(beat.speaker));
+            txtSpeakerBadge.color = Color.Lerp(new Color(0.95f, 0.87f, 0.68f, 1f), beat.moodColor, 0.30f);
+            imgSpeakerPill.color = Color.white;
         }
         if (txtChapterSubtitle != null)
         {
-            txtChapterSubtitle.text = beat.subtitle;
+            txtChapterSubtitle.text = StoryDialogueUI.SanitizeRpgText(beat.subtitle);
         }
 
         // 4. Button Next Label & Prev State
-        if (txtBtnNextLabel != null) txtBtnNextLabel.text = beat.nextBtnLabel;
+        if (txtBtnNextLabel != null) txtBtnNextLabel.text = StoryDialogueUI.SanitizeRpgText(beat.nextBtnLabel);
         if (btnPrev != null) btnPrev.gameObject.SetActive(idx > 0);
 
         // 5. Page Counter & Dots
-        if (txtPageCounter != null) txtPageCounter.text = $"Halaman {idx + 1} / {beats.Count}";
+        if (txtPageCounter != null) txtPageCounter.text = $"{idx + 1} / {beats.Count}";
         UpdateDots(idx);
 
         // 6. Typewriter Effect
         if (typingCoroutine != null) StopCoroutine(typingCoroutine);
-        typingCoroutine = StartCoroutine(TypewriterRoutine(beat.text, 0.020f));
+        typingCoroutine = StartCoroutine(TypewriterRoutine(StoryDialogueUI.SanitizeRpgText(beat.text), 0.022f));
     }
 
     private void UpdateDots(int activeIdx)
@@ -809,7 +795,7 @@ public class StoryScene : MonoBehaviour
         {
             if (typingCoroutine != null) StopCoroutine(typingCoroutine);
             isTyping = false;
-            txtNarrativeDialogue.text = beats[currentBeatIndex].text;
+            txtNarrativeDialogue.text = StoryDialogueUI.SanitizeRpgText(beats[currentBeatIndex].text);
             return;
         }
 

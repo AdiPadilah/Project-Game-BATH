@@ -352,9 +352,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (tb != null) townGateBeaconMarker = tb.gameObject;
         }
         if (townGateBeaconMarker != null)
-            townGateBeaconMarker = EnsureWorldMarkerText(townGateBeaconMarker, ">> PULANG KE HALAMAN ISTANA <<", 3.4f, 220);
+            townGateBeaconMarker = EnsureWorldMarkerText(townGateBeaconMarker, "Menuju Halaman Istana", 3.6f, 220);
         else if (townRoot != null)
-            townGateBeaconMarker = CreateWorldMarker(townRoot.transform, "TownGate_EnterMarker", ">> PULANG KE HALAMAN ISTANA <<", new Vector3(townEastGateDoorPos.x, townEastGateDoorPos.y + 1.5f, 0f), 3.4f, 220);
+            townGateBeaconMarker = CreateWorldMarker(townRoot.transform, "TownGate_EnterMarker", "Menuju Halaman Istana", new Vector3(townEastGateDoorPos.x, townEastGateDoorPos.y + 1.5f, 0f), 3.6f, 220);
 
         if (gateBeaconMarker == null)
         {
@@ -363,9 +363,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (gb != null) gateBeaconMarker = gb.gameObject;
         }
         if (gateBeaconMarker != null)
-            gateBeaconMarker = EnsureWorldMarkerText(gateBeaconMarker, ">> MASUK KE DALAM ISTANA <<", 3.4f, 220);
+            gateBeaconMarker = EnsureWorldMarkerText(gateBeaconMarker, "Masuk ke Dalam Istana", 3.6f, 220);
         else
-            gateBeaconMarker = CreateWorldMarker(courtyardRoot.transform, "KeepGate_EnterMarker", ">> MASUK KE DALAM ISTANA <<", new Vector3(0f, 5.4f, 0f), 3.4f, 220);
+            gateBeaconMarker = CreateWorldMarker(courtyardRoot.transform, "KeepGate_EnterMarker", "Masuk ke Dalam Istana", new Vector3(0f, 5.4f, 0f), 3.6f, 220);
 
         if (riftVortexRoot == null)
         {
@@ -524,13 +524,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         if (npcTalkPrompt == null)
-            npcTalkPrompt = CreateWorldMarker(townRoot.transform, "Npc_InteractPrompt", "[ E ] Bicara", Vector3.zero, 2.75f, 215);
+            npcTalkPrompt = CreateWorldMarker(townRoot.transform, "Npc_InteractPrompt", "[E] Bicara", Vector3.zero, 3.2f, 215);
         npcTalkPrompt.SetActive(false);
 
-        Color cBaker   = new Color(0.95f, 0.72f, 0.34f, 1f);
-        Color cFlorist = new Color(0.84f, 0.54f, 0.96f, 1f);
-        Color cCitizen = new Color(0.66f, 0.78f, 0.94f, 1f);
-        Color cGuard   = new Color(0.62f, 0.66f, 0.95f, 1f);
+        Color cBaker   = new Color(0.92f, 0.78f, 0.48f, 1f);
+        Color cFlorist = new Color(0.92f, 0.72f, 0.74f, 1f);
+        Color cCitizen = new Color(0.78f, 0.86f, 0.92f, 1f);
+        Color cGuard   = new Color(0.78f, 0.80f, 0.88f, 1f);
 
         var specs = new TownNpcSpec[]
         {
@@ -595,7 +595,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 prefix="npc_florist", hasSideOnly=false, isGuard=false, pos=new Vector2(9.2f, -14.8f), scale=2.85f, badge=cFlorist,
                 route=new[]{ new Vector2(7.6f, -14.8f), new Vector2(9.8f, -14.8f) }, moveSpeed=1.15f, pauseDuration=2.4f, pauseDir=3,
                 dayLines=new[]{ "Pasar Timur selalu paling hidup di siang hari! Bunga lavender, pita ungu, hingga keramik indah tersusun rapi di sini!", "Putri Elora paling suka mampir ke meja pita sebelah sini." },
-                sunsetLines=new[]{ "Sore telah tiba—kelopak bunga kami kumpulkan sebelum malam menyapa." }
+                sunsetLines=new[]{ "Sore telah tiba, kelopak bunga kami kumpulkan sebelum malam menyapa." }
             },
             new TownNpcSpec {
                 objName="NPC_TownMan_Pottery", displayName="Pedagang Permata & Keramik", portrait="Story/Childhood/Town/portrait_town_man",
@@ -1173,7 +1173,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private void SetObjectiveText(string text)
     {
         if (txtObjective != null)
-            txtObjective.text = text;
+            txtObjective.text = StoryDialogueUI.SanitizeRpgText(text);
     }
 
     private GameObject EnsureWorldMarkerText(GameObject go, string label, float fontSize, int sortingOrder)
@@ -1194,22 +1194,23 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         var tmp = go.GetComponent<TextMeshPro>();
         if (tmp == null) tmp = go.AddComponent<TextMeshPro>();
-        TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        TMP_FontAsset font = Resources.Load<TMP_FontAsset>("Fonts & Materials/Jersey10-Regular SDF")
+                          ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
         if (font != null)
         {
             if (tmp.font != font) tmp.font = font;
             if (tmp.fontSharedMaterial == null && font.material != null)
                 tmp.fontSharedMaterial = font.material;
         }
-        tmp.text = label;
-        tmp.fontSize = fontSize;
-        tmp.fontStyle = FontStyles.Bold;
+        tmp.text = StoryDialogueUI.SanitizeRpgText(label);
+        tmp.fontSize = Mathf.Max(fontSize, 3.3f);
+        tmp.fontStyle = FontStyles.Normal;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.color = new Color(1f, 0.88f, 0.42f, 1f);
+        tmp.color = new Color(0.96f, 0.86f, 0.56f, 1f);
         if (tmp.fontSharedMaterial != null)
         {
-            tmp.outlineWidth = 0.25f;
-            tmp.outlineColor = new Color32(18, 8, 36, 255);
+            tmp.outlineWidth = 0.22f;
+            tmp.outlineColor = new Color32(20, 16, 14, 255);
         }
         var mr = go.GetComponent<MeshRenderer>();
         if (mr != null) mr.sortingOrder = sortingOrder;
@@ -1244,12 +1245,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
         hudCanvas.sortingOrder = 110;
         var sc = cgo.AddComponent<CanvasScaler>();
         sc.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        sc.referenceResolution = new Vector2(1920, 1080);
+        sc.referenceResolution = new Vector2(1920f, 1080f);
         sc.matchWidthOrHeight = 0.5f;
         cgo.AddComponent<GraphicRaycaster>();
 
-        TMP_FontAsset tmpFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
-        Sprite btnSpr = Resources.Load<Sprite>("UI/btn_fantasy_normal");
+        TMP_FontAsset rpgFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/Jersey10-Regular SDF")
+                             ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        Sprite hudStripSpr = Resources.Load<Sprite>("UI/rpg_hud_strip")
+                          ?? Resources.Load<Sprite>("UI/btn_fantasy_normal");
 
         var objGo = new GameObject("ObjBanner", typeof(RectTransform), typeof(Image));
         objGo.transform.SetParent(hudCanvas.transform, false);
@@ -1257,26 +1260,27 @@ public class ChildhoodFlashbackController : MonoBehaviour
         ort.anchorMin = new Vector2(0.5f, 1f);
         ort.anchorMax = new Vector2(0.5f, 1f);
         ort.pivot = new Vector2(0.5f, 1f);
-        ort.anchoredPosition = new Vector2(0f, -18f);
-        ort.sizeDelta = new Vector2(740f, 44f);
-        objGo.GetComponent<Image>().color = new Color(0.08f, 0.04f, 0.16f, 0.88f);
-        var outl = objGo.AddComponent<Outline>();
-        outl.effectColor = new Color(0.75f, 0.45f, 1f, 0.92f);
-        outl.effectDistance = new Vector2(1.5f, -1.5f);
+        ort.anchoredPosition = new Vector2(0f, -16f);
+        ort.sizeDelta = new Vector2(680f, 40f);
+        var oImg = objGo.GetComponent<Image>();
+        if (hudStripSpr != null) { oImg.sprite = hudStripSpr; oImg.type = Image.Type.Sliced; oImg.color = Color.white; }
+        else oImg.color = new Color(0.11f, 0.10f, 0.11f, 0.90f);
+        oImg.raycastTarget = false;
 
         var tGo = new GameObject("TxtObj", typeof(RectTransform), typeof(TextMeshProUGUI));
         tGo.transform.SetParent(objGo.transform, false);
         var trt = tGo.GetComponent<RectTransform>();
         trt.anchorMin = Vector2.zero;
         trt.anchorMax = Vector2.one;
-        trt.offsetMin = new Vector2(16f, 2f);
-        trt.offsetMax = new Vector2(-16f, -2f);
+        trt.offsetMin = new Vector2(18f, 2f);
+        trt.offsetMax = new Vector2(-18f, -2f);
         txtObjective = tGo.GetComponent<TextMeshProUGUI>();
-        if (tmpFont != null) txtObjective.font = tmpFont;
-        txtObjective.fontSize = 16f;
-        txtObjective.fontStyle = FontStyles.Bold;
+        if (rpgFont != null) txtObjective.font = rpgFont;
+        txtObjective.fontSize = 22f;
+        txtObjective.fontStyle = FontStyles.Normal;
         txtObjective.alignment = TextAlignmentOptions.Center;
-        txtObjective.color = new Color(0.96f, 0.90f, 1f, 1f);
+        txtObjective.color = new Color(0.95f, 0.92f, 0.85f, 1f);
+        txtObjective.raycastTarget = false;
 
         var badgeGo = new GameObject("ZoneBadge", typeof(RectTransform), typeof(Image));
         badgeGo.transform.SetParent(hudCanvas.transform, false);
@@ -1284,27 +1288,28 @@ public class ChildhoodFlashbackController : MonoBehaviour
         brt.anchorMin = new Vector2(0f, 1f);
         brt.anchorMax = new Vector2(0f, 1f);
         brt.pivot = new Vector2(0f, 1f);
-        brt.anchoredPosition = new Vector2(22f, -18f);
-        brt.sizeDelta = new Vector2(360f, 44f);
-        badgeGo.GetComponent<Image>().color = new Color(0.08f, 0.04f, 0.17f, 0.88f);
-        var bOut = badgeGo.AddComponent<Outline>();
-        bOut.effectColor = new Color(0.95f, 0.78f, 0.35f, 0.88f);
-        bOut.effectDistance = new Vector2(1.3f, -1.3f);
+        brt.anchoredPosition = new Vector2(20f, -16f);
+        brt.sizeDelta = new Vector2(250f, 40f);
+        var bImg = badgeGo.GetComponent<Image>();
+        if (hudStripSpr != null) { bImg.sprite = hudStripSpr; bImg.type = Image.Type.Sliced; bImg.color = Color.white; }
+        else bImg.color = new Color(0.11f, 0.10f, 0.11f, 0.90f);
+        bImg.raycastTarget = false;
 
         var btGo = new GameObject("TxtZone", typeof(RectTransform), typeof(TextMeshProUGUI));
         btGo.transform.SetParent(badgeGo.transform, false);
         var btrt = btGo.GetComponent<RectTransform>();
         btrt.anchorMin = Vector2.zero;
         btrt.anchorMax = Vector2.one;
-        btrt.offsetMin = new Vector2(12f, 2f);
-        btrt.offsetMax = new Vector2(-12f, -2f);
+        btrt.offsetMin = new Vector2(14f, 2f);
+        btrt.offsetMax = new Vector2(-14f, -2f);
         txtZoneBadge = btGo.GetComponent<TextMeshProUGUI>();
-        if (tmpFont != null) txtZoneBadge.font = tmpFont;
-        txtZoneBadge.fontSize = 14f;
-        txtZoneBadge.fontStyle = FontStyles.Bold;
+        if (rpgFont != null) txtZoneBadge.font = rpgFont;
+        txtZoneBadge.fontSize = 22f;
+        txtZoneBadge.fontStyle = FontStyles.Normal;
         txtZoneBadge.alignment = TextAlignmentOptions.Center;
-        txtZoneBadge.color = new Color(1f, 0.88f, 0.45f, 1f);
-        txtZoneBadge.text = "[ KOTA ASTERIA  |  PASAR & ALUN-ALUN ]";
+        txtZoneBadge.color = new Color(0.93f, 0.82f, 0.52f, 1f);
+        txtZoneBadge.text = "Kota Asteria";
+        txtZoneBadge.raycastTarget = false;
 
         var hintGo = new GameObject("HintBox", typeof(RectTransform), typeof(Image));
         hintGo.transform.SetParent(hudCanvas.transform, false);
@@ -1312,24 +1317,28 @@ public class ChildhoodFlashbackController : MonoBehaviour
         hrt.anchorMin = new Vector2(0f, 1f);
         hrt.anchorMax = new Vector2(0f, 1f);
         hrt.pivot = new Vector2(0f, 1f);
-        hrt.anchoredPosition = new Vector2(22f, -68f);
-        hrt.sizeDelta = new Vector2(400f, 32f);
-        hintGo.GetComponent<Image>().color = new Color(0.06f, 0.03f, 0.14f, 0.76f);
+        hrt.anchoredPosition = new Vector2(20f, -62f);
+        hrt.sizeDelta = new Vector2(310f, 30f);
+        var hImg = hintGo.GetComponent<Image>();
+        if (hudStripSpr != null) { hImg.sprite = hudStripSpr; hImg.type = Image.Type.Sliced; hImg.color = new Color(1f, 1f, 1f, 0.84f); }
+        else hImg.color = new Color(0.09f, 0.08f, 0.09f, 0.78f);
+        hImg.raycastTarget = false;
 
         var htGo = new GameObject("TxtHint", typeof(RectTransform), typeof(TextMeshProUGUI));
         htGo.transform.SetParent(hintGo.transform, false);
         var htrt = htGo.GetComponent<RectTransform>();
         htrt.anchorMin = Vector2.zero;
         htrt.anchorMax = Vector2.one;
-        htrt.offsetMin = new Vector2(10f, 2f);
-        htrt.offsetMax = new Vector2(-10f, -2f);
+        htrt.offsetMin = new Vector2(12f, 2f);
+        htrt.offsetMax = new Vector2(-12f, -2f);
         txtHint = htGo.GetComponent<TextMeshProUGUI>();
-        if (tmpFont != null) txtHint.font = tmpFont;
-        txtHint.fontSize = 12f;
-        txtHint.fontStyle = FontStyles.Bold;
+        if (rpgFont != null) txtHint.font = rpgFont;
+        txtHint.fontSize = 18f;
+        txtHint.fontStyle = FontStyles.Normal;
         txtHint.alignment = TextAlignmentOptions.Center;
-        txtHint.color = new Color(0.88f, 0.84f, 0.98f, 1f);
-        txtHint.text = "WASD / Panah: Gerak   |   [E] Ngobrol   |   Hampiri Elora";
+        txtHint.color = new Color(0.82f, 0.78f, 0.71f, 1f);
+        txtHint.text = "Gerak: WASD/Panah   Bicara: [E]";
+        txtHint.raycastTarget = false;
 
         var skipGo = new GameObject("BtnSkipPrologue", typeof(RectTransform), typeof(Image), typeof(Button));
         skipGo.transform.SetParent(hudCanvas.transform, false);
@@ -1337,11 +1346,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         srt.anchorMin = new Vector2(1f, 1f);
         srt.anchorMax = new Vector2(1f, 1f);
         srt.pivot = new Vector2(1f, 1f);
-        srt.anchoredPosition = new Vector2(-22f, -18f);
-        srt.sizeDelta = new Vector2(190f, 38f);
+        srt.anchoredPosition = new Vector2(-20f, -16f);
+        srt.sizeDelta = new Vector2(160f, 38f);
         var sImg = skipGo.GetComponent<Image>();
-        if (btnSpr != null) { sImg.sprite = btnSpr; sImg.type = Image.Type.Sliced; }
-        sImg.color = new Color(0.24f, 0.15f, 0.36f, 0.90f);
+        if (hudStripSpr != null) { sImg.sprite = hudStripSpr; sImg.type = Image.Type.Sliced; sImg.color = Color.white; }
+        else sImg.color = new Color(0.11f, 0.10f, 0.11f, 0.90f);
         skipGo.GetComponent<Button>().onClick.AddListener(SkipToStage1Prologue);
 
         var stGo = new GameObject("Lbl", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -1352,12 +1361,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
         stRT.offsetMin = Vector2.zero;
         stRT.offsetMax = Vector2.zero;
         var stTmp = stGo.GetComponent<TextMeshProUGUI>();
-        if (tmpFont != null) stTmp.font = tmpFont;
-        stTmp.fontSize = 13f;
-        stTmp.fontStyle = FontStyles.Bold;
+        if (rpgFont != null) stTmp.font = rpgFont;
+        stTmp.fontSize = 20f;
+        stTmp.fontStyle = FontStyles.Normal;
         stTmp.alignment = TextAlignmentOptions.Center;
-        stTmp.color = new Color(0.96f, 0.90f, 0.72f, 1f);
-        stTmp.text = "LEWATI PROLOG [ESC]";
+        stTmp.color = new Color(0.90f, 0.84f, 0.70f, 1f);
+        stTmp.text = "Lewati [Esc]";
 
         var fGo = new GameObject("FadeOverlay", typeof(RectTransform), typeof(Image));
         fGo.transform.SetParent(hudCanvas.transform, false);
@@ -1367,7 +1376,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         frt.offsetMin = Vector2.zero;
         frt.offsetMax = Vector2.zero;
         fadeOverlay = fGo.GetComponent<Image>();
-        fadeOverlay.color = new Color(0.04f, 0.02f, 0.08f, 1f);
+        fadeOverlay.color = new Color(0.04f, 0.03f, 0.04f, 1f);
         fadeOverlay.raycastTarget = false;
 
         titleCardRoot = new GameObject("TitleCard", typeof(RectTransform));
@@ -1383,15 +1392,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var tmRT = tmGo.GetComponent<RectTransform>();
         tmRT.anchorMin = new Vector2(0.5f, 0.5f);
         tmRT.anchorMax = new Vector2(0.5f, 0.5f);
-        tmRT.sizeDelta = new Vector2(1100f, 90f);
-        tmRT.anchoredPosition = new Vector2(0f, 28f);
+        tmRT.sizeDelta = new Vector2(1100f, 96f);
+        tmRT.anchoredPosition = new Vector2(0f, 26f);
         txtTitleMain = tmGo.GetComponent<TextMeshProUGUI>();
-        if (tmpFont != null) txtTitleMain.font = tmpFont;
-        txtTitleMain.fontSize = 54f;
-        txtTitleMain.fontStyle = FontStyles.Bold;
+        if (rpgFont != null) txtTitleMain.font = rpgFont;
+        txtTitleMain.fontSize = 66f;
+        txtTitleMain.fontStyle = FontStyles.Normal;
         txtTitleMain.alignment = TextAlignmentOptions.Center;
-        txtTitleMain.color = new Color(0.95f, 0.84f, 1f, 0f);
-        txtTitleMain.characterSpacing = 6f;
+        txtTitleMain.color = new Color(0.95f, 0.91f, 0.82f, 0f);
+        txtTitleMain.characterSpacing = 5f;
         txtTitleMain.text = "BORN AFTER THE END";
 
         var tsGo = new GameObject("SubTitle", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -1399,15 +1408,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var tsRT = tsGo.GetComponent<RectTransform>();
         tsRT.anchorMin = new Vector2(0.5f, 0.5f);
         tsRT.anchorMax = new Vector2(0.5f, 0.5f);
-        tsRT.sizeDelta = new Vector2(1000f, 50f);
-        tsRT.anchoredPosition = new Vector2(0f, -36f);
+        tsRT.sizeDelta = new Vector2(1000f, 48f);
+        tsRT.anchoredPosition = new Vector2(0f, -34f);
         txtTitleSub = tsGo.GetComponent<TextMeshProUGUI>();
-        if (tmpFont != null) txtTitleSub.font = tmpFont;
-        txtTitleSub.fontSize = 22f;
-        txtTitleSub.fontStyle = FontStyles.Italic;
+        if (rpgFont != null) txtTitleSub.font = rpgFont;
+        txtTitleSub.fontSize = 28f;
+        txtTitleSub.fontStyle = FontStyles.Normal;
         txtTitleSub.alignment = TextAlignmentOptions.Center;
-        txtTitleSub.color = new Color(1f, 0.85f, 0.45f, 0f);
-        txtTitleSub.text = "Echoes of the Last Flame  |  Sepuluh Tahun Kemudian";
+        txtTitleSub.color = new Color(0.88f, 0.76f, 0.48f, 0f);
+        txtTitleSub.text = "Sepuluh Tahun Kemudian";
         titleCardRoot.SetActive(false);
     }
 
@@ -1446,12 +1455,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             if (zone == 0)
                 txtZoneBadge.text = townIsSunset
-                    ? "[ KOTA ASTERIA  |  SORE SENJA ]"
-                    : "[ KOTA ASTERIA  |  PASAR & ALUN-ALUN ]";
+                    ? "Kota Asteria - Senja"
+                    : "Kota Asteria";
             else if (zone == 1)
-                txtZoneBadge.text = "[ HALAMAN ISTANA ASTERIA ]";
+                txtZoneBadge.text = "Halaman Istana";
             else
-                txtZoneBadge.text = "[ DALAM ISTANA  |  AULA & TAHTA ]";
+                txtZoneBadge.text = "Dalam Istana";
         }
     }
 
@@ -1516,7 +1525,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return FadeScreenRoutine(1f, 0f, 0.48f);
 
-        SetObjectiveText("Halaman Istana (3 / 4)  |  Jalan berdampingan bersama Elora menuju Taman Latihan");
+        SetObjectiveText("Jelajahi Halaman Istana menuju Lapangan Latihan");
         isCutscene = false;
     }
 
@@ -1553,7 +1562,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return FadeScreenRoutine(1f, 0f, 0.45f);
 
-        SetObjectiveText("Dalam Istana (4 / 4)  |  Melangkah menuju Singgasana bersama Elora");
+        SetObjectiveText("Melangkah menuju Singgasana Istana bersama Elora");
         isCutscene = false;
     }
 
@@ -1582,7 +1591,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 1);
 
         yield return FadeScreenRoutine(1f, 0f, 0.35f);
-        SetObjectiveText("Masuk kembali melalui Gerbang Utama Istana (Utara)");
+        SetObjectiveText("Masuk kembali lewat Gerbang Istana di Utara");
         isCutscene = false;
     }
 
@@ -1593,7 +1602,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         isCutscene = true;
         yield return FadeScreenRoutine(1f, 0f, 0.7f);
-        SetObjectiveText("Kota Asteria (1 / 4)  |  Jalan-jalan berdua bersama Elora menuju Alun-Alun Tengah (Ngobrol warga [E])");
+        SetObjectiveText("Jalan-jalan bersama Elora menuju Alun-Alun Tengah");
         isCutscene = false;
     }
 
@@ -1861,16 +1870,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
             : npc.dayLines;
 
         var seq = new StoryDialogueUI.DialogueLine[srcLines.Length];
-        string loc = townIsSunset ? "Kota Asteria  |  Senja Sore" : "Kota Asteria  |  Siang Hari";
+        string loc = townIsSunset ? "Kota Asteria - Senja" : "Kota Asteria";
         for (int i = 0; i < srcLines.Length; i++)
         {
             seq[i] = new StoryDialogueUI.DialogueLine(
-                npc.displayName.ToUpperInvariant(),
+                npc.displayName,
                 srcLines[i],
                 npc.portraitResource,
                 loc,
                 npc.badgeColor,
-                isFlashbackTint: true,
+                isFlashbackTint: false,
                 voicePitch: npc.isGuard ? 0.96f : 1.05f);
         }
 
@@ -2180,34 +2189,33 @@ public class ChildhoodFlashbackController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
+                "Elora",
                 "Kak Aether, cium deh wanginya! Roti madu di toko kue dan pita lavender di toko bunga lagi ramai banget! Ayo kita keliling kota sama-sama!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Kota Asteria — Pasar & Toko Roti",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_running",
+                "Pasar & Toko Roti",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.26f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
+                "Aether",
                 "Boleh dong. Semua orang di pasar sibuk mengejar waktu... jadi biar kita berdua yang mencuri waktu sebentar buat bersenang-senang.",
                 "Story/Childhood/Chars/aether_kid_expr_calm",
-                "Kota Asteria — Pasar & Toko Roti",
-                new Color(0.45f, 0.35f, 0.88f, 1f),
-                isFlashbackTint: true,
+                "Pasar & Toko Roti",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.15f),
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
-                "Asyiiik! Aku ikut jalan terus di sebelah Kakak ke sana kemari ya! Kalau udah puas ngobrol sama warga atau keliling pasar, nanti kita naik bareng ke Teras Utara!",
+                "Elora",
+                "Asyiik! Aku ikut jalan terus di sebelah Kakak ke sana kemari ya! Kalau udah puas ngobrol sama warga atau keliling pasar, nanti kita naik bareng ke Teras Utara!",
                 "Story/Childhood/Chars/elora_kid_expr_shy",
-                "Kota Asteria — Pasar & Toko Roti",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
-                isFlashbackTint: true,
+                "Pasar & Toko Roti",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.27f)
         });
 
         eloraFollowingPlayer = true;
-        SetObjectiveText("Kota Asteria (2 / 4)  |  Jalan-jalan berdua di blok kota (Pasar, Blok Roti, & Warga [E]), lalu ke Teras Utara saat sore");
+        SetObjectiveText("Keliling pasar bersama Elora, lalu naik ke Teras Utara");
         isCutscene = false;
     }
 
@@ -2224,45 +2232,43 @@ public class ChildhoodFlashbackController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
+                "Elora",
                 "Wah... lihat deh, Kak! Langit di atas atap menara udah berubah oranye! Padahal rasanya baru sebentar kita berkeliling kota berdua...",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Plaza Bangsawan — Langit Sore",
-                new Color(0.95f, 0.55f, 0.32f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_sitting",
+                "Plaza Bangsawan - Senja",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.24f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
-                "Waktu memang paling nakal saat kita lagi senang, Elora. Matahari nggak pernah benar-benar menunggu siapa pun—ia selalu tahu kapan harus pulang.",
+                "Aether",
+                "Waktu memang paling nakal saat kita lagi senang, Elora. Matahari nggak pernah benar-benar menunggu siapa pun, ia selalu tahu kapan harus pulang.",
                 "Story/Childhood/Chars/aether_kid_expr_calm",
-                "Plaza Bangsawan — Senja Hari",
-                new Color(0.45f, 0.35f, 0.88f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_headpat",
+                "Plaza Bangsawan - Senja",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.14f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
+                "Aether",
                 "Lihat, sudah sore dan lentera marmer sepanjang poros istana mulai menyala. Ayo kita pulang berdua melewati Gerbang Teras Utara sekarang, nanti para pengawal mencari kita.",
                 "Story/Childhood/Chars/aether_kid_expr_serious",
-                "Teras Utara — Senja Hari",
-                new Color(0.45f, 0.35f, 0.88f, 1f),
-                isFlashbackTint: true,
+                "Teras Utara",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.13f),
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
+                "Elora",
                 "Siap, Kak! Ayo jalan bareng menaiki tangga Gerbang Istana di depan!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Jalan Pulang Ke Istana",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
-                isFlashbackTint: true,
+                "Teras Utara",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.28f)
         });
 
         eloraFollowingPlayer = true;
         if (townGateBeaconMarker != null) townGateBeaconMarker.SetActive(true);
 
-        SetObjectiveText("Sudah sore! Jalan berdampingan ke Gerbang Utama Teras Utara menuju Halaman Istana");
+        SetObjectiveText("Pulang bersama Elora melewati Gerbang Teras Utara");
         isCutscene = false;
     }
 
@@ -2276,35 +2282,33 @@ public class ChildhoodFlashbackController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
-                "Kak Aether! Boneka latihannya udah siap tuh di halaman—katanya ksatria istana paling hebat juga mulai dari pedang kayu. Ayo tanding sebentar sebelum makan malam!",
+                "Elora",
+                "Kak Aether! Boneka latihannya udah siap tuh di halaman. Katanya ksatria istana paling hebat juga mulai dari pedang kayu. Ayo tanding sebentar sebelum makan malam!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Halaman Istana — Lapangan Latihan",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_sparring",
+                "Lapangan Latihan",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.26f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
+                "Aether",
                 "Ksatria sejati itu bukan yang pedangnya paling tajam, Elora. Tapi yang tahu siapa yang harus dijaga meski tangannya cuma memegang kayu.",
                 "Story/Childhood/Chars/aether_kid_expr_serious",
-                "Halaman Istana — Lapangan Latihan",
-                new Color(0.45f, 0.35f, 0.88f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_sparring",
+                "Lapangan Latihan",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.15f),
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
+                "Elora",
                 "Hmph, Kakak pintar banget memutar kata... Yuk kita lanjut jalan berdua ke Air Mancur Cahaya di sebelah timur!",
                 "Story/Childhood/Chars/elora_kid_expr_shy",
-                "Halaman Istana — Lapangan Latihan",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
-                isFlashbackTint: true,
+                "Lapangan Latihan",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.25f)
         });
 
         eloraFollowingPlayer = true;
-        SetObjectiveText("Halaman Istana (3 / 4)  |  Jalan berdampingan bersama Elora menuju Alun-Alun Air Mancur");
+        SetObjectiveText("Jalan bersama Elora menuju Alun-Alun Air Mancur");
         isCutscene = false;
     }
 
@@ -2318,46 +2322,43 @@ public class ChildhoodFlashbackController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
+                "Elora",
                 "Kak... kalau suatu hari langit di atas halaman istana ini berubah gelap dan semua lentera padam, kakak nggak bakal ninggalin aku sendirian, kan?",
                 "Story/Childhood/Chars/elora_kid_expr_sad",
-                "Halaman Istana — Air Mancur Cahaya",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_sitting",
+                "Air Mancur Cahaya",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.22f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
+                "Aether",
                 "Dengar ya, Elora. Kalau malam terasa terlalu gelap, jangan tutup matamu. Justru di gelap itulah bintang berani kelihatan.",
                 "Story/Childhood/Chars/aether_kid_expr_calm",
-                "Janji Di Bawah Langit Senja",
-                new Color(0.45f, 0.35f, 0.88f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_headpat",
+                "Halaman Istana",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.14f),
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
+                "Elora",
                 "Hehe... berarti selama aku masih bisa jalan di samping Kak Aether, malamnya nggak pernah benar-benar gelap! Ayo kita pulang masuk ke dalam istana sama-sama!",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Janji Di Bawah Langit Senja",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
-                isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_headpat",
+                "Halaman Istana",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.28f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
-                "Baik. Ayo masuk berdampingan—takkan ada akhir yang boleh menyentuhmu sebelum aku berdiri di depanmu.",
+                "Aether",
+                "Baik. Ayo masuk berdampingan. Takkan ada akhir yang boleh menyentuhmu sebelum aku berdiri di depanmu.",
                 "Story/Childhood/Chars/aether_kid_expr_serious",
                 "",
-                new Color(0.45f, 0.35f, 0.88f, 1f),
-                isFlashbackTint: true,
+                new Color(0.76f, 0.86f, 0.96f, 1f),
+                isFlashbackTint: false,
                 voicePitch: 1.12f)
         });
 
         eloraFollowingPlayer = true;
         if (gateBeaconMarker != null) gateBeaconMarker.SetActive(true);
 
-        SetObjectiveText("Masuk berdua melalui Gerbang Utama Istana di Utara ke Dalam Istana");
+        SetObjectiveText("Masuk bersama lewat Gerbang Utama Istana di Utara");
         isCutscene = false;
     }
 
@@ -2391,35 +2392,35 @@ public class ChildhoodFlashbackController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
+                "Elora",
                 "Kak Aether...! Kaca patri dan atap ruang tahta terbelah! Kenapa seluruh cahaya Istana Asteria tersedot ke pusaran di atas singgasana?!",
                 "Story/Childhood/Chars/elora_kid_expr_shock",
-                "Dalam Istana — Malam Kehancuran",
-                new Color(0.95f, 0.28f, 0.42f, 1f),
+                "Ruang Tahta Asteria",
+                new Color(0.95f, 0.72f, 0.68f, 1f),
                 isFlashbackTint: true,
                 voicePitch: 1.28f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
-                "Lari ke belakangku, Elora! Pegang tanganku—JANGAN LEPASKAN!",
+                "Aether",
+                "Lari ke belakangku, Elora! Pegang tanganku, JANGAN LEPASKAN!",
                 "Story/Childhood/Chars/aether_kid_expr_angry",
-                "Dalam Istana — Malam Kehancuran",
-                new Color(0.85f, 0.25f, 0.45f, 1f),
+                "Ruang Tahta Asteria",
+                new Color(0.92f, 0.78f, 0.68f, 1f),
                 isFlashbackTint: true,
                 voicePitch: 1.18f),
             new StoryDialogueUI.DialogueLine(
-                "ELORA",
-                "Maaf, Kak... Ternyata yang padam duluan bukan lenteranya, tapi waktuku. Kalau suatu hari kakak bangun di dunia yang sudah hancur... <color=#E2B8FF>jangan ikut berhenti bersama masa lalu, ya?</color>",
+                "Elora",
+                "Maaf, Kak... Ternyata yang padam duluan bukan lenteranya, tapi waktuku. Kalau suatu hari kakak bangun di dunia yang sudah hancur... jangan ikut berhenti bersama masa lalu, ya?",
                 "Story/Childhood/Chars/elora_kid_expr_sad",
-                "Kata Terakhir Di Ruang Tahta",
-                new Color(0.82f, 0.35f, 0.95f, 1f),
+                "Ruang Tahta Asteria",
+                new Color(0.95f, 0.72f, 0.68f, 1f),
                 isFlashbackTint: true,
                 voicePitch: 1.20f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
-                "ELORA—!!",
+                "Aether",
+                "ELORA!!",
                 "Story/Childhood/Chars/aether_kid_expr_pain",
                 "",
-                new Color(0.95f, 0.22f, 0.35f, 1f),
+                new Color(0.92f, 0.78f, 0.68f, 1f),
                 isFlashbackTint: true,
                 voicePitch: 1.10f)
         });
@@ -2444,19 +2445,19 @@ public class ChildhoodFlashbackController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Orang-orang berjuang agar dunia tidak berakhir. Lucu ya... aku justru baru lahir—<color=#D8B4FE>setelah segalanya berakhir.</color>",
+                "Aether",
+                "Orang-orang berjuang agar dunia tidak berakhir. Lucu ya... aku justru baru lahir setelah segalanya berakhir.",
                 "Stage1/aether_pixel_portrait",
                 "Sepuluh Tahun Kemudian",
-                new Color(0.55f, 0.28f, 0.92f, 1f),
+                new Color(0.86f, 0.88f, 0.94f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Ruang tahta dan halaman istana tempat kita tertawa dulu kini tinggal reruntuhan dan bayangan. Tapi selama aku masih hidup... aku akan menjemput kembali gema yang tertinggal.",
                 "Stage1/aether_pixel_portrait",
-                "Echoes of the Last Flame",
-                new Color(0.55f, 0.28f, 0.92f, 1f),
+                "Sepuluh Tahun Kemudian",
+                new Color(0.86f, 0.88f, 0.94f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f)
         });
@@ -2469,8 +2470,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 tt += Time.deltaTime;
                 float a = Mathf.Clamp01(tt / 0.85f);
-                txtTitleMain.color = new Color(0.95f, 0.84f, 1f, a);
-                txtTitleSub.color  = new Color(1f, 0.85f, 0.45f, a);
+                txtTitleMain.color = new Color(0.95f, 0.91f, 0.82f, a);
+                txtTitleSub.color  = new Color(0.88f, 0.76f, 0.48f, a);
                 yield return null;
             }
             yield return new WaitForSeconds(1.8f);
@@ -2479,8 +2480,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 tt += Time.deltaTime;
                 float a = 1f - Mathf.Clamp01(tt / 0.6f);
-                txtTitleMain.color = new Color(0.95f, 0.84f, 1f, a);
-                txtTitleSub.color  = new Color(1f, 0.85f, 0.45f, a);
+                txtTitleMain.color = new Color(0.95f, 0.91f, 0.82f, a);
+                txtTitleSub.color  = new Color(0.88f, 0.76f, 0.48f, a);
                 yield return null;
             }
         }

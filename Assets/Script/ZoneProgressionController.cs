@@ -239,19 +239,19 @@ public class ZoneProgressionController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Wilayah Terkutuk... Udara di sini penuh bau abu dan penyesalan yang tak pernah dikubur.",
                 "Stage1/aether_pixel_portrait",
-                "Chapter 1 — Pintu Masuk Makam Terkutuk",
-                new Color(0.55f, 0.28f, 0.92f, 1f),
+                "Chapter 1 - Wilayah Terkutuk",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Untuk saat ini baru tebasan dasarku yang kembali. Jurus bayangan lainnya masih tersegel... biar pertempuran di depan yang membangunkannya.",
                 "Stage1/aether_pixel_portrait",
-                "Kekuatan Terbuka Bertahap",
-                new Color(0.55f, 0.28f, 0.92f, 1f),
+                "Chapter 1 - Wilayah Terkutuk",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f)
         }, mgr, manageCutsceneControl: true);
@@ -481,19 +481,19 @@ public class ZoneProgressionController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Kuburan ini menolak tenang... Bahkan tulang-belulang pun dipaksa bangkit untuk menjaga sesuatu yang sudah lama mati.",
                 "Stage1/aether_pixel_portrait",
-                "Ruined Graveyard — Gelombang 1",
-                new Color(0.65f, 0.30f, 0.96f, 1f),
+                "Ruined Graveyard",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Majulah. Aku akan mengembalikan istirahat kalian dengan pedangku.",
                 "Stage1/aether_pixel_portrait",
                 "Ruined Graveyard",
-                new Color(0.65f, 0.30f, 0.96f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.92f)
         }, mgr, manageCutsceneControl: true);
@@ -509,20 +509,19 @@ public class ZoneProgressionController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "ELORA (GEMA INGATAN)",
+                "Elora",
                 "\"Kak Aether! Kalau nanti istananya sudah tua, kita masih bakal lari-larian di taman kayak gini terus, kan?\"",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Kilas Balik — Rumah Desa yang Runtuh",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
+                "Kilas Balik - Taman Istana",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
                 isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_running",
                 voicePitch: 1.26f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Rumah-rumah ini hancur bukan karena waktu... tapi karena tak ada yang cukup kuat menahannya. Aku tidak akan kalah dua kali.",
+                "Aether",
+                "Rumah-rumah ini hancur bukan karena waktu, tapi karena tak ada yang cukup kuat menahannya. Aku tidak akan kalah dua kali.",
                 "Stage1/aether_pixel_portrait",
-                "Dark Forest & Ruined Village",
-                new Color(0.62f, 0.28f, 0.94f, 1f),
+                "Dark Forest",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f)
         }, mgr, manageCutsceneControl: true);
@@ -538,19 +537,19 @@ public class ZoneProgressionController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Halaman benteng terakhir... Di balik gerbang besi itu, malam kehancuran Asteria meninggalkan gema terdalamnya.",
                 "Stage1/aether_pixel_portrait",
-                "Castle Courtyard — Gelombang Terakhir",
-                new Color(0.85f, 0.30f, 0.72f, 1f),
+                "Castle Courtyard",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Satu kedipan, tiga tebasan. Karena di dunia yang sudah mati—<color=#E2B8FF>berkedip terlalu lama artinya ikut mati!</color>",
+                "Aether",
+                "Satu kedipan, tiga tebasan. Karena di dunia yang sudah mati, berkedip terlalu lama artinya ikut mati!",
                 "Stage1/aether_pixel_portrait",
                 "Kebangkitan Jurus Pamungkas",
-                new Color(0.95f, 0.38f, 1f, 1f),
+                new Color(0.92f, 0.82f, 0.56f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.95f)
         }, mgr, manageCutsceneControl: true);
@@ -750,11 +749,11 @@ public class ZoneProgressionController : MonoBehaviour
     {
         int alive = CountRemainingWaveEnemies();
         if (progressStage == 1)
-            UpdateObjectiveText($"PEMBATAS 1 • Sapu Skeleton Graveyard ({alive} tersisa)");
+            UpdateObjectiveText($"PEMBATAS 1 - Sapu Skeleton Graveyard ({alive} tersisa)");
         else if (progressStage == 3)
-            UpdateObjectiveText($"PEMBATAS 2 • Sapu Skeleton Hutan & Desa ({alive} tersisa)");
+            UpdateObjectiveText($"PEMBATAS 2 - Sapu Skeleton Hutan & Desa ({alive} tersisa)");
         else if (progressStage == 5)
-            UpdateObjectiveText($"GELOMBANG TERAKHIR • Sapu Skeleton Courtyard ({alive} tersisa)");
+            UpdateObjectiveText($"GELOMBANG TERAKHIR - Sapu Skeleton Courtyard ({alive} tersisa)");
     }
 
     // =========================================================================
@@ -766,7 +765,10 @@ public class ZoneProgressionController : MonoBehaviour
         if (canvasGo == null) return;
         Transform canvasTr = canvasGo.transform;
 
-        // 1. Objective Pill (Top Center-Left clear of TopRight_Minimap & TopLeft_HUD)
+        TMP_FontAsset rpgFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/Jersey10-Regular SDF")
+                             ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        Sprite hudStripSpr = Resources.Load<Sprite>("UI/rpg_hud_strip");
+
         var objGo = new GameObject("Panel_WaveObjective", typeof(RectTransform), typeof(Image));
         objGo.transform.SetParent(canvasTr, false);
         var ort = objGo.GetComponent<RectTransform>();
@@ -774,29 +776,28 @@ public class ZoneProgressionController : MonoBehaviour
         ort.anchorMax = new Vector2(0.5f, 1f);
         ort.pivot = new Vector2(0.5f, 1f);
         ort.anchoredPosition = new Vector2(0f, -14f);
-        ort.sizeDelta = new Vector2(460f, 34f);
+        ort.sizeDelta = new Vector2(480f, 36f);
 
         var oimg = objGo.GetComponent<Image>();
-        oimg.color = new Color(0.08f, 0.05f, 0.16f, 0.86f);
-        var oOutline = objGo.AddComponent<Outline>();
-        oOutline.effectColor = new Color(0.65f, 0.30f, 0.96f, 0.9f);
-        oOutline.effectDistance = new Vector2(1.5f, -1.5f);
+        if (hudStripSpr != null) { oimg.sprite = hudStripSpr; oimg.type = Image.Type.Sliced; oimg.color = Color.white; }
+        else oimg.color = new Color(0.11f, 0.10f, 0.11f, 0.90f);
 
         var txtGo = new GameObject("Txt_Objective", typeof(RectTransform), typeof(TextMeshProUGUI));
         txtGo.transform.SetParent(objGo.transform, false);
         var trt = txtGo.GetComponent<RectTransform>();
         trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one;
-        trt.offsetMin = new Vector2(12f, 2f); trt.offsetMax = new Vector2(-12f, -2f);
+        trt.offsetMin = new Vector2(14f, 2f); trt.offsetMax = new Vector2(-14f, -2f);
         txtObjectivePill = txtGo.GetComponent<TextMeshProUGUI>();
-        txtObjectivePill.fontSize = 14f;
-        txtObjectivePill.fontStyle = FontStyles.Bold;
+        if (rpgFont != null) txtObjectivePill.font = rpgFont;
+        txtObjectivePill.fontSize = 20f;
+        txtObjectivePill.fontStyle = FontStyles.Normal;
         txtObjectivePill.alignment = TextAlignmentOptions.Center;
-        txtObjectivePill.color = new Color(0.95f, 0.88f, 1f, 1f);
+        txtObjectivePill.color = new Color(0.95f, 0.92f, 0.85f, 1f);
     }
 
     private void UpdateObjectiveText(string msg)
     {
-        if (txtObjectivePill != null) txtObjectivePill.text = msg;
+        if (txtObjectivePill != null) txtObjectivePill.text = StoryDialogueUI.SanitizeRpgText(msg);
     }
 
     // =========================================================================
@@ -837,7 +838,7 @@ public class ZoneProgressionController : MonoBehaviour
         yield return RunMagicCircleOpeningRitualRoutine(gatePos, runeCenter, gateSr, gateSort, cornerFires, gargoyleLTr, gargoyleRTr);
 
         // 3. Saat segel portal mulai menyala terbuka (tanpa ledakan!), Aether melangkah menghindar ke belakang lalu portal terbuka penuh
-        UpdateObjectiveText("Segel gerbang terlepas — Aether menghindar ke belakang...");
+        UpdateObjectiveText("Segel gerbang terlepas - Aether menghindar ke belakang...");
         PlayCutsceneSound("Audio/star_3", 0.92f);
         PlayCutsceneSound("PlayerAudio/skill_2_dash_bayangan", 0.78f);
         SpawnPortalAwakeningAura(runeCenter, gateSort);
@@ -848,7 +849,7 @@ public class ZoneProgressionController : MonoBehaviour
         yield return EvadeStepBackAndOpenPortalRoutine(gateTr, gateSr, gatePos, runeCenter, gateSort);
 
         mgr.ShowSkillBanner("PORTAL DIMENSI TERBUKA!");
-        UpdateObjectiveText("Portal terbuka — Aether berjalan masuk dengan tenang...");
+        UpdateObjectiveText("Portal terbuka - Aether berjalan masuk dengan tenang...");
         yield return new WaitForSeconds(0.85f);
 
         // 4. Aether berjalan tenang masuk otomatis ke dalam portal berputar tanpa input pemain
@@ -870,19 +871,19 @@ public class ZoneProgressionController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Gerbangnya terbuka... Udara di balik portal ini dingin—persis seperti malam kehancuran Istana Asteria.",
+                "Aether",
+                "Gerbangnya terbuka... Udara di balik portal ini dingin, persis seperti malam kehancuran Istana Asteria.",
                 "Stage1/aether_pixel_portrait",
                 "Akhir Chapter 1",
-                new Color(0.65f, 0.35f, 0.96f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Elora... entah kau menunggu di ujung bara ini atau hanya tersisa gema—aku datang bukan untuk mengulang masa lalu. <color=#FFE08A>Aku datang untuk menuliskan akhirnya.</color>",
+                "Aether",
+                "Elora... entah kau menunggu di ujung bara ini atau hanya tersisa gema, aku datang bukan untuk mengulang masa lalu. Aku datang untuk menuliskan akhirnya.",
                 "Stage1/aether_pixel_portrait",
-                "Echoes of the Last Flame",
-                new Color(0.95f, 0.72f, 0.32f, 1f),
+                "Akhir Chapter 1",
+                new Color(0.92f, 0.82f, 0.56f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.92f)
         });
@@ -899,19 +900,19 @@ public class ZoneProgressionController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER (KECIL)",
+                "Aether",
                 "\"Kalau aku terlambat satu langkah saja... aku takkan sempat menggenggam tanganmu lagi.\"",
                 "Story/Childhood/Chars/aether_kid_expr_pain",
-                "Kilas Balik — Gema Ketakutan",
-                new Color(0.55f, 0.35f, 0.92f, 1f),
+                "Kilas Balik",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: true,
                 voicePitch: 1.12f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Aku belajar melangkah secepat bayangan—<color=#D8B4FE>bukan untuk mengejar masa depan, tapi supaya masa lalu tidak sempat menyentuh punggungku.</color>",
+                "Aether",
+                "Aku belajar melangkah secepat bayangan, bukan untuk mengejar masa depan, tapi supaya masa lalu tidak sempat menyentuh punggungku.",
                 "Stage1/aether_pixel_portrait",
                 "Kebangkitan Skill 1",
-                new Color(0.72f, 0.38f, 1f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.92f)
         }, mgr, manageCutsceneControl: true);
@@ -928,19 +929,19 @@ public class ZoneProgressionController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Dulu aku yang terikat oleh rasa takut, berlutut di depan kehancuran tanpa bisa berbuat apa-apa.",
                 "Stage1/aether_pixel_portrait",
                 "Kebangkitan Skill 2",
-                new Color(0.68f, 0.32f, 0.95f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Sekarang... <color=#D8B4FE>biar ketakutan itu yang mengikat langkah mereka ke tanah!</color>",
+                "Aether",
+                "Sekarang... biar ketakutan itu yang mengikat langkah mereka ke tanah!",
                 "Stage1/aether_pixel_portrait",
                 "Dark Bind Bangkit",
-                new Color(0.82f, 0.42f, 1f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.94f)
         }, mgr, manageCutsceneControl: true);
@@ -1544,7 +1545,7 @@ public class ZoneProgressionController : MonoBehaviour
             if (!wallTouched && elapsed >= touchMoment)
             {
                 wallTouched = true;
-                UpdateObjectiveText("Lingkaran Sihir tersentuh — menyalurkan energi pembuka segel...");
+                UpdateObjectiveText("Lingkaran Sihir tersentuh - menyalurkan energi pembuka segel...");
                 PlayCutsceneSound("Audio/star_1", 0.92f);
                 PlayCutsceneSound("PlayerAudio/skill_3_sihir_void", 0.78f);
                 SpawnTouchAndDoorPurpleFlash(gateSr, palmPos, gateSort);
@@ -1657,7 +1658,7 @@ public class ZoneProgressionController : MonoBehaviour
             if (!ignitedEyes && elapsed >= 2.55f)
             {
                 ignitedEyes = true;
-                UpdateObjectiveText("Mata Patung Iblis menyala — Portal segera terbuka!");
+                UpdateObjectiveText("Mata Patung Iblis menyala - Portal segera terbuka!");
                 PlayCutsceneSound("PlayerAudio/skill_4_serangan_energi", 0.75f);
                 List<Transform> demonEyes = IgniteGargoyleRedEyes(gargoyleLTr, gargoyleRTr);
                 StartCoroutine(AnimateDemonRedEyesLoop(demonEyes));

@@ -1133,13 +1133,16 @@ public static class StoryPalaceHierarchyBuilder
         go.transform.SetParent(parent, false);
         go.transform.localPosition = localPos;
         var tmp = go.GetComponent<TextMeshPro>();
-        tmp.text = label;
+        TMP_FontAsset rpgFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/Jersey10-Regular SDF")
+                             ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        if (rpgFont != null) tmp.font = rpgFont;
+        tmp.text = StoryDialogueUI.SanitizeRpgText(label);
         tmp.fontSize = fontSize;
-        tmp.fontStyle = FontStyles.Bold;
+        tmp.fontStyle = FontStyles.Normal;
         tmp.alignment = TextAlignmentOptions.Center;
-        tmp.color = new Color(1f, 0.88f, 0.42f, 1f);
-        tmp.outlineWidth = 0.25f;
-        tmp.outlineColor = new Color32(18, 8, 36, 255);
+        tmp.color = new Color(0.96f, 0.86f, 0.56f, 1f);
+        tmp.outlineWidth = 0.22f;
+        tmp.outlineColor = new Color32(20, 16, 14, 255);
         go.GetComponent<MeshRenderer>().sortingOrder = sortingOrder;
         return go;
     }

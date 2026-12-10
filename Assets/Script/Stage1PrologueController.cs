@@ -413,6 +413,10 @@ public class Stage1PrologueController : MonoBehaviour
         var canvasGo = GameObject.Find("Canvas_HUD");
         if (canvasGo == null) return;
 
+        TMP_FontAsset rpgFont = Resources.Load<TMP_FontAsset>("Fonts & Materials/Jersey10-Regular SDF")
+                             ?? Resources.Load<TMP_FontAsset>("Fonts & Materials/LiberationSans SDF");
+        Sprite hudStripSpr = Resources.Load<Sprite>("UI/rpg_hud_strip");
+
         var objGo = new GameObject("Panel_PrologueObjective", typeof(RectTransform), typeof(Image));
         objGo.transform.SetParent(canvasGo.transform, false);
         var ort = objGo.GetComponent<RectTransform>();
@@ -423,25 +427,24 @@ public class Stage1PrologueController : MonoBehaviour
         ort.sizeDelta = new Vector2(600f, 38f);
 
         var bg = objGo.GetComponent<Image>();
-        bg.color = new Color(0.08f, 0.04f, 0.16f, 0.84f);
+        if (hudStripSpr != null) { bg.sprite = hudStripSpr; bg.type = Image.Type.Sliced; bg.color = Color.white; }
+        else bg.color = new Color(0.11f, 0.10f, 0.11f, 0.90f);
         bg.raycastTarget = false;
-        var outline = objGo.AddComponent<Outline>();
-        outline.effectColor = new Color(0.65f, 0.35f, 0.95f, 0.90f);
-        outline.effectDistance = new Vector2(1.5f, -1.5f);
 
         var txtGo = new GameObject("Txt_Objective", typeof(RectTransform), typeof(TextMeshProUGUI));
         txtGo.transform.SetParent(objGo.transform, false);
         var trt = txtGo.GetComponent<RectTransform>();
         trt.anchorMin = Vector2.zero;
         trt.anchorMax = Vector2.one;
-        trt.offsetMin = new Vector2(14f, 2f);
-        trt.offsetMax = new Vector2(-14f, -2f);
+        trt.offsetMin = new Vector2(18f, 2f);
+        trt.offsetMax = new Vector2(-18f, -2f);
 
         txtObjectivePill = txtGo.GetComponent<TextMeshProUGUI>();
+        if (rpgFont != null) txtObjectivePill.font = rpgFont;
         txtObjectivePill.alignment = TextAlignmentOptions.Center;
-        txtObjectivePill.fontSize = 15f;
-        txtObjectivePill.fontStyle = FontStyles.Bold;
-        txtObjectivePill.color = new Color(0.95f, 0.88f, 1f, 1f);
+        txtObjectivePill.fontSize = 21f;
+        txtObjectivePill.fontStyle = FontStyles.Normal;
+        txtObjectivePill.color = new Color(0.95f, 0.92f, 0.85f, 1f);
         txtObjectivePill.text = "Melangkah ke Pelataran Pilar Rune di depan";
     }
 
@@ -456,19 +459,19 @@ public class Stage1PrologueController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Sepuluh tahun. Halaman istana putih yang dulu kupeluk dengan tawa kini tinggal batu sunyi dan hutan ungu yang membisu.",
                 "Stage1/aether_pixel_portrait",
-                "Jalur Tersembunyi — Batas Wilayah Terkutuk",
-                new Color(0.55f, 0.28f, 0.92f, 1f),
+                "Batas Wilayah Terkutuk",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Pedang di pinggangku terasa dingin... seluruh jurusku ikut membeku bersama malam kehancuran itu. Baiklah—aku akan membangunkannya satu per satu.",
+                "Aether",
+                "Pedang di pinggangku terasa dingin... seluruh jurusku ikut membeku bersama malam kehancuran itu. Baiklah, aku akan membangunkannya satu per satu.",
                 "Stage1/aether_pixel_portrait",
-                "Kekuatan Belum Pulih",
-                new Color(0.55f, 0.28f, 0.92f, 1f),
+                "Batas Wilayah Terkutuk",
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f)
         });
@@ -487,28 +490,27 @@ public class Stage1PrologueController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "ELORA (GEMA INGATAN)",
+                "Elora",
                 "\"Kalau malam terasa terlalu gelap, jangan tutup matamu, Kak. Justru di gelap itulah bintang berani kelihatan.\"",
                 "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Kilas Balik — Istana Asteria",
-                new Color(0.85f, 0.42f, 0.95f, 1f),
+                "Kilas Balik - Istana Asteria",
+                new Color(0.95f, 0.76f, 0.74f, 1f),
                 isFlashbackTint: true,
-                centerCGResource: "Story/Childhood/Chars/duo_headpat",
                 voicePitch: 1.24f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Kau salah, Elora... di tempat ini, bahkan bintang pun takut membuka mata. Yang berani tinggal cuma aku—dan bayanganku sendiri.",
+                "Aether",
+                "Kau salah, Elora... di tempat ini, bahkan bintang pun takut membuka mata. Yang berani tinggal cuma aku dan bayanganku sendiri.",
                 "Stage1/aether_pixel_portrait",
                 "Pelataran Pilar Rune",
-                new Color(0.55f, 0.28f, 0.92f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
+                "Aether",
                 "Pedang ini baru saja bergetar. Satu tebasan... bukan untuk memotong daging, melainkan memotong jarak antara ingatanku dan kenyataan.",
                 "Stage1/aether_pixel_portrait",
                 "Kebangkitan Pertama",
-                new Color(0.75f, 0.40f, 1f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.92f)
         });
@@ -533,19 +535,19 @@ public class Stage1PrologueController : MonoBehaviour
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Gerbang menuju Wilayah Terkutuk. Kekuatanku masih tersegel—baru seperempat yang kembali. Tapi aku tidak butuh sempurna untuk mulai melangkah.",
+                "Aether",
+                "Gerbang menuju Wilayah Terkutuk. Kekuatanku masih tersegel, baru seperempat yang kembali. Tapi aku tidak butuh sempurna untuk mulai melangkah.",
                 "Stage1/aether_pixel_portrait",
                 "Di Ujung Jembatan",
-                new Color(0.55f, 0.28f, 0.92f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
-                "AETHER",
-                "Mereka bilang tak ada yang bisa hidup setelah akhir. Biar kutunjukkan... <color=#D8B4FE>aku baru dimulai.</color>",
+                "Aether",
+                "Mereka bilang tak ada yang bisa hidup setelah akhir. Biar kutunjukkan... aku baru dimulai.",
                 "Stage1/aether_pixel_portrait",
                 "Menuju Portal Dimensi",
-                new Color(0.72f, 0.38f, 1f, 1f),
+                new Color(0.76f, 0.86f, 0.96f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.92f)
         });
@@ -559,7 +561,7 @@ public class Stage1PrologueController : MonoBehaviour
 
     private IEnumerator FadeInFromDarknessRoutine()
     {
-        Image fadeImg = CreateScreenFadeOverlay(new Color(0.05f, 0.02f, 0.10f, 1f));
+        Image fadeImg = CreateScreenFadeOverlay(new Color(0.04f, 0.03f, 0.04f, 1f));
         if (fadeImg == null) yield break;
 
         float dur = 0.55f;
@@ -567,7 +569,7 @@ public class Stage1PrologueController : MonoBehaviour
         while (t < dur)
         {
             t += Time.deltaTime;
-            fadeImg.color = new Color(0.05f, 0.02f, 0.10f, 1f - Mathf.Clamp01(t / dur));
+            fadeImg.color = new Color(0.04f, 0.03f, 0.04f, 1f - Mathf.Clamp01(t / dur));
             yield return null;
         }
         Destroy(fadeImg.gameObject);
@@ -584,7 +586,7 @@ public class Stage1PrologueController : MonoBehaviour
         }
 
         if (txtObjectivePill != null)
-            txtObjectivePill.text = "Memasuki Portal Dimensi — menuju Wilayah Terkutuk...";
+            txtObjectivePill.text = "Memasuki Portal Dimensi menuju Wilayah Terkutuk...";
 
         mgr.BeginEndingCutscene();
         mgr.SetCutsceneCamera(new Vector2(portalArchPos.x - 0.4f, portalArchPos.y + 0.35f), 4.75f);
