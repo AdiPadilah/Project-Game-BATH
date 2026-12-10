@@ -2314,7 +2314,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.42f, -0.02f), eloraOffset = new Vector2(0.42f, -0.02f),
+                    aetherOffset = new Vector2(-0.42f, 0.24f), eloraOffset = new Vector2(0.42f, 0.24f),
                     interactRadius = 2.65f, orderDelta = 26, prompt = "[E] Duduk di Bangku"
                 });
             }
@@ -2322,7 +2322,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.54f, -0.04f), eloraOffset = new Vector2(0.54f, -0.04f),
+                    aetherOffset = new Vector2(-0.54f, 0.22f), eloraOffset = new Vector2(0.54f, 0.22f),
                     interactRadius = 2.75f, orderDelta = 26, prompt = "[E] Duduk di Bangku Pasar"
                 });
             }
@@ -2330,7 +2330,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.44f, -0.02f), eloraOffset = new Vector2(0.44f, -0.02f),
+                    aetherOffset = new Vector2(-0.44f, 0.24f), eloraOffset = new Vector2(0.44f, 0.24f),
                     interactRadius = 2.65f, orderDelta = 26, prompt = "[E] Duduk di Bangku Taman"
                 });
             }
@@ -2338,7 +2338,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-1.18f, 0.68f), eloraOffset = new Vector2(0.06f, 0.68f),
+                    aetherOffset = new Vector2(-1.18f, 0.76f), eloraOffset = new Vector2(0.06f, 0.76f),
                     interactRadius = 3.15f, orderDelta = 34, prompt = "[E] Duduk di Kursi Perjamuan"
                 });
             }
