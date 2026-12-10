@@ -990,8 +990,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
         interiorBackdropSr.color = new Color(0.03f, 0.015f, 0.06f, 1f);
         interiorBackdropSr.sortingOrder = -500;
 
+        Sprite frameSpr = CreateSolidSprite();
+        var frameGo = new GameObject("HallStoneFrame_Border");
+        frameGo.transform.SetParent(root, false);
+        frameGo.transform.position = new Vector3(0f, -0.35f, 0f);
+        frameGo.transform.localScale = new Vector3(40.2f, 14.8f, 1f);
+        var frameSr = frameGo.AddComponent<SpriteRenderer>();
+        frameSr.sprite = frameSpr;
+        frameSr.color = new Color(0.14f, 0.12f, 0.18f, 1f);
+        frameSr.sortingOrder = -450;
+
         Sprite tileMarble = Resources.Load<Sprite>("Story/Childhood/Env/tile_marble_check");
-        Sprite tileBorder = Resources.Load<Sprite>("Story/Childhood/Env/tile_carpet_border");
         Sprite tileCrestAu = Resources.Load<Sprite>("Story/Childhood/Env/tile_crest_gold");
 
         const float stepX = 3.00f;
@@ -1002,75 +1011,92 @@ public class ChildhoodFlashbackController : MonoBehaviour
             for (int iy = -2; iy <= 2; iy++)
             {
                 float gy = iy * stepY - 1.2f;
-                Sprite spr = tileMarble;
-                if (Mathf.Abs(ix) <= 1 && iy >= 0) spr = tileCrestAu ?? tileMarble;
-                else if (Mathf.Abs(ix) == 2 || iy == -2) spr = tileBorder ?? tileMarble;
-                if (spr == null) continue;
-
+                if (tileMarble == null) continue;
                 var tGo = new GameObject("IndoorFloorTile");
                 tGo.transform.SetParent(root, false);
                 tGo.transform.position = new Vector3(gx, gy, 0f);
                 tGo.transform.localScale = new Vector3(3.2f, 3.2f, 1f);
                 var tsr = tGo.AddComponent<SpriteRenderer>();
-                tsr.sprite = spr;
+                tsr.sprite = tileMarble;
                 tsr.sortingOrder = -420;
             }
+        }
+        if (tileCrestAu != null)
+        {
+            var cCrest = new GameObject("ThroneThresholdCrest");
+            cCrest.transform.SetParent(root, false);
+            cCrest.transform.position = new Vector3(0.0f, 3.72f, 0f);
+            cCrest.transform.localScale = new Vector3(3.2f, 3.2f, 1f);
+            var csr = cCrest.AddComponent<SpriteRenderer>();
+            csr.sprite = tileCrestAu;
+            csr.sortingOrder = -410;
         }
 
         Sprite carpetCrimson = Resources.Load<Sprite>("Story/Childhood/Env/carpet_crimson");
         if (carpetCrimson != null)
         {
-            for (float cy = -5.8f; cy <= 3.2f; cy += 2.25f)
+            for (int i = 0; i < 5; i++)
             {
-                var cGo = new GameObject("ThroneAxisCarpet");
+                var cGo = new GameObject("ThroneAxisCarpet_" + i);
                 cGo.transform.SetParent(root, false);
-                cGo.transform.position = new Vector3(0.0f, cy, 0f);
-                cGo.transform.localScale = new Vector3(3.6f, 3.3f, 1f);
+                cGo.transform.position = new Vector3(0.0f, -6.0f + i * 2.15f, 0f);
+                cGo.transform.localScale = new Vector3(3.55f, 3.55f, 1f);
                 var csr = cGo.AddComponent<SpriteRenderer>();
                 csr.sprite = carpetCrimson;
                 csr.sortingOrder = -355;
             }
         }
 
-        Sprite wingRunnerP = Resources.Load<Sprite>("Story/Childhood/Env/carpet_runner_purple");
-        Sprite wingRunnerC = Resources.Load<Sprite>("Story/Childhood/Env/carpet_runner_crimson");
-        for (int i = 0; i < 3; i++)
-        {
-            if (wingRunnerP != null)
-            {
-                var wp = new GameObject("WestWingRunner_" + i);
-                wp.transform.SetParent(root, false);
-                wp.transform.position = new Vector3(-14.2f + i * 3.15f, -1.2f, 0f);
-                wp.transform.localScale = new Vector3(3.35f, 3.35f, 1f);
-                var wsr = wp.AddComponent<SpriteRenderer>();
-                wsr.sprite = wingRunnerP;
-                wsr.sortingOrder = -360;
-            }
-            if (wingRunnerC != null)
-            {
-                var ep = new GameObject("EastWingRunner_" + i);
-                ep.transform.SetParent(root, false);
-                ep.transform.position = new Vector3(7.9f + i * 3.15f, -1.2f, 0f);
-                ep.transform.localScale = new Vector3(3.35f, 3.35f, 1f);
-                var esr = ep.AddComponent<SpriteRenderer>();
-                esr.sprite = wingRunnerC;
-                esr.sortingOrder = -360;
-            }
-        }
+        float[] wallXs = { -17.2f, -12.6f, -8.0f, -3.4f, 3.4f, 8.0f, 12.6f, 17.2f };
+        for (int i = 0; i < wallXs.Length; i++)
+            SpawnEnvProp(root, "IndoorWallArch_" + i, "Story/Childhood/Env/double_arch_top", new Vector2(wallXs[i], 5.95f), 5.5f, -310, false);
 
-        for (float wx = -17.0f; wx <= 17.0f; wx += 4.25f)
-        {
-            if (Mathf.Abs(wx) < 2.5f) continue;
-            SpawnEnvProp(root, "IndoorWallArch", "Story/Childhood/Env/double_arch_open", new Vector2(wx, 6.2f), 4.6f, -310, false);
-        }
+        SpawnEnvProp(root, "Throne_AlcoveDais", "Story/Childhood/Env/alcove_dais", new Vector2(0.0f, 5.55f), 4.9f, -260, false);
+        SpawnEnvProp(root, "Royal_Throne", "Story/Childhood/Env/throne_royal", new Vector2(0.0f, 4.70f), 4.1f, 0, true, -1.6f);
+        SpawnEnvProp(root, "Banner_ThroneL", "Story/Childhood/Env/banner_fleur_1", new Vector2(-3.25f, 6.00f), 2.8f, -230, false);
+        SpawnEnvProp(root, "Banner_ThroneR", "Story/Childhood/Env/banner_fleur_1", new Vector2( 3.25f, 6.00f), 2.8f, -230, false);
+        SpawnGlowProp(root, "StainedGlass_L1", "Story/Childhood/Env/stained_glass_1", new Vector2(-7.8f, 5.98f), 2.65f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
+        SpawnGlowProp(root, "StainedGlass_R1", "Story/Childhood/Env/stained_glass_1", new Vector2( 7.8f, 5.98f), 2.65f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
+        SpawnEnvProp(root, "Curtain_L1", "Story/Childhood/Env/curtain_crimson", new Vector2(-14.6f, 6.20f), 3.5f, -225, false);
+        SpawnEnvProp(root, "Banner_WestCenter", "Story/Childhood/Env/banner_royal_crest", new Vector2(-14.6f, 5.80f), 2.4f, -230, false);
+        SpawnEnvProp(root, "WallShield_L", "Story/Childhood/Env/wall_shield_purple", new Vector2(-17.4f, 6.05f), 2.5f, -230, false);
+        SpawnEnvProp(root, "WallShield_R", "Story/Childhood/Env/wall_shield_purple", new Vector2( 14.8f, 6.10f), 2.6f, -230, false);
+        SpawnEnvProp(root, "Pillar_In_NL1", "Story/Childhood/Env/pillar_gold_3", new Vector2( -4.8f,  4.85f), 5.0f, 0, true, -2.1f);
+        SpawnEnvProp(root, "Pillar_In_NR1", "Story/Childhood/Env/pillar_gold_3", new Vector2(  4.8f,  4.85f), 5.0f, 0, true, -2.1f);
+        SpawnEnvProp(root, "Pillar_In_NL2", "Story/Childhood/Env/pillar_gold_1", new Vector2(-10.8f,  4.85f), 5.0f, 0, true, -2.1f);
+        SpawnEnvProp(root, "Pillar_In_NR2", "Story/Childhood/Env/pillar_gold_2", new Vector2( 10.4f,  4.85f), 5.0f, 0, true, -2.1f);
+        SpawnEnvProp(root, "Pillar_Corner_NW", "Story/Childhood/Env/pillar_gold_2", new Vector2(-19.0f,  4.85f), 5.0f, 0, true, -2.1f);
+        SpawnEnvProp(root, "Pillar_Corner_NE", "Story/Childhood/Env/pillar_gold_1", new Vector2( 19.0f,  4.85f), 5.0f, 0, true, -2.1f);
+        SpawnEnvProp(root, "Pillar_In_SL", "Story/Childhood/Env/pillar_gold_2", new Vector2( -4.8f, -3.20f), 4.8f, 0, true, -2.0f);
+        SpawnEnvProp(root, "Pillar_In_SR", "Story/Childhood/Env/pillar_gold_1", new Vector2(  4.8f, -3.20f), 4.8f, 0, true, -2.0f);
+        SpawnEnvProp(root, "Pillar_Corner_SW", "Story/Childhood/Env/pillar_gold_1", new Vector2(-19.0f, -5.00f), 4.5f, 0, true, -2.0f);
+        SpawnEnvProp(root, "Pillar_Corner_SE", "Story/Childhood/Env/pillar_gold_2", new Vector2( 19.0f, -5.00f), 4.5f, 0, true, -2.0f);
+        SpawnEnvProp(root, "ThroneGriffin_L", "Story/Childhood/Env/statue_griffin_l", new Vector2(-2.9f, 3.0f), 3.0f, 0, true, -1.0f);
+        SpawnEnvProp(root, "ThroneGriffin_R", "Story/Childhood/Env/statue_griffin_r", new Vector2( 2.9f, 3.0f), 3.0f, 0, true, -1.0f);
+        SpawnEnvProp(root, "ThroneBrazier_L", "Story/Childhood/Env/brazier_bowl_1", new Vector2(-2.8f, 0.4f), 2.6f, 0, true, -0.55f);
+        SpawnEnvProp(root, "ThroneBrazier_R", "Story/Childhood/Env/brazier_bowl_1", new Vector2( 2.8f, 0.4f), 2.6f, 0, true, -0.55f);
+        SpawnEnvProp(root, "HallArmor_L1", "Story/Childhood/Env/armor_guard_1", new Vector2(-3.5f, -1.6f), 2.6f, 0, true, -0.8f);
+        SpawnEnvProp(root, "HallArmor_R1", "Story/Childhood/Env/armor_guard_2", new Vector2( 3.5f, -1.6f), 2.6f, 0, true, -0.8f);
+        SpawnEnvProp(root, "HallArmor_L2", "Story/Childhood/Env/armor_guard_3", new Vector2(-3.5f, -4.6f), 2.6f, 0, true, -0.8f);
+        SpawnEnvProp(root, "HallArmor_R2", "Story/Childhood/Env/armor_guard_1", new Vector2( 3.5f, -4.6f), 2.6f, 0, true, -0.8f);
 
-        SpawnEnvProp(root, "Throne_AlcoveDais", "Story/Childhood/Env/alcove_dais", new Vector2(0.0f, 6.2f), 5.4f, -260, false);
-        SpawnEnvProp(root, "Royal_Throne", "Story/Childhood/Env/throne_royal", new Vector2(0.0f, 5.0f), 4.6f, 0, true, -1.6f);
-        SpawnGlowProp(root, "StainedGlass_L1", "Story/Childhood/Env/stained_glass_1", new Vector2(-7.4f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
-        SpawnGlowProp(root, "StainedGlass_R1", "Story/Childhood/Env/stained_glass_1", new Vector2( 7.4f, 6.6f), 5.0f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
-        SpawnEnvProp(root, "WallShield_L", "Story/Childhood/Env/wall_shield_purple", new Vector2(-16.8f, 6.2f), 3.1f, -230, false);
-        SpawnEnvProp(root, "WallShield_R", "Story/Childhood/Env/wall_shield_purple", new Vector2( 16.8f, 6.2f), 3.1f, -230, false);
-        SpawnEnvProp(root, "GrandStair_Indoor", "Story/Childhood/Env/grand_stair_purple", new Vector2(14.8f, 2.1f), 4.2f, 0, true, -1.8f);
+        SpawnEnvProp(root, "BanquetTable_N", "Story/Childhood/Env/table_banquet_chairs", new Vector2(-12.6f, 0.8f), 3.6f, 0, true, -0.95f);
+        SpawnEnvProp(root, "Table_Purple_S", "Story/Childhood/Env/table_purple_cloth", new Vector2(-12.6f, -4.0f), 3.3f, 0, true, -0.75f);
+        SpawnEnvProp(root, "BookPedestal_1", "Story/Childhood/Env/book_pedestal_1", new Vector2(-17.0f,  2.0f), 2.7f, 0, true, -0.6f);
+        SpawnEnvProp(root, "BookPedestal_2", "Story/Childhood/Env/book_pedestal_2", new Vector2(-17.0f, -1.4f), 2.7f, 0, true, -0.6f);
+        SpawnEnvProp(root, "RoyalChest_W", "Story/Childhood/Env/chest_gold", new Vector2(-17.6f, -4.9f), 2.6f, 0, true, -0.5f);
+        SpawnEnvProp(root, "Plant_W1", "Story/Childhood/Env/plant_indoor_tall", new Vector2(-18.1f,  3.3f), 2.6f, 0, true, -0.8f);
+        SpawnEnvProp(root, "Plant_W2", "Story/Childhood/Env/plant_indoor_1",    new Vector2( -7.2f, -5.2f), 2.6f, 0, true, -0.6f);
+        SpawnGlowProp(root, "Candelabra_W", "Story/Childhood/Env/candelabra", new Vector2(-7.8f, 2.2f), 3.0f, Vector3.zero, new Color(1f, 0.72f, 0.92f, 0.40f));
+
+        SpawnEnvProp(root, "GrandStair_Indoor", "Story/Childhood/Env/grand_stair_purple", new Vector2(15.0f, 1.85f), 3.9f, 0, true, -1.8f);
+        SpawnEnvProp(root, "Table_East", "Story/Childhood/Env/table_purple_cloth", new Vector2(12.6f, -4.0f), 3.3f, 0, true, -0.75f);
+        SpawnEnvProp(root, "BookPedestal_E", "Story/Childhood/Env/book_pedestal_1", new Vector2(7.8f, -1.4f), 2.7f, 0, true, -0.6f);
+        SpawnEnvProp(root, "RoyalChest_E", "Story/Childhood/Env/chest_gold", new Vector2(17.6f, -4.9f), 2.6f, 0, true, -0.5f);
+        SpawnEnvProp(root, "Plant_E1", "Story/Childhood/Env/plant_indoor_2", new Vector2(17.8f, -2.0f), 2.6f, 0, true, -0.6f);
+        SpawnEnvProp(root, "Plant_E2", "Story/Childhood/Env/plant_indoor_1", new Vector2( 7.2f, -5.2f), 2.6f, 0, true, -0.6f);
+        SpawnGlowProp(root, "Candelabra_E", "Story/Childhood/Env/candelabra", new Vector2(7.8f, 2.2f), 3.0f, Vector3.zero, new Color(1f, 0.72f, 0.92f, 0.40f));
+
         SpawnEnvProp(root, "SouthDoor_Arch", "Story/Childhood/Env/arch_stone_open", new Vector2(0.0f, -7.2f), 4.5f, 190, false);
         for (int i = 0; i < 5; i++)
         {
