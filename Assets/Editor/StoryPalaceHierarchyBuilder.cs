@@ -52,24 +52,27 @@ public static class StoryPalaceHierarchyBuilder
         ChildhoodFlashbackController ctrl = scGo.GetComponent<ChildhoodFlashbackController>();
         if (ctrl == null) ctrl = scGo.AddComponent<ChildhoodFlashbackController>();
 
-        GameObject townRoot      = BuildArea0Town(out GameObject townBeacon);
-        GameObject courtyardRoot = BuildArea1Courtyard(out GameObject keepBeacon);
-        GameObject interiorRoot  = BuildArea2Interior(out GameObject riftRoot);
-        GameObject aetherGo      = BuildYoungAether();
-        GameObject eloraGo       = BuildYoungElora();
-        GameObject waypointsRoot = BuildWaypointsAndTriggers();
+        GameObject townRoot       = BuildArea0Town(out GameObject townBeacon);
+        GameObject courtyardRoot  = BuildArea1Courtyard(out GameObject keepBeacon);
+        GameObject interiorRoot   = BuildArea2Interior(out GameObject riftRoot);
+        GameObject upperFloorRoot = BuildArea3UpperFloor();
+        GameObject aetherGo       = BuildYoungAether();
+        GameObject eloraGo        = BuildYoungElora();
+        GameObject waypointsRoot  = BuildWaypointsAndTriggers();
         BuildAmbientMotes();
 
         // Mulai dengan Area 0 (Kota Asteria Siang) aktif di Edit Mode
         townRoot.SetActive(true);
         courtyardRoot.SetActive(false);
         interiorRoot.SetActive(false);
+        upperFloorRoot.SetActive(false);
 
         // Sambungkan semua referensi SerializeField pada ChildhoodFlashbackController
         var so = new SerializedObject(ctrl);
         so.FindProperty("townRoot").objectReferenceValue              = townRoot;
         so.FindProperty("courtyardRoot").objectReferenceValue         = courtyardRoot;
         so.FindProperty("interiorRoot").objectReferenceValue          = interiorRoot;
+        so.FindProperty("upperFloorRoot").objectReferenceValue        = upperFloorRoot;
         so.FindProperty("playerTr").objectReferenceValue              = aetherGo.transform;
         so.FindProperty("eloraTr").objectReferenceValue               = eloraGo.transform;
         so.FindProperty("townGateBeaconMarker").objectReferenceValue  = townBeacon;
@@ -111,14 +114,22 @@ public static class StoryPalaceHierarchyBuilder
         ToggleAreaPreview(2);
     }
 
+    [MenuItem("Tools/Story/Preview Area 3 - Lorong Mewah & Kamar Tidur")]
+    public static void PreviewArea3UpperFloor()
+    {
+        ToggleAreaPreview(3);
+    }
+
     private static void ToggleAreaPreview(int zoneIndex)
     {
         var a0 = FindInActiveScene("Area0_KotaAsteria");
         var a1 = FindInActiveScene("Area1_HalamanIstana");
         var a2 = FindInActiveScene("Area2_DalamIstana");
+        var a3 = FindInActiveScene("Area3_LorongDanKamar");
         if (a0 != null) a0.SetActive(zoneIndex == 0);
         if (a1 != null) a1.SetActive(zoneIndex == 1);
         if (a2 != null) a2.SetActive(zoneIndex == 2);
+        if (a3 != null) a3.SetActive(zoneIndex == 3);
 
         if (SceneView.lastActiveSceneView != null)
         {
@@ -141,8 +152,8 @@ public static class StoryPalaceHierarchyBuilder
     {
         string[] names =
         {
-            "Area0_KotaAsteria", "Area1_HalamanIstana", "Area2_DalamIstana", "YoungAether",
-            "YoungElora", "Story_Waypoints_And_Triggers", "Palace_AmbientMotes"
+            "Area0_KotaAsteria", "Area1_HalamanIstana", "Area2_DalamIstana", "Area3_LorongDanKamar",
+            "YoungAether", "YoungElora", "Story_Waypoints_And_Triggers", "Palace_AmbientMotes"
         };
         foreach (string n in names)
         {
@@ -783,7 +794,7 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(hallGroup, "Curtain_L1", "curtain_crimson", new Vector2(-14.6f, 6.20f), 3.5f, -225, false);
         SpawnProp(hallGroup, "Banner_WestCenter", "banner_royal_crest", new Vector2(-14.6f, 5.80f), 2.4f, -230, false);
         SpawnProp(hallGroup, "WallShield_L", "wall_shield_purple", new Vector2(-17.4f, 6.05f), 2.5f, -230, false);
-        SpawnProp(hallGroup, "WallShield_R", "wall_shield_purple", new Vector2( 14.8f, 6.10f), 2.6f, -230, false);
+        SpawnProp(hallGroup, "WallShield_R", "wall_shield_purple", new Vector2(-10.4f, 6.10f), 2.5f, -230, false);
 
         SpawnProp(hallGroup, "Pillar_In_NL1", "pillar_gold_3", new Vector2( -4.8f,  4.85f), 5.0f, 0, true, -2.1f);
         SpawnProp(hallGroup, "Pillar_In_NR1", "pillar_gold_3", new Vector2(  4.8f,  4.85f), 5.0f, 0, true, -2.1f);
@@ -817,10 +828,12 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(westGroup, "Plant_W2", "plant_indoor_1",    new Vector2( -7.2f, -5.2f), 2.6f, 0, true, -0.6f);
         SpawnGlowProp(westGroup, "Candelabra_W", "candelabra", new Vector2(-7.8f, 2.2f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(1f, 0.72f, 0.92f, 0.40f));
 
-        // 4. Sayap Timur Dalam Istana (Tangga Agung & Galeri Pusaka)
+        // 4. Sayap Timur Dalam Istana (Tangga Agung Lurus ke Atas -> Lorong & Kamar + Galeri Pusaka)
         var eastGroup = new GameObject("EastWing_GrandStair").transform;
         eastGroup.SetParent(root, false);
-        SpawnProp(eastGroup, "GrandStair_Indoor", "grand_stair_purple", new Vector2(15.0f, 1.85f), 3.9f, 0, true, -1.8f);
+        SpawnProp(eastGroup, "Stair_UpperArchDoor", "arch_stone_open", new Vector2(14.9f, 5.15f), 4.2f, -215, false);
+        SpawnProp(eastGroup, "GrandStair_Indoor", "grand_stair_straight_up", new Vector2(14.9f, 2.25f), 3.55f, -220, false);
+        var mkUp = CreateWorldText(eastGroup, "StairUp_EnterMarker", "[ NAIK KE LORONG & KAMAR ]", new Vector3(14.9f, 6.05f, 0f), 3.2f, 220);
         SpawnProp(eastGroup, "Table_East", "table_purple_cloth", new Vector2(12.6f, -4.0f), 3.3f, 0, true, -0.75f);
         SpawnProp(eastGroup, "BookPedestal_E", "book_pedestal_1", new Vector2(7.8f, -1.4f), 2.7f, 0, true, -0.6f);
         SpawnProp(eastGroup, "RoyalChest_E", "chest_gold", new Vector2(17.6f, -4.9f), 2.6f, 0, true, -0.5f);
@@ -839,10 +852,11 @@ public static class StoryPalaceHierarchyBuilder
             SpawnProp(southGroup, "SouthRail_R" + i, "balustrade_long", new Vector2( bx, -7.4f), 3.4f, 190, false);
         }
 
-        // 6. Colliders Batas Luar Area 2 (Seluruh tahta, meja, tangga agung, & pagar membawa BoxCollider2D sendiri!)
+        // 6. Colliders Batas Luar Area 2 (Celahan x=13.6..16.1 dibuka lurus untuk naik tangga atas!)
         var colGroup = new GameObject("Interior_Colliders").transform;
         colGroup.SetParent(root, false);
-        CreateBoxCol(colGroup, "Col_NorthWall", new Vector2(0.0f, 4.4f), new Vector2(44.0f, 2.2f));
+        CreateBoxCol(colGroup, "Col_NorthWall_Main", new Vector2(-4.2f, 4.4f), new Vector2(35.6f, 2.2f));
+        CreateBoxCol(colGroup, "Col_NorthWall_EastEdge", new Vector2(18.9f, 4.4f), new Vector2(5.6f, 2.2f));
         CreateBoxCol(colGroup, "Col_SouthWall_L", new Vector2(-11.4f, -7.7f), new Vector2(19.0f, 1.8f));
         CreateBoxCol(colGroup, "Col_SouthWall_R", new Vector2( 11.4f, -7.7f), new Vector2(19.0f, 1.8f));
         CreateBoxCol(colGroup, "Col_WestWall", new Vector2(-20.8f, -1.5f), new Vector2(2.0f, 18.0f));
@@ -859,6 +873,178 @@ public static class StoryPalaceHierarchyBuilder
         if (vortex != null)
             CreateTile(riftRoot.transform, "RiftSwirl", vortex, Vector2.zero, 2.5f, 61, new Color(0.88f, 0.25f, 1f, 0.95f));
         riftRoot.SetActive(false);
+
+        return rootGo;
+    }
+
+    private static GameObject BuildArea3UpperFloor()
+    {
+        var rootGo = new GameObject("Area3_LorongDanKamar");
+        Transform root = rootGo.transform;
+
+        // 0. Latar belakang gelap mewah
+        CreateTileScaled(root, "UpperDarkBackdrop", LoadEnv("solid_white_4x4"), new Vector2(0f, 3.5f), new Vector2(78f, 44f), -500);
+        var bgSr = root.Find("UpperDarkBackdrop").GetComponent<SpriteRenderer>();
+        if (bgSr != null) bgSr.color = new Color(0.04f, 0.02f, 0.07f, 1f);
+
+        // 1. Lantai Lorong Marmer & Karpet Ungu-Emas (Pitch 2.60f agar presisi tanpa celah)
+        var floorGroup = new GameObject("Floor_CorridorAndBedrooms").transform;
+        floorGroup.SetParent(root, false);
+
+        for (int ix = -7; ix <= 7; ix++)
+        {
+            float gx = ix * 2.60f;
+            for (int iy = -2; iy <= 0; iy++)
+            {
+                float gy = iy * 2.60f;
+                string tile = "lux_floor_marble";
+                if (iy == -1 && ix >= -6 && ix <= 6)
+                {
+                    if (ix == 0) tile = "lux_carpet_t_south";
+                    else if (ix == -4 || ix == 4) tile = "lux_carpet_t_north";
+                    else tile = "lux_carpet_h";
+                }
+                else if (iy == 0 && (ix == -4 || ix == 4))
+                {
+                    tile = "lux_carpet_v";
+                }
+                else if (iy == -2 && ix == 0)
+                {
+                    tile = "lux_carpet_v";
+                }
+                CreateTile(floorGroup, "HallTile_" + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.35f, -410);
+            }
+        }
+
+        // Lantai Parket Kayu Kamar Aether (Barat: ix=-7..-1) & Kamar Elora (Timur: ix=+1..+7)
+        for (int room = 0; room < 2; room++)
+        {
+            int xStart = room == 0 ? -7 : 1;
+            int xEnd   = room == 0 ? -1 : 7;
+            string pfx = room == 0 ? "AetherParquet_" : "EloraParquet_";
+            for (int ix = xStart; ix <= xEnd; ix++)
+            {
+                float gx = ix * 2.60f;
+                for (int iy = 1; iy <= 3; iy++)
+                {
+                    float gy = iy * 2.60f;
+                    string tile = ((room == 0 && ix == -4 && iy == 1) || (room == 1 && ix == 4 && iy == 1))
+                        ? "lux_carpet_v"
+                        : "lux_parquet";
+                    CreateTile(floorGroup, pfx + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.35f, -410);
+                }
+            }
+        }
+
+        // Permadani mewah di tengah masing-masing kamar
+        CreateTile(floorGroup, "Rug_AetherRoom", LoadEnv("lux_rug_ornate"), new Vector2(-10.4f, 6.4f), 4.6f, -355);
+        CreateTile(floorGroup, "Rug_EloraRoom",  LoadEnv("lux_rug_ornate"), new Vector2( 10.4f, 6.4f), 4.6f, -355);
+
+        // 2. Dinding Pembatas Lorong & Pintu Gerbang Terpisah ke Kamar Aether (-10.4) dan Kamar Elora (+10.4)
+        var corWalls = new GameObject("Corridor_Walls_And_Decor").transform;
+        corWalls.SetParent(root, false);
+
+        for (int ix = -7; ix <= 7; ix++)
+        {
+            float wx = ix * 2.60f;
+            string wallKey;
+            if (ix == -4 || ix == 4)       wallKey = "lux_wall_arch_door";
+            else if (ix == 0)              wallKey = "lux_wall_banner";
+            else if (ix == -2 || ix == 2)  wallKey = "lux_wall_torch";
+            else if (ix == -6 || ix == 6)  wallKey = "lux_wall_win_curtain";
+            else if (ix == -5 || ix == 5)  wallKey = "lux_wall_sconce";
+            else                           wallKey = "lux_wall_niche";
+
+            SpawnProp(corWalls, "HallNorthWall_" + ix, wallKey, new Vector2(wx, 2.45f), 3.15f, -260, false);
+        }
+
+        // Label Pintu Kamar di atas masing-masing gerbang
+        CreateWorldText(corWalls, "Sign_RoomAether", "KAMAR AETHER", new Vector3(-10.4f, 3.95f, 0f), 3.2f, 220);
+        CreateWorldText(corWalls, "Sign_RoomElora",  "KAMAR ELORA",  new Vector3( 10.4f, 3.95f, 0f), 3.2f, 220);
+
+        // Dekorasi Lorong Istana Mewah (Pilar, Ksatria Emas, Bangku Marmer, Jam, Lukisan, Lampu Gantung, Tangga Turun)
+        SpawnProp(corWalls, "HallPortrait_Center", "lux_portrait",   new Vector2(  0.0f,  1.25f), 2.55f, -225, false);
+        SpawnProp(corWalls, "HallClock_L",         "lux_clock",      new Vector2( -2.2f,  1.05f), 2.55f, 0, true, -1.0f);
+        SpawnProp(corWalls, "HallClock_R",         "lux_clock",      new Vector2(  2.2f,  1.05f), 2.55f, 0, true, -1.0f);
+        SpawnProp(corWalls, "HallBench_W",         "lux_bench_marble", new Vector2(-5.2f, 0.35f), 2.65f, 0, true, -0.45f);
+        SpawnProp(corWalls, "HallBench_E",         "lux_bench_marble", new Vector2( 5.2f, 0.35f), 2.65f, 0, true, -0.45f);
+        SpawnProp(corWalls, "HallKnight_L1",       "lux_knight_gold", new Vector2(-7.8f,  0.55f), 2.35f, 0, true, -0.95f);
+        SpawnProp(corWalls, "HallKnight_R1",       "lux_knight_gold", new Vector2( 7.8f,  0.55f), 2.35f, 0, true, -0.95f);
+        SpawnProp(corWalls, "HallKnight_L2",       "lux_knight_gold", new Vector2(-13.0f, 0.55f), 2.35f, 0, true, -0.95f);
+        SpawnProp(corWalls, "HallKnight_R2",       "lux_knight_gold", new Vector2( 13.0f, 0.55f), 2.35f, 0, true, -0.95f);
+        SpawnProp(corWalls, "HallPlant_NW",        "lux_plant_1",     new Vector2(-16.2f, 0.45f), 2.40f, 0, true, -0.70f);
+        SpawnProp(corWalls, "HallPlant_NE",        "lux_plant_2",     new Vector2( 16.2f, 0.45f), 2.40f, 0, true, -0.70f);
+        SpawnGlowProp(corWalls, "HallBrazier_L",   "lux_brazier",     new Vector2( -2.4f,-4.35f), 2.55f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
+        SpawnGlowProp(corWalls, "HallBrazier_R",   "lux_brazier",     new Vector2(  2.4f,-4.35f), 2.55f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
+        SpawnGlowProp(corWalls, "HallChandelier_L","lux_chandelier",  new Vector2(-10.4f,-0.80f), 2.75f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f));
+        SpawnGlowProp(corWalls, "HallChandelier_C","lux_chandelier",  new Vector2(  0.0f,-0.80f), 2.75f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f));
+        SpawnGlowProp(corWalls, "HallChandelier_R","lux_chandelier",  new Vector2( 10.4f,-0.80f), 2.75f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f));
+
+        // Tangga Turun kembali ke Ruang Tahta di bagian bawah-tengah lorong
+        SpawnProp(corWalls, "UpperStair_Down", "grand_stair_top_down", new Vector2(0.0f, -5.20f), 3.45f, -220, false);
+        CreateWorldText(corWalls, "StairDown_ExitMarker", "[ TURUN KE RUANG TAHTA ]", new Vector3(0.0f, -6.55f, 0f), 3.1f, 220);
+        for (int i = 0; i < 6; i++)
+        {
+            float rx = 3.2f + i * 2.75f;
+            SpawnProp(corWalls, "CorSouthRail_L" + i, "lux_balustrade", new Vector2(-rx, -5.85f), 3.2f, 190, false);
+            SpawnProp(corWalls, "CorSouthRail_R" + i, "lux_balustrade", new Vector2( rx, -5.85f), 3.2f, 190, false);
+        }
+
+        // 3. KAMAR AETHER (Sayap Barat, X: -18.5 .. -2.6, Y: +3.8 .. +9.2)
+        var roomAe = new GameObject("Bedroom_Aether_West").transform;
+        roomAe.SetParent(root, false);
+        for (int ix = -7; ix <= -1; ix++)
+        {
+            string wk = (ix == -5) ? "lux_bed_wall_curtain" : ((ix == -3) ? "lux_bed_wall_arch" : "lux_bed_wall_plain");
+            SpawnProp(roomAe, "AetherNorthWall_" + ix, wk, new Vector2(ix * 2.60f, 9.65f), 3.15f, -260, false);
+        }
+        SpawnGlowProp(roomAe, "Aether_Fireplace", "lux_fireplace",   new Vector2(-13.8f, 8.95f), 3.05f, new Vector3(0f,-0.25f, 0f), new Color(1.0f, 0.62f, 0.25f, 0.45f));
+        SpawnProp(roomAe, "Aether_Wardrobe",    "lux_wardrobe",    new Vector2(-17.4f, 8.30f), 2.85f, 0, true, -1.1f);
+        SpawnProp(roomAe, "Aether_Bed",         "lux_bed_single_a",new Vector2( -6.2f, 8.05f), 2.85f, 0, true, -1.1f);
+        SpawnProp(roomAe, "Aether_Nightstand",  "lux_nightstand_lamp", new Vector2(-3.4f, 8.35f), 2.40f, 0, true, -0.55f);
+        SpawnProp(roomAe, "Aether_StudyDesk",   "lux_desk_study",  new Vector2(-15.6f, 5.75f), 2.75f, 0, true, -0.95f);
+        SpawnProp(roomAe, "Aether_Chest",       "lux_chest_purple",new Vector2( -4.2f, 4.45f), 2.55f, 0, true, -0.55f);
+        SpawnProp(roomAe, "Aether_Plant",       "lux_plant_1",     new Vector2(-17.6f, 4.45f), 2.35f, 0, true, -0.65f);
+
+        // 4. KAMAR ELORA (Sayap Timur, X: +1.3 .. +18.5, Y: +3.8 .. +9.2)
+        var roomEl = new GameObject("Bedroom_Elora_East").transform;
+        roomEl.SetParent(root, false);
+        for (int ix = 1; ix <= 7; ix++)
+        {
+            string wk = (ix == 4) ? "lux_bed_wall_curtain" : ((ix == 6) ? "lux_bed_wall_arch" : "lux_bed_wall_plain");
+            SpawnProp(roomEl, "EloraNorthWall_" + ix, wk, new Vector2(ix * 2.60f, 9.65f), 3.15f, -260, false);
+        }
+        SpawnProp(roomEl, "Elora_Wardrobe",     "lux_wardrobe",    new Vector2( 7.2f,  8.30f), 2.85f, 0, true, -1.1f);
+        SpawnProp(roomEl, "Elora_Vanity",       "lux_vanity",      new Vector2(10.6f,  8.50f), 2.85f, 0, true, -1.0f);
+        SpawnProp(roomEl, "Elora_Bed",          "lux_bed_single_b",new Vector2(15.2f,  8.05f), 2.85f, 0, true, -1.1f);
+        SpawnProp(roomEl, "Elora_Nightstand",   "lux_nightstand_book", new Vector2(17.6f, 8.35f), 2.40f, 0, true, -0.55f);
+        SpawnProp(roomEl, "Elora_Washbasin",    "lux_washbasin",   new Vector2( 3.4f,  8.40f), 2.45f, 0, true, -0.8f);
+        SpawnProp(roomEl, "Elora_SofaChaise",   "lux_sofa_chaise", new Vector2( 5.6f,  5.55f), 2.75f, 0, true, -0.75f);
+        SpawnProp(roomEl, "Elora_TeaSet",       "lux_tea_chairs",  new Vector2(14.6f,  5.10f), 2.65f, 0, true, -0.70f);
+        SpawnProp(roomEl, "Elora_Screen",       "lux_screen",      new Vector2(17.5f,  4.85f), 2.55f, 0, true, -0.80f);
+
+        // 5. Dinding Pemisah Tengah Antar Kamar (Memisahkan kamar Aether dan kamar Elora secara fisik)
+        var divWall = new GameObject("Room_Divider_Walls").transform;
+        divWall.SetParent(root, false);
+        for (int dy = 0; dy < 3; dy++)
+        {
+            SpawnProp(divWall, "CenterDividerWall_" + dy,   "lux_bed_wall_plain", new Vector2(0.0f, 4.6f + dy * 2.55f), 3.15f, -250, false);
+            SpawnProp(divWall, "CenterDividerPillar_" + dy, "lux_pillar_gold",    new Vector2(0.0f, 4.4f + dy * 2.55f), 2.95f, 0, true, -1.1f);
+        }
+
+        var colGroup = new GameObject("Upper_Colliders").transform;
+        colGroup.SetParent(root, false);
+        CreateBoxCol(colGroup, "Col_UpNorthWall",       new Vector2(  0.0f, 9.15f), new Vector2(41.0f, 1.8f));
+        CreateBoxCol(colGroup, "Col_UpWestWall",        new Vector2(-19.5f, 2.00f), new Vector2( 2.0f,18.0f));
+        CreateBoxCol(colGroup, "Col_UpEastWall",        new Vector2( 19.5f, 2.00f), new Vector2( 2.0f,18.0f));
+        CreateBoxCol(colGroup, "Col_UpSouthWall_L",     new Vector2(-10.8f,-6.20f), new Vector2(18.6f, 1.4f));
+        CreateBoxCol(colGroup, "Col_UpSouthWall_R",     new Vector2( 10.8f,-6.20f), new Vector2(18.6f, 1.4f));
+        // Pemisah Kamar & Lorong (terbuka persis di gerbang x=-10.4 dan x=+10.4)
+        CreateBoxCol(colGroup, "Col_HallBedDiv_W",      new Vector2(-15.8f, 2.25f), new Vector2( 8.2f, 1.4f));
+        CreateBoxCol(colGroup, "Col_HallBedDiv_Mid",    new Vector2(  0.0f, 2.25f), new Vector2(17.8f, 1.4f));
+        CreateBoxCol(colGroup, "Col_HallBedDiv_E",      new Vector2( 15.8f, 2.25f), new Vector2( 8.2f, 1.4f));
+        // Dinding Pemisah Kamar Aether vs Kamar Elora
+        CreateBoxCol(colGroup, "Col_BetweenBedrooms",   new Vector2(  0.0f, 6.20f), new Vector2( 2.7f, 7.6f));
 
         return rootGo;
     }
@@ -926,6 +1112,13 @@ public static class StoryPalaceHierarchyBuilder
         CreatePoint(root.transform, "Bounds_Courtyard_NE", new Vector2( 24.2f,  4.3f));
         CreatePoint(root.transform, "Bounds_Interior_SW", new Vector2(-19.2f, -6.6f));
         CreatePoint(root.transform, "Bounds_Interior_NE", new Vector2( 19.2f,  3.1f));
+
+        CreatePoint(root.transform, "Trigger_StairUpToUpperFloor", new Vector2(14.9f, 4.55f));
+        CreatePoint(root.transform, "Spawn_UpperCorridorStart",    new Vector2( 0.0f,-3.40f));
+        CreatePoint(root.transform, "Trigger_StairDownToInterior", new Vector2( 0.0f,-5.50f));
+        CreatePoint(root.transform, "Spawn_InteriorFromStairs",    new Vector2(14.9f, 0.35f));
+        CreatePoint(root.transform, "Bounds_UpperFloor_SW",        new Vector2(-18.6f,-5.8f));
+        CreatePoint(root.transform, "Bounds_UpperFloor_NE",        new Vector2( 18.6f, 8.9f));
         return root;
     }
 
@@ -1027,8 +1220,18 @@ public static class StoryPalaceHierarchyBuilder
             key.StartsWith("town_bridge") || key.StartsWith("town_drawbridge") ||
             key.StartsWith("banner_") || key.StartsWith("flag_") || key.StartsWith("spire_") ||
             key.StartsWith("curtain_") || key.StartsWith("stained_") || key.StartsWith("wall_shield") ||
-            key.StartsWith("fort_banner") || key.StartsWith("chandelier"))
+            key.StartsWith("fort_banner") || key.StartsWith("chandelier") ||
+            key.StartsWith("lux_floor_") || key.StartsWith("lux_carpet_") || key == "lux_parquet" ||
+            key == "lux_rug_ornate" || key == "lux_chandelier" || key == "lux_portrait" ||
+            key == "lux_wall_arch_door" || key == "lux_arch_open" || key == "lux_bed_wall_door")
             return;
+
+        if (key == "grand_stair_straight_up" || key == "grand_stair_top_down")
+        {
+            var cL = go.AddComponent<BoxCollider2D>(); cL.offset = new Vector2(-0.34f, 0f); cL.size = new Vector2(0.14f, 1.10f);
+            var cR = go.AddComponent<BoxCollider2D>(); cR.offset = new Vector2( 0.34f, 0f); cR.size = new Vector2(0.14f, 1.10f);
+            return;
+        }
 
         if (key == "arch_wisteria" || key == "flower_trellis_arch")
         {
@@ -1113,6 +1316,15 @@ public static class StoryPalaceHierarchyBuilder
         { off = new Vector2(0f, -0.24f); sz = new Vector2(0.24f, 0.22f); }
         else if (key.StartsWith("dummy_") || key.StartsWith("fort_dummy_") || key.StartsWith("target_") || key.StartsWith("rack_") || key.StartsWith("fort_rack_") || key.StartsWith("book_pedestal") || key.StartsWith("plant_"))
         { off = new Vector2(0f, -0.18f); sz = new Vector2(0.40f, 0.26f); }
+        else if (key == "lux_balustrade") { off = Vector2.zero; sz = new Vector2(0.84f, 0.24f); }
+        else if (key == "lux_bench_marble") { off = new Vector2(0f, -0.06f); sz = new Vector2(0.72f, 0.20f); }
+        else if (key == "lux_sofa_chaise")  { off = new Vector2(0f, -0.10f); sz = new Vector2(0.80f, 0.34f); }
+        else if (key == "lux_desk_study")   { off = new Vector2(0f, -0.16f); sz = new Vector2(0.92f, 0.44f); }
+        else if (key == "lux_tea_chairs")   { off = new Vector2(0f, -0.12f); sz = new Vector2(1.10f, 0.40f); }
+        else if (key.StartsWith("lux_bed_single") || key == "lux_bed_grand") { off = new Vector2(0f, -0.22f); sz = new Vector2(0.68f, 0.48f); }
+        else if (key == "lux_fireplace" || key == "lux_vanity" || key == "lux_wardrobe" || key == "lux_washbasin") { off = new Vector2(0f, -0.24f); sz = new Vector2(0.64f, 0.38f); }
+        else if (key == "lux_screen" || key == "lux_chest_purple" || key.StartsWith("lux_nightstand_")) { off = new Vector2(0f, -0.14f); sz = new Vector2(0.50f, 0.32f); }
+        else if (key == "lux_knight_gold" || key == "lux_pillar_gold" || key == "lux_clock" || key == "lux_brazier" || key.StartsWith("lux_plant_")) { off = new Vector2(0f, -0.26f); sz = new Vector2(0.32f, 0.26f); }
 
         if (sz.x > 0f && sz.y > 0f)
         {

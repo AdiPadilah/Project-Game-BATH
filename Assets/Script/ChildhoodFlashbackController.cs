@@ -18,6 +18,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     [SerializeField] private GameObject townRoot;
     [SerializeField] private GameObject courtyardRoot;
     [SerializeField] private GameObject interiorRoot;
+    [SerializeField] private GameObject upperFloorRoot;
     [SerializeField] private Transform playerTr;
     [SerializeField] private Transform eloraTr;
     [SerializeField] private GameObject townGateBeaconMarker;
@@ -239,6 +240,18 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private float inMaxY =   3.1f;
     private Vector2 interiorSpawnPos     = new Vector2(0.0f, -4.8f);
     private Vector2 interiorSouthDoorPos = new Vector2(0.0f, -6.35f);
+    private Vector2 stairUpPos           = new Vector2(14.9f, 4.55f);
+    private Vector2 interiorFromStairPos = new Vector2(14.9f, 0.35f);
+
+    // Upper Palace Corridor & Separated Bedrooms Bounds (Area3_LorongDanKamar)
+    private float upMinX = -18.6f;
+    private float upMaxX =  18.6f;
+    private float upMinY =  -5.8f;
+    private float upMaxY =   8.9f;
+    private Vector2 upperCorridorSpawnPos = new Vector2(0.0f, -3.40f);
+    private Vector2 stairDownPos          = new Vector2(0.0f, -5.50f);
+    private GameObject stairUpMarker;
+    private GameObject stairDownMarker;
 
     private Vector2 spotGardenTraining = new Vector2(-9.5f, -1.8f);
     private Vector2 spotFountainPlaza  = new Vector2(12.0f, -2.6f);
@@ -264,6 +277,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             BuildTownArea();
             BuildExteriorCourtyard();
             BuildInteriorPalace();
+            BuildUpperFloorArea();
             BuildYoungAether();
             BuildYoungElora();
         }
@@ -302,15 +316,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private void HidePreplacedPalaceIfAny()
     {
-        var a0 = townRoot      != null ? townRoot      : GameObject.Find("Area0_KotaAsteria");
-        var a1 = courtyardRoot != null ? courtyardRoot : GameObject.Find("Area1_HalamanIstana");
-        var a2 = interiorRoot  != null ? interiorRoot  : GameObject.Find("Area2_DalamIstana");
+        var a0 = townRoot       != null ? townRoot       : GameObject.Find("Area0_KotaAsteria");
+        var a1 = courtyardRoot  != null ? courtyardRoot  : GameObject.Find("Area1_HalamanIstana");
+        var a2 = interiorRoot   != null ? interiorRoot   : GameObject.Find("Area2_DalamIstana");
+        var a3 = upperFloorRoot != null ? upperFloorRoot : GameObject.Find("Area3_LorongDanKamar");
         var p  = playerTr      != null ? playerTr.gameObject : GameObject.Find("YoungAether");
         var e  = eloraTr       != null ? eloraTr.gameObject  : GameObject.Find("YoungElora");
         var m  = GameObject.Find("Palace_AmbientMotes");
         if (a0 != null) a0.SetActive(false);
         if (a1 != null) a1.SetActive(false);
         if (a2 != null) a2.SetActive(false);
+        if (a3 != null) a3.SetActive(false);
         if (p != null) p.SetActive(false);
         if (e != null) e.SetActive(false);
         if (m != null) m.SetActive(false);
@@ -402,11 +418,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
     // =========================================================================
     private bool TryBindSceneHierarchy()
     {
-        if (townRoot == null)      townRoot      = GameObject.Find("Area0_KotaAsteria");
-        if (courtyardRoot == null) courtyardRoot = GameObject.Find("Area1_HalamanIstana");
-        if (interiorRoot == null)  interiorRoot  = GameObject.Find("Area2_DalamIstana");
+        if (townRoot == null)       townRoot       = GameObject.Find("Area0_KotaAsteria");
+        if (courtyardRoot == null)  courtyardRoot  = GameObject.Find("Area1_HalamanIstana");
+        if (interiorRoot == null)   interiorRoot   = GameObject.Find("Area2_DalamIstana");
+        if (upperFloorRoot == null) upperFloorRoot = GameObject.Find("Area3_LorongDanKamar");
         if (courtyardRoot == null || interiorRoot == null) return false;
         if (townRoot == null) BuildTownArea();
+        if (upperFloorRoot == null) BuildUpperFloorArea();
 
         Transform tSky = townRoot.transform.Find("TownSky");
         if (tSky != null) townSkyTintSr = tSky.GetComponent<SpriteRenderer>();
@@ -507,6 +525,25 @@ public class ChildhoodFlashbackController : MonoBehaviour
         CollectPulseGlows(townRoot.transform);
         CollectPulseGlows(courtyardRoot.transform);
         CollectPulseGlows(interiorRoot.transform);
+        if (upperFloorRoot != null) CollectPulseGlows(upperFloorRoot.transform);
+
+        Transform sUpMk = interiorRoot.transform.Find("EastWing_GrandStair/StairUp_EnterMarker");
+        stairUpMarker = sUpMk != null
+            ? EnsureWorldMarkerText(sUpMk.gameObject, "[ NAIK KE LORONG & KAMAR ]", 3.1f, 220)
+            : CreateWorldMarker(interiorRoot.transform, "StairUp_EnterMarker", "[ NAIK KE LORONG & KAMAR ]", new Vector3(14.9f, 6.05f, 0f), 3.1f, 220);
+
+        if (upperFloorRoot != null)
+        {
+            Transform sDnMk = upperFloorRoot.transform.Find("Corridor_Walls_And_Decor/StairDown_ExitMarker");
+            stairDownMarker = sDnMk != null
+                ? EnsureWorldMarkerText(sDnMk.gameObject, "[ TURUN KE RUANG TAHTA ]", 3.1f, 220)
+                : CreateWorldMarker(upperFloorRoot.transform, "StairDown_ExitMarker", "[ TURUN KE RUANG TAHTA ]", new Vector3(0.0f, -6.55f, 0f), 3.1f, 220);
+
+            Transform sgAe = upperFloorRoot.transform.Find("Corridor_Walls_And_Decor/Sign_RoomAether");
+            if (sgAe != null) EnsureWorldMarkerText(sgAe.gameObject, "KAMAR AETHER", 3.2f, 220);
+            Transform sgEl = upperFloorRoot.transform.Find("Corridor_Walls_And_Decor/Sign_RoomElora");
+            if (sgEl != null) EnsureWorldMarkerText(sgEl.gameObject, "KAMAR ELORA", 3.2f, 220);
+        }
 
         motesRoot = GameObject.Find("Palace_AmbientMotes");
         if (motesRoot != null)
@@ -597,6 +634,25 @@ public class ChildhoodFlashbackController : MonoBehaviour
             inMaxX = Mathf.Max(inSw.position.x, inNe.position.x);
             inMinY = Mathf.Min(inSw.position.y, inNe.position.y);
             inMaxY = Mathf.Max(inSw.position.y, inNe.position.y);
+        }
+
+        Transform trStUp  = t.Find("Trigger_StairUpToUpperFloor");
+        Transform spUpCor = t.Find("Spawn_UpperCorridorStart");
+        Transform trStDn  = t.Find("Trigger_StairDownToInterior");
+        Transform spFromS = t.Find("Spawn_InteriorFromStairs");
+        if (trStUp  != null) stairUpPos             = trStUp.position;
+        if (spUpCor != null) upperCorridorSpawnPos  = spUpCor.position;
+        if (trStDn  != null) stairDownPos           = trStDn.position;
+        if (spFromS != null) interiorFromStairPos   = spFromS.position;
+
+        Transform upSw = t.Find("Bounds_UpperFloor_SW");
+        Transform upNe = t.Find("Bounds_UpperFloor_NE");
+        if (upSw != null && upNe != null)
+        {
+            upMinX = Mathf.Min(upSw.position.x, upNe.position.x);
+            upMaxX = Mathf.Max(upSw.position.x, upNe.position.x);
+            upMinY = Mathf.Min(upSw.position.y, upNe.position.y);
+            upMaxY = Mathf.Max(upSw.position.y, upNe.position.y);
         }
     }
 
@@ -1186,7 +1242,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "Curtain_L1", "Story/Childhood/Env/curtain_crimson", new Vector2(-14.6f, 6.20f), 3.5f, -225, false);
         SpawnEnvProp(root, "Banner_WestCenter", "Story/Childhood/Env/banner_royal_crest", new Vector2(-14.6f, 5.80f), 2.4f, -230, false);
         SpawnEnvProp(root, "WallShield_L", "Story/Childhood/Env/wall_shield_purple", new Vector2(-17.4f, 6.05f), 2.5f, -230, false);
-        SpawnEnvProp(root, "WallShield_R", "Story/Childhood/Env/wall_shield_purple", new Vector2( 14.8f, 6.10f), 2.6f, -230, false);
+        SpawnEnvProp(root, "WallShield_R", "Story/Childhood/Env/wall_shield_purple", new Vector2(-10.4f, 6.10f), 2.5f, -230, false);
         SpawnEnvProp(root, "Pillar_In_NL1", "Story/Childhood/Env/pillar_gold_3", new Vector2( -4.8f,  4.85f), 5.0f, 0, true, -2.1f);
         SpawnEnvProp(root, "Pillar_In_NR1", "Story/Childhood/Env/pillar_gold_3", new Vector2(  4.8f,  4.85f), 5.0f, 0, true, -2.1f);
         SpawnEnvProp(root, "Pillar_In_NL2", "Story/Childhood/Env/pillar_gold_1", new Vector2(-10.8f,  4.85f), 5.0f, 0, true, -2.1f);
@@ -1215,7 +1271,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "Plant_W2", "Story/Childhood/Env/plant_indoor_1",    new Vector2( -7.2f, -5.2f), 2.6f, 0, true, -0.6f);
         SpawnGlowProp(root, "Candelabra_W", "Story/Childhood/Env/candelabra", new Vector2(-7.8f, 2.2f), 3.0f, Vector3.zero, new Color(1f, 0.72f, 0.92f, 0.40f));
 
-        SpawnEnvProp(root, "GrandStair_Indoor", "Story/Childhood/Env/grand_stair_purple", new Vector2(15.0f, 1.85f), 3.9f, 0, true, -1.8f);
+        SpawnEnvProp(root, "Stair_UpperArchDoor", "Story/Childhood/Env/arch_stone_open", new Vector2(14.9f, 5.15f), 4.2f, -215, false);
+        SpawnEnvProp(root, "GrandStair_Indoor", "Story/Childhood/Env/grand_stair_straight_up", new Vector2(14.9f, 2.25f), 3.55f, -220, false);
+        stairUpMarker = CreateWorldMarker(root, "StairUp_EnterMarker", "[ NAIK KE LORONG & KAMAR ]", new Vector3(14.9f, 6.05f, 0f), 3.1f, 220);
         SpawnEnvProp(root, "Table_East", "Story/Childhood/Env/table_purple_cloth", new Vector2(12.6f, -4.0f), 3.3f, 0, true, -0.75f);
         SpawnEnvProp(root, "BookPedestal_E", "Story/Childhood/Env/book_pedestal_1", new Vector2(7.8f, -1.4f), 2.7f, 0, true, -0.6f);
         SpawnEnvProp(root, "RoyalChest_E", "Story/Childhood/Env/chest_gold", new Vector2(17.6f, -4.9f), 2.6f, 0, true, -0.5f);
@@ -1261,6 +1319,78 @@ public class ChildhoodFlashbackController : MonoBehaviour
         riftVortexRoot.SetActive(false);
 
         CreateAmbientMotes();
+    }
+
+    private void BuildUpperFloorArea()
+    {
+        upperFloorRoot = new GameObject("Area3_LorongDanKamar");
+        Transform root = upperFloorRoot.transform;
+
+        var bgGo = new GameObject("UpperDarkBackdrop");
+        bgGo.transform.SetParent(root, false);
+        bgGo.transform.position = new Vector3(0f, 3.5f, 5f);
+        bgGo.transform.localScale = new Vector3(78f, 44f, 1f);
+        var bsr = bgGo.AddComponent<SpriteRenderer>();
+        bsr.sprite = CreateSolidSprite();
+        bsr.color = new Color(0.04f, 0.02f, 0.07f, 1f);
+        bsr.sortingOrder = -500;
+
+        for (int ix = -7; ix <= 7; ix++)
+        {
+            float gx = ix * 2.60f;
+            for (int iy = -2; iy <= 0; iy++)
+            {
+                string tile = "Story/Childhood/Env/lux_floor_marble";
+                if (iy == -1 && ix >= -6 && ix <= 6)
+                    tile = ix == 0 ? "Story/Childhood/Env/lux_carpet_t_south" : ((ix == -4 || ix == 4) ? "Story/Childhood/Env/lux_carpet_t_north" : "Story/Childhood/Env/lux_carpet_h");
+                else if ((iy == 0 && (ix == -4 || ix == 4)) || (iy == -2 && ix == 0))
+                    tile = "Story/Childhood/Env/lux_carpet_v";
+                SpawnEnvProp(root, $"HallTile_{ix}_{iy}", tile, new Vector2(gx, iy * 2.60f), 3.35f, -410, false);
+            }
+            string wk = (ix == -4 || ix == 4) ? "lux_wall_arch_door" : (ix == 0 ? "lux_wall_banner" : ((ix == -2 || ix == 2) ? "lux_wall_torch" : "lux_wall_sconce"));
+            SpawnEnvProp(root, $"HallNorthWall_{ix}", "Story/Childhood/Env/" + wk, new Vector2(gx, 2.45f), 3.15f, -260, false);
+        }
+        for (int rm = 0; rm < 2; rm++)
+        {
+            int xs = rm == 0 ? -7 : 1, xe = rm == 0 ? -1 : 7, doorX = rm == 0 ? -4 : 4;
+            for (int ix = xs; ix <= xe; ix++)
+            {
+                for (int iy = 1; iy <= 3; iy++)
+                {
+                    string tile = (ix == doorX && iy == 1) ? "Story/Childhood/Env/lux_carpet_v" : "Story/Childhood/Env/lux_parquet";
+                    SpawnEnvProp(root, $"BedTile_{rm}_{ix}_{iy}", tile, new Vector2(ix * 2.60f, iy * 2.60f), 3.35f, -410, false);
+                }
+                string wk = Mathf.Abs(ix) == 5 ? "lux_bed_wall_curtain" : "lux_bed_wall_plain";
+                SpawnEnvProp(root, $"BedWall_{rm}_{ix}", "Story/Childhood/Env/" + wk, new Vector2(ix * 2.60f, 9.65f), 3.15f, -260, false);
+            }
+        }
+        SpawnEnvProp(root, "Rug_AetherRoom", "Story/Childhood/Env/lux_rug_ornate", new Vector2(-10.4f, 6.4f), 4.6f, -355, false);
+        SpawnEnvProp(root, "Rug_EloraRoom",  "Story/Childhood/Env/lux_rug_ornate", new Vector2( 10.4f, 6.4f), 4.6f, -355, false);
+        SpawnEnvProp(root, "UpperStair_Down","Story/Childhood/Env/grand_stair_top_down", new Vector2(0.0f, -5.20f), 3.45f, -220, false);
+        stairDownMarker = CreateWorldMarker(root, "StairDown_ExitMarker", "[ TURUN KE RUANG TAHTA ]", new Vector3(0.0f, -6.55f, 0f), 3.1f, 220);
+        SpawnEnvProp(root, "HallBench_W", "Story/Childhood/Env/lux_bench_marble", new Vector2(-5.2f, 0.35f), 2.65f, 0, true, -0.45f);
+        SpawnEnvProp(root, "HallBench_E", "Story/Childhood/Env/lux_bench_marble", new Vector2( 5.2f, 0.35f), 2.65f, 0, true, -0.45f);
+        SpawnEnvProp(root, "Aether_Bed", "Story/Childhood/Env/lux_bed_single_a", new Vector2(-6.2f, 8.05f), 2.85f, 0, true, -1.1f);
+        SpawnEnvProp(root, "Aether_StudyDesk", "Story/Childhood/Env/lux_desk_study", new Vector2(-15.6f, 5.75f), 2.75f, 0, true, -0.95f);
+        SpawnEnvProp(root, "Elora_Bed", "Story/Childhood/Env/lux_bed_single_b", new Vector2(15.2f, 8.05f), 2.85f, 0, true, -1.1f);
+        SpawnEnvProp(root, "Elora_SofaChaise", "Story/Childhood/Env/lux_sofa_chaise", new Vector2(5.6f, 5.55f), 2.75f, 0, true, -0.75f);
+        SpawnEnvProp(root, "Elora_TeaSet", "Story/Childhood/Env/lux_tea_chairs", new Vector2(14.6f, 5.10f), 2.65f, 0, true, -0.70f);
+        for (int dy = 0; dy < 3; dy++)
+        {
+            SpawnEnvProp(root, "DivWall_" + dy, "Story/Childhood/Env/lux_bed_wall_plain", new Vector2(0f, 4.6f + dy * 2.55f), 3.15f, -250, false);
+            SpawnEnvProp(root, "DivPil_" + dy, "Story/Childhood/Env/lux_pillar_gold", new Vector2(0f, 4.4f + dy * 2.55f), 2.95f, 0, true, -1.1f);
+        }
+        System.Action<string, Vector2, Vector2> addCol = (cname, cp, csz) => {
+            var cg = new GameObject(cname); cg.transform.SetParent(root, false); cg.transform.position = cp;
+            var b = cg.AddComponent<BoxCollider2D>(); b.size = csz;
+        };
+        addCol("Col_UpNorthWall", new Vector2(0f, 9.15f), new Vector2(41f, 1.8f));
+        addCol("Col_UpWestWall",  new Vector2(-19.5f, 2f), new Vector2(2f, 18f));
+        addCol("Col_UpEastWall",  new Vector2( 19.5f, 2f), new Vector2(2f, 18f));
+        addCol("Col_HallBedDiv_W",  new Vector2(-15.8f, 2.25f), new Vector2(8.2f, 1.4f));
+        addCol("Col_HallBedDiv_M",  new Vector2(  0.0f, 2.25f), new Vector2(17.8f, 1.4f));
+        addCol("Col_HallBedDiv_E",  new Vector2( 15.8f, 2.25f), new Vector2(8.2f, 1.4f));
+        addCol("Col_BetweenBeds",   new Vector2(  0.0f, 6.20f), new Vector2(2.7f, 7.6f));
     }
 
     private void CreateAmbientMotes()
@@ -1646,9 +1776,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private void SetZoneActive(int zone, bool instant)
     {
         activeZone = zone;
-        if (townRoot != null)      townRoot.SetActive(zone == 0);
-        if (courtyardRoot != null) courtyardRoot.SetActive(zone == 1);
-        if (interiorRoot != null)  interiorRoot.SetActive(zone == 2);
+        if (townRoot != null)       townRoot.SetActive(zone == 0);
+        if (courtyardRoot != null)  courtyardRoot.SetActive(zone == 1);
+        if (interiorRoot != null)   interiorRoot.SetActive(zone == 2);
+        if (upperFloorRoot != null) upperFloorRoot.SetActive(zone == 3);
 
         if (zone != 0 && npcTalkPrompt != null)
             npcTalkPrompt.SetActive(false);
@@ -1665,9 +1796,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 mainCam.backgroundColor = new Color(0.08f, 0.05f, 0.16f, 1f);
             }
-            else
+            else if (zone == 2)
             {
                 mainCam.backgroundColor = new Color(0.03f, 0.015f, 0.06f, 1f);
+            }
+            else
+            {
+                mainCam.backgroundColor = new Color(0.04f, 0.02f, 0.07f, 1f);
             }
         }
 
@@ -1679,8 +1814,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
                     : "Kota Asteria";
             else if (zone == 1)
                 txtZoneBadge.text = "Halaman Istana";
-            else
+            else if (zone == 2)
                 txtZoneBadge.text = "Dalam Istana";
+            else
+                txtZoneBadge.text = "Lorong Istana Mewah";
         }
     }
 
@@ -1819,6 +1956,78 @@ public class ChildhoodFlashbackController : MonoBehaviour
         isCutscene = false;
     }
 
+    private IEnumerator TransitionInteriorToUpperFloorRoutine()
+    {
+        isCutscene = true;
+        moveInput = Vector2.zero;
+        if (playerRb != null) playerRb.velocity = Vector2.zero;
+
+        AudioClip chime = Resources.Load<AudioClip>("Audio/star_1");
+        if (chime != null && sfxSource != null) sfxSource.PlayOneShot(chime, 0.65f);
+
+        yield return FadeScreenRoutine(0f, 1f, 0.38f);
+
+        SetZoneActive(3, instant: false);
+        playerTr.position = new Vector3(upperCorridorSpawnPos.x, upperCorridorSpawnPos.y, 0f);
+        lastFacing = Vector2.up;
+        playerDir = 3;
+        UpdateKidSpriteDirection(lastFacing);
+
+        if (eloraTr != null)
+        {
+            eloraTr.gameObject.SetActive(true);
+            eloraTr.position = new Vector3(upperCorridorSpawnPos.x, upperCorridorSpawnPos.y - 0.92f, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(0.0f, -0.92f);
+            eloraDir = 3;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[3][0]; eloraSr.flipX = false; }
+        }
+
+        if (mainCam != null)
+            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 3);
+
+        yield return FadeScreenRoutine(1f, 0f, 0.38f);
+        SetObjectiveText("Jelajahi Lorong Istana, Kamar Aether (Kiri) & Kamar Elora (Kanan)");
+        isCutscene = false;
+    }
+
+    private IEnumerator TransitionUpperFloorToInteriorRoutine()
+    {
+        isCutscene = true;
+        moveInput = Vector2.zero;
+        if (playerRb != null) playerRb.velocity = Vector2.zero;
+
+        yield return FadeScreenRoutine(0f, 1f, 0.38f);
+
+        SetZoneActive(2, instant: false);
+        if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
+        kingQueenStanding = false;
+        EnsureRoyalThroneMonarchs();
+        AnimateKingAndQueen();
+
+        playerTr.position = new Vector3(interiorFromStairPos.x, interiorFromStairPos.y, 0f);
+        lastFacing = Vector2.down;
+        playerDir = 0;
+        UpdateKidSpriteDirection(lastFacing);
+
+        if (eloraTr != null)
+        {
+            eloraTr.gameObject.SetActive(true);
+            eloraTr.position = new Vector3(interiorFromStairPos.x, interiorFromStairPos.y + 0.92f, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(0.0f, 0.92f);
+            eloraDir = 0;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[0][0]; eloraSr.flipX = false; }
+        }
+
+        if (mainCam != null)
+            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 2);
+
+        yield return FadeScreenRoutine(1f, 0f, 0.38f);
+        SetObjectiveText(storyStep >= 7 ? "Nikmati istana & ruang perjamuan, atau tekan [E] di Tahta" : "Temui Ayahanda Raja & Ibunda Ratu di Singgasana");
+        isCutscene = false;
+    }
+
     // =========================================================================
     // STORY & GAMEPLAY LOOP
     // =========================================================================
@@ -1876,6 +2085,26 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             Vector3 p = gateBeaconMarker.transform.position;
             gateBeaconMarker.transform.position = new Vector3(castleKeepDoorPos.x, castleKeepDoorPos.y + 1.35f + Mathf.Sin(t * 3.5f) * 0.10f, p.z);
+        }
+
+        if (stairUpMarker != null && activeZone == 2)
+        {
+            Vector3 p = stairUpMarker.transform.position;
+            stairUpMarker.transform.position = new Vector3(stairUpPos.x, stairUpPos.y + 1.50f + Mathf.Sin(t * 3.2f) * 0.08f, p.z);
+        }
+
+        if (stairDownMarker != null && activeZone == 3)
+        {
+            Vector3 p = stairDownMarker.transform.position;
+            stairDownMarker.transform.position = new Vector3(stairDownPos.x, stairDownPos.y - 1.05f + Mathf.Sin(t * 3.2f) * 0.08f, p.z);
+        }
+
+        if (activeZone == 3 && txtZoneBadge != null && playerTr != null)
+        {
+            float px = playerTr.position.x, py = playerTr.position.y;
+            if (py > 2.4f && px < -0.5f)      txtZoneBadge.text = "Kamar Pangeran Aether";
+            else if (py > 2.4f && px > 0.5f)  txtZoneBadge.text = "Kamar Putri Elora";
+            else                              txtZoneBadge.text = "Lorong Istana Mewah";
         }
 
         idleAnimPhase += Time.deltaTime;
@@ -2211,6 +2440,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         ScanZoneInteractives(townRoot, 0);
         ScanZoneInteractives(courtyardRoot, 1);
         ScanZoneInteractives(interiorRoot, 2);
+        ScanZoneInteractives(upperFloorRoot, 3);
         EnsureRoyalThroneMonarchs();
         if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
     }
@@ -2340,6 +2570,38 @@ public class ChildhoodFlashbackController : MonoBehaviour
                     root = go.transform, zone = zoneIdx,
                     aetherOffset = new Vector2(-1.18f, 0.76f), eloraOffset = new Vector2(0.06f, 0.76f),
                     interactRadius = 3.15f, orderDelta = 34, prompt = "[E] Duduk di Kursi Perjamuan"
+                });
+            }
+            else if (sprKey == "lux_bench_marble")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-0.42f, 0.24f), eloraOffset = new Vector2(0.42f, 0.24f),
+                    interactRadius = 2.65f, orderDelta = 26, prompt = "[E] Duduk di Bangku Marmer"
+                });
+            }
+            else if (sprKey == "lux_sofa_chaise")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-0.34f, 0.26f), eloraOffset = new Vector2(0.44f, 0.24f),
+                    interactRadius = 2.75f, orderDelta = 28, prompt = "[E] Duduk di Sofa Elora"
+                });
+            }
+            else if (sprKey == "lux_tea_chairs")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-0.98f, 0.26f), eloraOffset = new Vector2(0.98f, 0.26f),
+                    interactRadius = 3.15f, orderDelta = 30, prompt = "[E] Duduk di Kursi Teh"
+                });
+            }
+            else if (sprKey == "lux_desk_study")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-0.08f, -0.14f), eloraOffset = new Vector2(0.95f, -0.35f),
+                    interactRadius = 2.85f, orderDelta = 28, prompt = "[E] Duduk di Meja Belajar"
                 });
             }
             else if (sprKey == "carriage_royal" || sprKey == "town_carriage_side")
@@ -2530,7 +2792,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
             sprKey.StartsWith("drawbridge") || sprKey.StartsWith("stairs") || sprKey.StartsWith("town_bridge") ||
             sprKey.StartsWith("town_drawbridge") || sprKey.StartsWith("banner_") || sprKey.StartsWith("flag_") ||
             sprKey.StartsWith("spire_") || sprKey.StartsWith("curtain_") || sprKey.StartsWith("stained_") ||
-            sprKey.StartsWith("wall_shield") || sprKey.StartsWith("fort_banner") || sprKey.StartsWith("chandelier"))
+            sprKey.StartsWith("wall_shield") || sprKey.StartsWith("fort_banner") || sprKey.StartsWith("chandelier") ||
+            sprKey.StartsWith("lux_floor_") || sprKey.StartsWith("lux_carpet_") || sprKey == "lux_parquet" ||
+            sprKey == "lux_rug_ornate" || sprKey == "lux_chandelier" || sprKey == "lux_portrait" ||
+            sprKey == "lux_wall_arch_door" || sprKey == "lux_arch_open" || sprKey == "lux_bed_wall_door")
             return false;
 
         return true;
@@ -2542,6 +2807,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
         key = key.ToLowerInvariant();
         if (!ShouldAttachRuntimeCollider(go.name, key)) return;
 
+        if (key == "grand_stair_straight_up" || key == "grand_stair_top_down")
+        {
+            var cL = go.AddComponent<BoxCollider2D>(); cL.offset = new Vector2(-0.34f, 0f); cL.size = new Vector2(0.14f, 1.10f);
+            var cR = go.AddComponent<BoxCollider2D>(); cR.offset = new Vector2( 0.34f, 0f); cR.size = new Vector2(0.14f, 1.10f);
+            return;
+        }
         if (key == "arch_wisteria" || key == "flower_trellis_arch")
         {
             var cL = go.AddComponent<BoxCollider2D>(); cL.offset = new Vector2(-0.39f, -0.26f); cL.size = new Vector2(0.16f, 0.30f);
@@ -2615,6 +2886,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         { off = new Vector2(0f, -0.24f); sz = new Vector2(0.24f, 0.22f); }
         else if (key.StartsWith("dummy_") || key.StartsWith("fort_dummy_") || key.StartsWith("target_") || key.StartsWith("rack_") || key.StartsWith("fort_rack_") || key.StartsWith("book_pedestal") || key.StartsWith("plant_"))
         { off = new Vector2(0f, -0.18f); sz = new Vector2(0.40f, 0.26f); }
+        else if (key == "lux_balustrade") { off = Vector2.zero; sz = new Vector2(0.84f, 0.24f); }
+        else if (key == "lux_bench_marble") { off = new Vector2(0f, -0.06f); sz = new Vector2(0.72f, 0.20f); }
+        else if (key == "lux_sofa_chaise")  { off = new Vector2(0f, -0.10f); sz = new Vector2(0.80f, 0.34f); }
+        else if (key == "lux_desk_study")   { off = new Vector2(0f, -0.16f); sz = new Vector2(0.92f, 0.44f); }
+        else if (key == "lux_tea_chairs")   { off = new Vector2(0f, -0.12f); sz = new Vector2(1.10f, 0.40f); }
+        else if (key.StartsWith("lux_bed_single") || key == "lux_bed_grand") { off = new Vector2(0f, -0.22f); sz = new Vector2(0.68f, 0.48f); }
+        else if (key == "lux_fireplace" || key == "lux_vanity" || key == "lux_wardrobe" || key == "lux_washbasin") { off = new Vector2(0f, -0.24f); sz = new Vector2(0.64f, 0.38f); }
+        else if (key == "lux_screen" || key == "lux_chest_purple" || key.StartsWith("lux_nightstand_")) { off = new Vector2(0f, -0.14f); sz = new Vector2(0.50f, 0.32f); }
+        else if (key == "lux_knight_gold" || key == "lux_pillar_gold" || key == "lux_clock" || key == "lux_brazier" || key.StartsWith("lux_plant_")) { off = new Vector2(0f, -0.26f); sz = new Vector2(0.32f, 0.26f); }
 
         if (sz.x > 0f && sz.y > 0f)
         {
@@ -3346,10 +3626,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
             nextPos.x = Mathf.Clamp(nextPos.x, outMinX, outMaxX);
             nextPos.y = Mathf.Clamp(nextPos.y, outMinY, outMaxY);
         }
+        else if (activeZone == 2)
+        {
+            float effMaxY = (nextPos.x >= 13.3f && nextPos.x <= 16.5f) ? 5.05f : inMaxY;
+            nextPos.x = Mathf.Clamp(nextPos.x, inMinX, inMaxX);
+            nextPos.y = Mathf.Clamp(nextPos.y, inMinY, effMaxY);
+        }
         else
         {
-            nextPos.x = Mathf.Clamp(nextPos.x, inMinX, inMaxX);
-            nextPos.y = Mathf.Clamp(nextPos.y, inMinY, inMaxY);
+            nextPos.x = Mathf.Clamp(nextPos.x, upMinX, upMaxX);
+            nextPos.y = Mathf.Clamp(nextPos.y, upMinY, upMaxY);
         }
         playerRb.MovePosition(nextPos);
     }
@@ -3437,14 +3723,29 @@ public class ChildhoodFlashbackController : MonoBehaviour
             return;
         }
 
-        // Hitung posisi berdampingan di sebelah kanan/atas Aether agar selalu berjalan berdua berdampingan!
-        Vector2 desiredFlank;
-        if (playerDir == 2) desiredFlank = new Vector2(-0.32f, 0.76f);      // Hadap Kanan -> sejajar atas-serong
-        else if (playerDir == 1) desiredFlank = new Vector2(0.32f, 0.76f);  // Hadap Kiri  -> sejajar atas-serong
-        else desiredFlank = new Vector2(0.95f, -0.04f);                     // Hadap Bawah/Atas -> tepat di samping kanan
+        // Cek apakah Aether sedang berada di tangga istana (tangga Area 2 atau tangga turun Area 3)
+        Vector2 aePos = playerTr.position;
+        bool onStairs =
+            (activeZone == 2 && aePos.x >= 13.0f && aePos.x <= 16.8f && aePos.y >= -0.6f) ||
+            (activeZone == 3 && Mathf.Abs(aePos.x) <= 2.3f && aePos.y <= -2.1f);
 
-        eloraFlankOffset = Vector2.Lerp(eloraFlankOffset, desiredFlank, Time.deltaTime * 4.5f);
-        Vector2 target = (Vector2)playerTr.position + eloraFlankOffset;
+        Vector2 desiredFlank;
+        if (onStairs)
+        {
+            // Saat naik/turun tangga: Elora jalan beriringan rapi persis di belakang kakaknya!
+            float behindY = (playerDir == 0) ? 0.92f : -0.92f;
+            desiredFlank = new Vector2(0.0f, behindY);
+        }
+        else
+        {
+            // Pertahankan posisi di sisi kanan/serong tanpa melompat bolak-balik melewati Aether!
+            desiredFlank = new Vector2(0.92f, -0.04f);
+            if (playerDir == 2)      desiredFlank = new Vector2(-0.78f, 0.24f);
+            else if (playerDir == 1) desiredFlank = new Vector2( 0.78f, 0.24f);
+        }
+
+        eloraFlankOffset = Vector2.Lerp(eloraFlankOffset, desiredFlank, Time.deltaTime * (onStairs ? 5.0f : 2.8f));
+        Vector2 target = aePos + eloraFlankOffset;
 
         if (activeZone == 0)
         {
@@ -3456,26 +3757,46 @@ public class ChildhoodFlashbackController : MonoBehaviour
             target.x = Mathf.Clamp(target.x, outMinX, outMaxX);
             target.y = Mathf.Clamp(target.y, outMinY, outMaxY);
         }
+        else if (activeZone == 2)
+        {
+            float effMaxY = (target.x >= 13.3f && target.x <= 16.5f) ? 5.05f : inMaxY;
+            target.x = Mathf.Clamp(target.x, inMinX, inMaxX);
+            target.y = Mathf.Clamp(target.y, inMinY, effMaxY);
+        }
         else
         {
-            target.x = Mathf.Clamp(target.x, inMinX, inMaxX);
-            target.y = Mathf.Clamp(target.y, inMinY, inMaxY);
+            target.x = Mathf.Clamp(target.x, upMinX, upMaxX);
+            target.y = Mathf.Clamp(target.y, upMinY, upMaxY);
         }
 
         Vector2 cur = eloraTr.position;
         Vector2 toTgt = target - cur;
         float dist = toTgt.magnitude;
-        if (dist > 0.12f)
+        if (dist > 0.14f)
         {
             eloraIsMoving = true;
-            float speed = dist > 2.0f
-                ? MoveSpeed * 1.48f
-                : (isPlayerMoving ? MoveSpeed * 1.02f : MoveSpeed * 0.90f);
+            float speed = dist > 2.2f
+                ? MoveSpeed * 1.45f
+                : (isPlayerMoving ? MoveSpeed * 1.02f : MoveSpeed * 0.85f);
             Vector2 next = Vector2.MoveTowards(cur, target, speed * Time.deltaTime);
             eloraTr.position = new Vector3(next.x, next.y, 0f);
 
-            Vector2 lookVec = (dist > 0.75f || !isPlayerMoving) ? toTgt : lastFacing;
-            eloraDir = VectorToDirIndex(lookVec);
+            // Kunci arah pandang ke arah langkah kakaknya agar tidak pernah muter-muter seperti baling-baling saat belok
+            if (isPlayerMoving && dist < 2.2f)
+            {
+                eloraDir = playerDir;
+            }
+            else
+            {
+                Vector2 moveDelta = next - cur;
+                if (moveDelta.sqrMagnitude > 0.00001f)
+                {
+                    if (Mathf.Abs(moveDelta.y) > Mathf.Abs(moveDelta.x) * 1.30f)
+                        eloraDir = moveDelta.y > 0f ? 3 : 0;
+                    else if (Mathf.Abs(moveDelta.x) > Mathf.Abs(moveDelta.y) * 1.30f)
+                        eloraDir = moveDelta.x < 0f ? 1 : 2;
+                }
+            }
             eloraWalkPhase += Time.deltaTime * 6.4f;
 
             if (eloraSr != null && eloraDirs != null)
@@ -3548,10 +3869,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         float halfH = mainCam != null ? mainCam.orthographicSize : 4.6f;
         float halfW = halfH * (mainCam != null ? mainCam.aspect : 1.7777f);
 
-        float minX = zone == 0 ? townMinX : (zone == 1 ? outMinX : inMinX);
-        float maxX = zone == 0 ? townMaxX : (zone == 1 ? outMaxX : inMaxX);
-        float minY = zone == 0 ? townMinY : (zone == 1 ? outMinY : inMinY);
-        float maxY = zone == 0 ? townMaxY : (zone == 1 ? outMaxY : inMaxY);
+        float minX = zone == 0 ? townMinX : (zone == 1 ? outMinX : (zone == 2 ? inMinX : upMinX));
+        float maxX = zone == 0 ? townMaxX : (zone == 1 ? outMaxX : (zone == 2 ? inMaxX : upMaxX));
+        float minY = zone == 0 ? townMinY : (zone == 1 ? outMinY : (zone == 2 ? inMinY : upMinY));
+        float maxY = zone == 0 ? townMaxY : (zone == 1 ? outMaxY : (zone == 2 ? inMaxY : upMaxY));
 
         float camMinX = minX + halfW - 2.4f;
         float camMaxX = maxX - halfW + 2.4f;
@@ -3612,6 +3933,23 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 ForceEndSeatAndCarriageForCutscene();
                 StartCoroutine(TransitionBackToCourtyardRoutine());
+                return;
+            }
+            bool atStairUp = Mathf.Abs(pPos.x - stairUpPos.x) <= 1.6f && pPos.y >= stairUpPos.y - 0.10f;
+            if (atStairUp)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                StartCoroutine(TransitionInteriorToUpperFloorRoutine());
+                return;
+            }
+        }
+        else if (activeZone == 3)
+        {
+            bool atStairDown = Mathf.Abs(pPos.x - stairDownPos.x) <= 1.85f && pPos.y <= stairDownPos.y + 0.20f;
+            if (atStairDown)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                StartCoroutine(TransitionUpperFloorToInteriorRoutine());
                 return;
             }
         }
