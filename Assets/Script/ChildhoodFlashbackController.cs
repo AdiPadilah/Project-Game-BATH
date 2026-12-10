@@ -1385,9 +1385,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "DivNorthCap", "Story/Childhood/Env/lux_bed_wall_plain", new Vector2(0f, 9.65f), 3.32f, -260, false);
         for (int dy = 0; dy < 3; dy++)
         {
-            SpawnEnvProp(root, "DivWall_" + dy, "Story/Childhood/Env/lux_divider_wall_v", new Vector2(0f, 4.55f + dy * 1.65f), 3.25f, -245, false);
+            SpawnEnvProp(root, "DivWall_" + dy, "Story/Childhood/Env/lux_divider_wall_v", new Vector2(0f, 4.75f + dy * 1.65f), 3.25f, -245, false);
         }
-        SpawnEnvProp(root, "DivPil_0", "Story/Childhood/Env/lux_pillar_gold", new Vector2(0f, 3.45f), 2.95f, 0, true, -1.1f);
+        SpawnEnvProp(root, "DivPil_0", "Story/Childhood/Env/lux_pillar_gold", new Vector2(0f, 4.15f), 2.95f, 0, true, -1.1f);
         System.Action<string, Vector2, Vector2> addCol = (cname, cp, csz) => {
             var cg = new GameObject(cname); cg.transform.SetParent(root, false); cg.transform.position = cp;
             var b = cg.AddComponent<BoxCollider2D>(); b.size = csz;
