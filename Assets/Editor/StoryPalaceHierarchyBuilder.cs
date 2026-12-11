@@ -960,7 +960,7 @@ public static class StoryPalaceHierarchyBuilder
         CreateWorldText(corWalls, "Sign_RoomElora",  "KAMAR ELORA",  new Vector3( 10.4f, 3.60f, 0f), 2.5f, 220);
 
         // Dekorasi Lorong Istana Mewah (Pilar, Ksatria Emas, Bangku Marmer, Jam, Lukisan, Lampu Gantung, Tangga Turun)
-        SpawnProp(corWalls, "HallPortrait_Center", "lux_portrait",   new Vector2(  0.0f,  1.15f), 2.55f, -225, false);
+        SpawnProp(corWalls, "HallPortrait_Center", "lux_portrait",   new Vector2(  0.0f,  2.25f), 1.28f, -225, false);
         SpawnProp(corWalls, "HallClock_L",         "lux_clock",      new Vector2( -2.2f,  1.05f), 2.55f, 0, true, -1.0f);
         SpawnProp(corWalls, "HallClock_R",         "lux_clock",      new Vector2(  2.2f,  1.05f), 2.55f, 0, true, -1.0f);
         SpawnProp(corWalls, "HallBench_W",         "lux_bench_marble", new Vector2(-5.2f, 0.35f), 2.65f, 0, true, -0.45f);
@@ -973,9 +973,6 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(corWalls, "HallPlant_NE",        "lux_plant_2",     new Vector2( 16.2f, 0.45f), 2.40f, 0, true, -0.70f);
         SpawnGlowProp(corWalls, "HallBrazier_L",   "lux_brazier",     new Vector2( -2.4f,-4.35f), 2.55f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
         SpawnGlowProp(corWalls, "HallBrazier_R",   "lux_brazier",     new Vector2(  2.4f,-4.35f), 2.55f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
-        SpawnGlowProp(corWalls, "HallChandelier_L","lux_chandelier",  new Vector2( -6.5f,-0.70f), 2.15f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f), false, 210);
-        SpawnGlowProp(corWalls, "HallChandelier_C","lux_chandelier",  new Vector2(  0.0f,-0.65f), 2.10f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f), false, 210);
-        SpawnGlowProp(corWalls, "HallChandelier_R","lux_chandelier",  new Vector2(  6.5f,-0.70f), 2.15f, Vector3.zero, new Color(1.0f, 0.85f, 0.55f, 0.35f), false, 210);
 
         // Tangga Turun kembali ke Ruang Tahta di bagian bawah-tengah lorong
         SpawnProp(corWalls, "UpperStair_Down", "grand_stair_top_down", new Vector2(0.0f, -5.20f), 3.45f, -220, false);
@@ -1026,9 +1023,9 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(divWall, "CenterDividerNorthCap", "lux_bed_wall_plain", new Vector2(0.0f, 9.65f), 3.32f, -260, false);
         for (int dy = 0; dy < 3; dy++)
         {
-            SpawnProp(divWall, "CenterDividerWall_" + dy, "lux_divider_wall_v", new Vector2(0.0f, 4.75f + dy * 1.65f), 3.25f, -245, false);
+            SpawnProp(divWall, "CenterDividerWall_" + dy, "lux_divider_wall_v", new Vector2(0.0f, 5.20f + dy * 1.60f), 3.25f, -245, false);
         }
-        SpawnProp(divWall, "CenterDividerPillar_0", "lux_pillar_gold", new Vector2(0.0f, 4.15f), 2.95f, 0, true, -1.1f);
+        SpawnProp(divWall, "CenterDividerPillar_0", "lux_pillar_gold", new Vector2(0.0f, 5.05f), 2.00f, 0, true, -1.1f);
 
         var colGroup = new GameObject("Upper_Colliders").transform;
         colGroup.SetParent(root, false);
