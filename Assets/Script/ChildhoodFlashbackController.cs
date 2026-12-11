@@ -19,6 +19,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     [SerializeField] private GameObject courtyardRoot;
     [SerializeField] private GameObject interiorRoot;
     [SerializeField] private GameObject upperFloorRoot;
+    [SerializeField] private GameObject shopsRoot;
     [SerializeField] private Transform playerTr;
     [SerializeField] private Transform eloraTr;
     [SerializeField] private GameObject townGateBeaconMarker;
@@ -50,6 +51,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public string spritePrefix;
         public bool hasSideOnly;
         public bool isGuard;
+        public int zone;
+        public float interactRadius;
         public float animOffset;
         public string[] dayLines;
         public string[] sunsetLines;
@@ -256,6 +259,35 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private GameObject stairUpMarker;
     private GameObject stairDownMarker;
 
+    private struct ShopPortal
+    {
+        public int shopIndex;
+        public string title;
+        public string promptText;
+        public Vector2 outsideDoorPos;
+        public Vector2 outsideReturnPos;
+        public float roomX;
+    }
+
+    private int activeShopIndex = 0;
+    private float activeShopRoomX = 0f;
+    private ShopPortal nearestShopPortal;
+    private bool hasNearestShopPortal;
+
+    private static readonly ShopPortal[] TownShopPortals = new[]
+    {
+        new ShopPortal { shopIndex = 0, title = "Toko Roti Utama",            promptText = "[E] Masuk Toko Roti",       outsideDoorPos = new Vector2(-12.40f,-10.05f), outsideReturnPos = new Vector2(-12.40f,-10.40f), roomX =  0.0f },
+        new ShopPortal { shopIndex = 1, title = "Dapur Kue & Kafilah Barat",  promptText = "[E] Masuk Dapur Kue",       outsideDoorPos = new Vector2(-27.47f,-10.15f), outsideReturnPos = new Vector2(-27.47f,-10.50f), roomX = 24.0f },
+        new ShopPortal { shopIndex = 2, title = "Butik Bunga & Pita Elora",   promptText = "[E] Masuk Butik Bunga",     outsideDoorPos = new Vector2( 11.20f,-10.08f), outsideReturnPos = new Vector2( 11.20f,-10.45f), roomX = 48.0f },
+        new ShopPortal { shopIndex = 3, title = "Galeri Tembikar & Permata",  promptText = "[E] Masuk Galeri Permata",  outsideDoorPos = new Vector2( 26.95f, -9.95f), outsideReturnPos = new Vector2( 26.95f,-10.35f), roomX = 72.0f },
+        new ShopPortal { shopIndex = 4, title = "Pandai Besi & Zirah Istana", promptText = "[E] Masuk Pandai Besi",     outsideDoorPos = new Vector2( 25.24f,  6.20f), outsideReturnPos = new Vector2( 25.24f,  5.80f), roomX = 96.0f }
+    };
+
+    private string GetActiveShopTitle()
+    {
+        return TownShopPortals[Mathf.Clamp(activeShopIndex, 0, TownShopPortals.Length - 1)].title;
+    }
+
     private Vector2 spotGardenTraining = new Vector2(-9.5f, -1.8f);
     private Vector2 spotFountainPlaza  = new Vector2(12.0f, -2.6f);
     private Vector2 spotThroneRoom     = new Vector2( 0.0f,  1.4f);
@@ -281,6 +313,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             BuildExteriorCourtyard();
             BuildInteriorPalace();
             BuildUpperFloorArea();
+            BuildShopInteriorsArea();
             BuildYoungAether();
             BuildYoungElora();
         }
@@ -323,6 +356,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var a1 = courtyardRoot  != null ? courtyardRoot  : GameObject.Find("Area1_HalamanIstana");
         var a2 = interiorRoot   != null ? interiorRoot   : GameObject.Find("Area2_DalamIstana");
         var a3 = upperFloorRoot != null ? upperFloorRoot : GameObject.Find("Area3_LorongDanKamar");
+        var a4 = shopsRoot      != null ? shopsRoot      : GameObject.Find("Area4_TokoKota");
         var p  = playerTr      != null ? playerTr.gameObject : GameObject.Find("YoungAether");
         var e  = eloraTr       != null ? eloraTr.gameObject  : GameObject.Find("YoungElora");
         var m  = GameObject.Find("Palace_AmbientMotes");
@@ -330,6 +364,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (a1 != null) a1.SetActive(false);
         if (a2 != null) a2.SetActive(false);
         if (a3 != null) a3.SetActive(false);
+        if (a4 != null) a4.SetActive(false);
         if (p != null) p.SetActive(false);
         if (e != null) e.SetActive(false);
         if (m != null) m.SetActive(false);
@@ -427,9 +462,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (courtyardRoot == null)  courtyardRoot  = GameObject.Find("Area1_HalamanIstana");
         if (interiorRoot == null)   interiorRoot   = GameObject.Find("Area2_DalamIstana");
         if (upperFloorRoot == null) upperFloorRoot = GameObject.Find("Area3_LorongDanKamar");
+        if (shopsRoot == null)      shopsRoot      = GameObject.Find("Area4_TokoKota");
         if (courtyardRoot == null || interiorRoot == null) return false;
         if (townRoot == null) BuildTownArea();
         if (upperFloorRoot == null) BuildUpperFloorArea();
+        if (shopsRoot == null) BuildShopInteriorsArea();
 
         Transform tSky = townRoot.transform.Find("TownSky");
         if (tSky != null) townSkyTintSr = tSky.GetComponent<SpriteRenderer>();
@@ -531,6 +568,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         CollectPulseGlows(courtyardRoot.transform);
         CollectPulseGlows(interiorRoot.transform);
         if (upperFloorRoot != null) CollectPulseGlows(upperFloorRoot.transform);
+        if (shopsRoot != null)      CollectPulseGlows(shopsRoot.transform);
 
         Transform sUpMk = interiorRoot.transform.Find("EastWing_GrandStair/StairUp_EnterMarker");
         stairUpMarker = sUpMk != null
@@ -551,6 +589,19 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (sgAe != null) EnsureWorldMarkerText(sgAe.gameObject, "KAMAR AETHER", 2.5f, 220);
             Transform sgEl = upperFloorRoot.transform.Find("Corridor_Walls_And_Decor/Sign_RoomElora");
             if (sgEl != null) EnsureWorldMarkerText(sgEl.gameObject, "KAMAR ELORA", 2.5f, 220);
+        }
+
+        if (shopsRoot != null)
+        {
+            for (int si = 0; si < TownShopPortals.Length; si++)
+            {
+                Transform rmTr = shopsRoot.transform.Find($"Shop_{si}_Room");
+                if (rmTr == null) continue;
+                Transform tSign = rmTr.Find($"Shop{si}_TitleSign");
+                if (tSign != null) EnsureWorldMarkerText(tSign.gameObject, TownShopPortals[si].title.ToUpperInvariant(), 2.5f, 220);
+                Transform eSign = rmTr.Find($"Shop{si}_ExitMarker");
+                if (eSign != null) EnsureWorldMarkerText(eSign.gameObject, "[ KELUAR KE KOTA ]", 2.8f, 220);
+            }
         }
 
         motesRoot = GameObject.Find("Palace_AmbientMotes");
@@ -690,6 +741,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         public string objName, displayName, portrait, prefix;
         public bool hasSideOnly, isGuard;
+        public int zone;
+        public float interactRadius;
         public Vector2 pos;
         public float scale;
         public Color badge;
@@ -713,7 +766,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         if (npcTalkPrompt == null)
-            npcTalkPrompt = CreateWorldMarker(townRoot.transform, "Npc_InteractPrompt", "[E] Bicara", Vector3.zero, 3.2f, 215);
+            npcTalkPrompt = CreateWorldMarker(transform, "Npc_InteractPrompt", "[E] Bicara", Vector3.zero, 3.2f, 215);
         npcTalkPrompt.SetActive(false);
 
         Color cBaker   = new Color(0.92f, 0.78f, 0.48f, 1f);
@@ -828,6 +881,84 @@ public class ChildhoodFlashbackController : MonoBehaviour
             var s = specs[i];
             RegisterTownNpc(npcParent, s);
         }
+
+        if (shopsRoot != null)
+        {
+            Transform shopNpcParent = shopsRoot.transform.Find("Shop_NPCs");
+            if (shopNpcParent == null)
+            {
+                var snp = new GameObject("Shop_NPCs");
+                snp.transform.SetParent(shopsRoot.transform, false);
+                shopNpcParent = snp.transform;
+            }
+
+            var shopSpecs = new TownNpcSpec[]
+            {
+                new TownNpcSpec {
+                    objName="ShopNPC_0", displayName="Pak Bram - Pemilik Toko Roti", portrait="Story/Childhood/Town/portrait_town_man",
+                    prefix="npc_baker", hasSideOnly=true, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(0.85f, 2.45f), scale=2.25f, badge=cBaker,
+                    route=new[]{ new Vector2(0.85f, 2.45f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    dayLines=new[]{
+                        "Selamat datang di Toko Roti Utama, Pangeran Aether dan Putri Elora! Roti brioche madu dan pai apel baru saja keluar dari tungku!",
+                        "Putri Elora sering tersenyum hanya karena aroma roti hangat... ingatlah rasa hangat hari ini, karena waktu berjalan jauh lebih cepat dari yang kita kira."
+                    },
+                    sunsetLines=new[]{
+                        "Sore telah tiba dan tungku sudah kami kecilkan. Bawalah sebungkus roti hangat ini untuk dimakan di ruang keluarga istana!"
+                    }
+                },
+                new TownNpcSpec {
+                    objName="ShopNPC_1", displayName="Bibi Clara - Ahli Kue Manis", portrait="Story/Childhood/Town/portrait_town_woman",
+                    prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(23.20f, 2.45f), scale=2.18f, badge=cBaker,
+                    route=new[]{ new Vector2(23.20f, 2.45f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    dayLines=new[]{
+                        "Silakan duduk santai di bangku sudut, Yang Mulia! Gandum kiriman kafilah barat pagi ini harum sekali.",
+                        "Adik perempuanmu tumbuh begitu ceria di sisimu, Aether. Jangan pernah lepaskan genggaman tangannya saat badai datang nanti."
+                    },
+                    sunsetLines=new[]{
+                        "Senja mewarnai distrik barat dengan emas. Hati-hati di jalan menuju bukit istana ya, Pangeran dan Putri."
+                    }
+                },
+                new TownNpcSpec {
+                    objName="ShopNPC_2", displayName="Nona Lily - Pemilik Butik Bunga", portrait="Story/Childhood/Town/portrait_town_woman",
+                    prefix="npc_florist", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(48.0f, 2.35f), scale=2.75f, badge=cFlorist,
+                    route=new[]{ new Vector2(48.0f, 2.35f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    dayLines=new[]{
+                        "Selamat datang di Butik Bunga & Pita! Lihat pita sutra ungu di meja pajangan ini, warnanya cocok sekali dengan rambut Putri Elora!",
+                        "Bunga terindah sekalipun mekar bukan untuk selamanya, tapi keindahannya tinggal selamanya dalam ingatan yang kita jaga."
+                    },
+                    sunsetLines=new[]{
+                        "Kelopak lavender mulai menutup saat petang. Jangan lupa mampir lagi besok ya, Putri Elora!"
+                    }
+                },
+                new TownNpcSpec {
+                    objName="ShopNPC_3", displayName="Tuan Dorian - Kolektor Permata", portrait="Story/Childhood/Town/portrait_town_man",
+                    prefix="npc_town_man", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(72.0f, 2.35f), scale=1.65f, badge=cBaker,
+                    route=new[]{ new Vector2(72.0f, 2.35f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    dayLines=new[]{
+                        "Hormat saya, Pangeran Aether! Galeri ini menyimpan keramik biru istana dan permata safir bintang dari tambang utara.",
+                        "Batu permata hanya terbentuk lewat tekanan berat bertahun-tahun... persis seperti jiwa seorang raja sejati yang ditempa takdir."
+                    },
+                    sunsetLines=new[]{
+                        "Etalase kaca segera kami kunci untuk malam hari. Cahaya permata ini tak sebanding dengan damainya Asteria petang ini."
+                    }
+                },
+                new TownNpcSpec {
+                    objName="ShopNPC_4", displayName="Garrick - Pandai Besi Istana", portrait="Story/Childhood/Town/portrait_guard_shield",
+                    prefix="npc_guard_shield", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(96.0f, 2.35f), scale=1.74f, badge=cGuard,
+                    route=new[]{ new Vector2(96.0f, 2.35f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    dayLines=new[]{
+                        "Haha! Lihat Pangeran Kecil kita memeriksa bilah besi dan perisai zirah kerajaan! Suatu hari nanti tanganmu akan memegang pedang pelindung Asteria.",
+                        "Ingat pesan orang tua ini, Aether: pedang terkuat bukan ditempa untuk melukai siapa pun, melainkan agar yang kau sayangi bisa tersenyum tanpa takut."
+                    },
+                    sunsetLines=new[]{
+                        "Bara tungku menempa baja sampai merah menyala di senja hari. Kembali ke istana sebelum gelap, Pangeran!"
+                    }
+                }
+            };
+
+            for (int i = 0; i < shopSpecs.Length; i++)
+                RegisterTownNpc(shopNpcParent, shopSpecs[i]);
+        }
     }
 
     private void RegisterTownNpc(Transform npcParent, TownNpcSpec spec)
@@ -896,6 +1027,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
             spritePrefix = spec.prefix,
             hasSideOnly = spec.hasSideOnly,
             isGuard = spec.isGuard,
+            zone = spec.zone,
+            interactRadius = spec.interactRadius > 0f ? spec.interactRadius : 2.15f,
             animOffset = townNpcs.Count * 0.65f,
             dayLines = spec.dayLines,
             sunsetLines = spec.sunsetLines,
@@ -1468,6 +1601,156 @@ public class ChildhoodFlashbackController : MonoBehaviour
         addCol("Col_BetweenBeds",   new Vector2(  0.0f, 6.20f), new Vector2(1.8f, 7.6f));
     }
 
+    private void BuildShopInteriorsArea()
+    {
+        shopsRoot = new GameObject("Area4_TokoKota");
+        Transform root = shopsRoot.transform;
+
+        var bgGo = new GameObject("ShopsDarkBackdrop");
+        bgGo.transform.SetParent(root, false);
+        bgGo.transform.position = new Vector3(48f, 0f, 5f);
+        bgGo.transform.localScale = new Vector3(140f, 36f, 1f);
+        var bsr = bgGo.AddComponent<SpriteRenderer>();
+        bsr.sprite = CreateSolidSprite();
+        bsr.color = new Color(0.05f, 0.03f, 0.07f, 1f);
+        bsr.sortingOrder = -500;
+
+        var npcGroup = new GameObject("Shop_NPCs").transform;
+        npcGroup.SetParent(root, false);
+
+        System.Action<Transform, string, Vector2, Vector2> addCol = (parent, cn, cp, cs) => {
+            var cg = new GameObject(cn); cg.transform.SetParent(parent, false); cg.transform.position = cp;
+            var b = cg.AddComponent<BoxCollider2D>(); b.size = cs;
+        };
+
+        for (int s = 0; s < TownShopPortals.Length; s++)
+        {
+            float rx = s * 24.0f;
+            var rm = new GameObject($"Shop_{s}_Room").transform;
+            rm.SetParent(root, false);
+            bool warmWood = (s == 0 || s == 1);
+            string floorPath = warmWood ? "Story/Childhood/Env/lux_parquet" : "Story/Childhood/Env/lux_floor_marble";
+
+            for (int ix = -2; ix <= 2; ix++)
+            {
+                for (int iy = -1; iy <= 1; iy++)
+                {
+                    string tp = (ix == 0 && iy == -1) ? "Story/Childhood/Env/lux_carpet_v" : floorPath;
+                    SpawnEnvProp(rm, $"Shop{s}_Floor_{ix}_{iy}", tp, new Vector2(rx + ix * 2.60f, iy * 2.60f), 3.255f, -410, false);
+                }
+            }
+            if (s != 4)
+                SpawnEnvProp(rm, $"Shop{s}_Rug", "Story/Childhood/Env/lux_rug_ornate", new Vector2(rx, -0.35f), 3.65f, -355, false);
+
+            float nwY = warmWood ? 4.45f : 4.85f;
+            float nwSc = warmWood ? 3.32f : 3.30f;
+            for (int ix = -2; ix <= 2; ix++)
+            {
+                string wk = warmWood
+                    ? ((ix == -1 || ix == 1) ? "lux_bed_wall_curtain" : "lux_bed_wall_plain")
+                    : (s == 2 ? (ix == 0 ? "lux_wall_win_curtain" : ((ix == -1 || ix == 1) ? "lux_wall_sconce" : "lux_wall_plain"))
+                    : (s == 3 ? (ix == 0 ? "lux_wall_niche" : ((ix == -1 || ix == 1) ? "lux_wall_sconce" : "lux_wall_win_blue"))
+                    :           (ix == 0 ? "lux_wall_banner" : ((ix == -1 || ix == 1) ? "lux_wall_torch" : "lux_wall_plain"))));
+                SpawnEnvProp(rm, $"Shop{s}_NorthWall_{ix}", "Story/Childhood/Env/" + wk, new Vector2(rx + ix * 2.60f, nwY), nwSc, -260, false);
+            }
+
+            int sideSegs = warmWood ? 3 : 4;
+            for (int sy = 0; sy < sideSegs; sy++)
+            {
+                float wy = -1.6f + sy * 2.15f;
+                SpawnEnvProp(rm, $"Shop{s}_SideWallW_{sy}", "Story/Childhood/Env/lux_divider_wall_v", new Vector2(rx - 6.65f, wy), 3.25f, -245, false);
+                SpawnEnvProp(rm, $"Shop{s}_SideWallE_{sy}", "Story/Childhood/Env/lux_divider_wall_v", new Vector2(rx + 6.65f, wy), 3.25f, -245, false);
+            }
+
+            SpawnEnvProp(rm, $"Shop{s}_PillarNW",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx - 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
+            SpawnEnvProp(rm, $"Shop{s}_PillarNE",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx + 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
+            SpawnEnvProp(rm, $"Shop{s}_PillarSW",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx - 6.50f, -3.55f), 1.95f, 195, false);
+            SpawnEnvProp(rm, $"Shop{s}_PillarSE",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx + 6.50f, -3.55f), 1.95f, 195, false);
+            SpawnEnvProp(rm, $"Shop{s}_SouthArch",    "Story/Childhood/Env/lux_arch_open",   new Vector2(rx,         -3.65f), 3.10f, 190, false);
+            SpawnEnvProp(rm, $"Shop{s}_SouthRail_L1", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx - 4.85f, -3.85f), 2.55f, 190, false);
+            SpawnEnvProp(rm, $"Shop{s}_SouthRail_L2", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx - 2.50f, -3.85f), 2.55f, 190, false);
+            SpawnEnvProp(rm, $"Shop{s}_SouthRail_R1", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx + 2.50f, -3.85f), 2.55f, 190, false);
+            SpawnEnvProp(rm, $"Shop{s}_SouthRail_R2", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx + 4.85f, -3.85f), 2.55f, 190, false);
+
+            CreateWorldMarker(rm, $"Shop{s}_TitleSign",  TownShopPortals[s].title.ToUpperInvariant(), new Vector3(rx, 4.10f, 0f), 2.5f, 220);
+            CreateWorldMarker(rm, $"Shop{s}_ExitMarker", "[ KELUAR KE KOTA ]",                         new Vector3(rx,-4.85f, 0f), 2.8f, 220);
+
+            addCol(rm, $"Col_Shop{s}_North",  new Vector2(rx,         3.55f), new Vector2(14.4f, 1.4f));
+            addCol(rm, $"Col_Shop{s}_West",   new Vector2(rx - 6.55f, 0.00f), new Vector2( 1.3f, 9.5f));
+            addCol(rm, $"Col_Shop{s}_East",   new Vector2(rx + 6.55f, 0.00f), new Vector2( 1.3f, 9.5f));
+            addCol(rm, $"Col_Shop{s}_SouthL", new Vector2(rx - 4.10f,-4.25f), new Vector2( 5.4f, 1.2f));
+            addCol(rm, $"Col_Shop{s}_SouthR", new Vector2(rx + 4.10f,-4.25f), new Vector2( 5.4f, 1.2f));
+
+            if (s == 0)
+            {
+                SpawnEnvProp (rm, "Shop0_CounterPie", "Story/Childhood/Town/bakery_counter_pie", new Vector2(rx + 0.85f,  1.35f), 1.85f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop0_DoughTable", "Story/Childhood/Town/bakery_dough_table", new Vector2(rx - 2.25f,  1.45f), 1.75f, 0, true, -0.55f);
+                SpawnGlowProp(rm, "Shop0_Oven",       "Story/Childhood/Town/bakery_oven",        new Vector2(rx + 4.30f,  2.85f), 1.95f, new Vector3(0f,-0.15f,0f), new Color(1f, 0.62f, 0.22f, 0.45f));
+                SpawnEnvProp (rm, "Shop0_ShelfBread", "Story/Childhood/Town/bakery_shelf_bread", new Vector2(rx - 4.40f,  2.85f), 1.85f, 0, true, -0.75f);
+                SpawnEnvProp (rm, "Shop0_Baskets",    "Story/Childhood/Town/bakery_baskets",     new Vector2(rx + 3.60f,  1.30f), 1.75f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop0_TeaChairs",  "Story/Childhood/Env/lux_tea_chairs",      new Vector2(rx - 3.40f, -1.10f), 2.45f, 0, true, -0.70f);
+                SpawnEnvProp (rm, "Shop0_Barrels",    "Story/Childhood/Town/town_barrels_stack", new Vector2(rx + 4.60f, -1.50f), 1.65f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop0_Crates",     "Story/Childhood/Town/town_crates_stack",  new Vector2(rx + 4.60f, -2.55f), 1.65f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop0_Plant",      "Story/Childhood/Env/lux_plant_1",         new Vector2(rx - 5.25f, -2.45f), 2.15f, 0, true, -0.65f);
+            }
+            else if (s == 1)
+            {
+                SpawnEnvProp (rm, "Shop1_CounterPie", "Story/Childhood/Town/bakery_counter_pie", new Vector2(rx - 0.80f,  1.35f), 1.85f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop1_Stall",      "Story/Childhood/Town/stall_bakery",       new Vector2(rx - 4.05f,  2.35f), 1.65f, 0, true, -0.90f);
+                SpawnGlowProp(rm, "Shop1_Oven",       "Story/Childhood/Town/bakery_oven",        new Vector2(rx + 2.30f,  2.95f), 1.90f, new Vector3(0f,-0.15f,0f), new Color(1f, 0.60f, 0.22f, 0.45f));
+                SpawnGlowProp(rm, "Shop1_Fireplace",  "Story/Childhood/Env/lux_fireplace",       new Vector2(rx + 4.55f,  2.90f), 2.25f, new Vector3(0f,-0.22f,0f), new Color(1f, 0.62f, 0.24f, 0.45f));
+                SpawnEnvProp (rm, "Shop1_ShelfBread", "Story/Childhood/Town/bakery_shelf_bread", new Vector2(rx + 2.15f,  1.30f), 1.80f, 0, true, -0.75f);
+                SpawnEnvProp (rm, "Shop1_DoughTable", "Story/Childhood/Town/bakery_dough_table", new Vector2(rx - 3.80f,  0.20f), 1.70f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop1_Bench",      "Story/Childhood/Env/lux_bench_marble",    new Vector2(rx + 3.40f, -1.55f), 2.50f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop1_Baskets",    "Story/Childhood/Town/bakery_baskets",     new Vector2(rx - 4.45f, -1.90f), 1.75f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop1_Barrels",    "Story/Childhood/Town/town_barrels_stack", new Vector2(rx - 4.65f, -2.85f), 1.65f, 0, true, -0.55f);
+            }
+            else if (s == 2)
+            {
+                SpawnEnvProp (rm, "Shop2_Tiara",      "Story/Childhood/Town/table_tiara",        new Vector2(rx,          1.25f), 1.85f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop2_Ribbons",    "Story/Childhood/Town/table_ribbons",      new Vector2(rx - 2.95f,  1.35f), 1.85f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop2_StallFlw",   "Story/Childhood/Town/stall_flower",       new Vector2(rx - 4.35f,  2.70f), 1.75f, 0, true, -0.80f);
+                SpawnEnvProp (rm, "Shop2_Vanity",     "Story/Childhood/Env/lux_vanity",          new Vector2(rx + 3.70f,  2.75f), 2.35f, 0, true, -0.95f);
+                SpawnEnvProp (rm, "Shop2_FlowerCart", "Story/Childhood/Town/flower_cart",        new Vector2(rx + 4.15f,  0.65f), 1.80f, 0, true, -0.70f);
+                SpawnEnvProp (rm, "Shop2_PottedL",    "Story/Childhood/Town/tree_potted_1",      new Vector2(rx - 5.10f, -0.50f), 1.95f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop2_PottedR",    "Story/Childhood/Town/tree_potted_2",      new Vector2(rx + 5.10f, -2.20f), 1.95f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop2_Sofa",       "Story/Childhood/Env/lux_sofa_chaise",     new Vector2(rx - 3.60f, -1.75f), 2.45f, 0, true, -0.75f);
+                SpawnEnvProp (rm, "Shop2_PotFlwL",    "Story/Childhood/Env/pot_flower_1",        new Vector2(rx - 1.65f,  2.75f), 1.90f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop2_PotFlwR",    "Story/Childhood/Env/pot_flower_2",        new Vector2(rx + 1.65f,  2.75f), 1.90f, 0, true, -0.55f);
+            }
+            else if (s == 3)
+            {
+                SpawnEnvProp (rm, "Shop3_JewelTable", "Story/Childhood/Town/jewel_table",        new Vector2(rx,          1.25f), 1.90f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop3_JewelCase",  "Story/Childhood/Town/jewel_case",         new Vector2(rx - 2.95f,  1.25f), 1.85f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop3_ShelfPot",   "Story/Childhood/Town/pottery_shelf",      new Vector2(rx + 3.05f,  1.35f), 1.90f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop3_StallPot",   "Story/Childhood/Town/stall_pottery",      new Vector2(rx - 4.30f,  2.70f), 1.75f, 0, true, -0.75f);
+                SpawnGlowProp(rm, "Shop3_Fireplace",  "Story/Childhood/Env/lux_fireplace",       new Vector2(rx + 4.40f,  2.85f), 2.25f, new Vector3(0f,-0.22f,0f), new Color(1f, 0.64f, 0.26f, 0.44f));
+                SpawnEnvProp (rm, "Shop3_Clock",      "Story/Childhood/Env/lux_clock",           new Vector2(rx + 1.85f,  2.85f), 2.20f, 0, true, -0.95f);
+                SpawnEnvProp (rm, "Shop3_Pot1",       "Story/Childhood/Env/pot_flower_1",        new Vector2(rx - 4.95f, -0.35f), 1.95f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop3_Pot2",       "Story/Childhood/Env/pot_flower_2",        new Vector2(rx + 4.95f, -0.35f), 1.95f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop3_Bench",      "Story/Childhood/Env/lux_bench_marble",    new Vector2(rx + 3.60f, -1.75f), 2.45f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop3_TeaChairs",  "Story/Childhood/Env/lux_tea_chairs",      new Vector2(rx - 3.65f, -1.75f), 2.35f, 0, true, -0.70f);
+            }
+            else
+            {
+                SpawnEnvProp (rm, "Shop4_BenchMain",  "Story/Childhood/Town/armory_workbench",   new Vector2(rx,          1.30f), 2.05f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop4_BenchSide",  "Story/Childhood/Town/armory_workbench",   new Vector2(rx - 2.90f,  1.30f), 1.95f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop4_KnightL",    "Story/Childhood/Env/lux_knight_gold",     new Vector2(rx - 4.95f,  2.75f), 2.25f, 0, true, -0.95f);
+                SpawnEnvProp (rm, "Shop4_KnightR",    "Story/Childhood/Env/lux_knight_gold",     new Vector2(rx + 4.95f,  2.75f), 2.25f, 0, true, -0.95f);
+                SpawnEnvProp (rm, "Shop4_RackAxes",   "Story/Childhood/Town/fort_rack_axes",     new Vector2(rx - 2.25f,  2.85f), 2.30f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop4_RackSpears", "Story/Childhood/Town/fort_rack_spears",   new Vector2(rx + 2.25f,  2.85f), 2.30f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop4_SwordRack",  "Story/Childhood/Env/rack_swords",         new Vector2(rx + 4.55f,  0.40f), 2.40f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop4_Dummy1",     "Story/Childhood/Env/dummy_1",             new Vector2(rx - 4.75f, -0.50f), 2.30f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop4_Dummy2",     "Story/Childhood/Env/dummy_2",             new Vector2(rx - 4.75f, -2.05f), 2.30f, 0, true, -0.60f);
+                SpawnGlowProp(rm, "Shop4_BrazierL",   "Story/Childhood/Env/brazier_bowl_1",      new Vector2(rx - 3.60f,  2.75f), 2.15f, new Vector3(0f,0.28f,0f), new Color(1f, 0.56f, 0.18f, 0.46f));
+                SpawnGlowProp(rm, "Shop4_BrazierR",   "Story/Childhood/Env/brazier_bowl_1",      new Vector2(rx + 3.60f,  2.75f), 2.15f, new Vector3(0f,0.28f,0f), new Color(1f, 0.56f, 0.18f, 0.46f));
+                SpawnEnvProp (rm, "Shop4_ChestGold",  "Story/Childhood/Env/chest_gold",          new Vector2(rx + 4.70f, -1.90f), 2.15f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop4_Crates",     "Story/Childhood/Env/crates",              new Vector2(rx + 4.70f, -2.85f), 1.85f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop4_BenchRest",  "Story/Childhood/Env/lux_bench_marble",    new Vector2(rx + 2.95f, -1.65f), 2.45f, 0, true, -0.45f);
+            }
+        }
+    }
+
     private void CreateAmbientMotes()
     {
         motesRoot = new GameObject("Palace_AmbientMotes");
@@ -1855,8 +2138,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (courtyardRoot != null)  courtyardRoot.SetActive(zone == 1);
         if (interiorRoot != null)   interiorRoot.SetActive(zone == 2);
         if (upperFloorRoot != null) upperFloorRoot.SetActive(zone == 3);
+        if (shopsRoot != null)      shopsRoot.SetActive(zone == 4);
 
-        if (zone != 0 && npcTalkPrompt != null)
+        if (zone != 0 && zone != 4 && npcTalkPrompt != null)
             npcTalkPrompt.SetActive(false);
 
         if (mainCam != null)
@@ -1875,6 +2159,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 mainCam.backgroundColor = new Color(0.03f, 0.015f, 0.06f, 1f);
             }
+            else if (zone == 4)
+            {
+                mainCam.backgroundColor = new Color(0.05f, 0.03f, 0.07f, 1f);
+            }
             else
             {
                 mainCam.backgroundColor = new Color(0.04f, 0.02f, 0.07f, 1f);
@@ -1891,6 +2179,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 txtZoneBadge.text = "Halaman Istana";
             else if (zone == 2)
                 txtZoneBadge.text = "Dalam Istana";
+            else if (zone == 4)
+                txtZoneBadge.text = GetActiveShopTitle();
             else
                 txtZoneBadge.text = "Lorong Istana Mewah";
         }
@@ -2103,6 +2393,84 @@ public class ChildhoodFlashbackController : MonoBehaviour
         isCutscene = false;
     }
 
+    private IEnumerator TransitionEnterShopRoutine(ShopPortal portal)
+    {
+        isCutscene = true;
+        moveInput = Vector2.zero;
+        if (playerRb != null) playerRb.velocity = Vector2.zero;
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+        if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
+
+        yield return FadeScreenRoutine(0f, 1f, 0.26f);
+
+        activeShopIndex = portal.shopIndex;
+        activeShopRoomX = portal.roomX;
+        SetZoneActive(4, instant: false);
+
+        playerTr.position = new Vector3(portal.roomX, -2.50f, 0f);
+        lastFacing = Vector2.up;
+        playerDir = 3;
+        UpdateKidSpriteDirection(lastFacing);
+
+        if (eloraTr != null)
+        {
+            eloraTr.gameObject.SetActive(true);
+            eloraTr.position = new Vector3(portal.roomX + 0.85f, -2.85f, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(0.85f, -0.35f);
+            eloraDir = 3;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[3][0]; eloraSr.flipX = false; }
+        }
+
+        if (mainCam != null)
+            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 4);
+
+        yield return FadeScreenRoutine(1f, 0f, 0.26f);
+        SetObjectiveText($"Selamat datang di {portal.title} - Bicara penjual atau keluar lewat pintu selatan");
+        isCutscene = false;
+    }
+
+    private IEnumerator TransitionExitShopRoutine()
+    {
+        isCutscene = true;
+        moveInput = Vector2.zero;
+        if (playerRb != null) playerRb.velocity = Vector2.zero;
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+        if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
+
+        yield return FadeScreenRoutine(0f, 1f, 0.26f);
+
+        ShopPortal portal = TownShopPortals[Mathf.Clamp(activeShopIndex, 0, TownShopPortals.Length - 1)];
+        SetZoneActive(0, instant: false);
+
+        playerTr.position = new Vector3(portal.outsideReturnPos.x, portal.outsideReturnPos.y, 0f);
+        lastFacing = Vector2.down;
+        playerDir = 0;
+        UpdateKidSpriteDirection(lastFacing);
+
+        if (eloraTr != null)
+        {
+            eloraTr.gameObject.SetActive(true);
+            eloraTr.position = new Vector3(portal.outsideReturnPos.x + 0.88f, portal.outsideReturnPos.y - 0.10f, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(0.88f, -0.10f);
+            eloraDir = 0;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[0][0]; eloraSr.flipX = false; }
+        }
+
+        if (mainCam != null)
+            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 0);
+
+        yield return FadeScreenRoutine(1f, 0f, 0.26f);
+        if (storyStep >= 2)
+            SetObjectiveText("Menuju Gerbang Utara untuk pulang ke Istana");
+        else if (storyStep == 1)
+            SetObjectiveText("Jelajahi toko & pasar kota atau berjalan ke Taman Bangsawan di Utara");
+        else
+            SetObjectiveText("Jalan-jalan bersama Elora menuju Alun-Alun Tengah");
+        isCutscene = false;
+    }
+
     // =========================================================================
     // STORY & GAMEPLAY LOOP
     // =========================================================================
@@ -2185,7 +2553,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         idleAnimPhase += Time.deltaTime;
         UpdateEloraCompanionFollow();
         AnimateEloraIdle();
-        if (activeZone == 0) AnimateTownNpcs();
+        if (activeZone == 0 || activeZone == 4) AnimateTownNpcs();
         AnimateParkedCarriagesAndKusirs(Time.deltaTime);
         if (activeZone == 2) AnimateKingAndQueen();
         UpdateCarriageDustEffects(Time.deltaTime);
@@ -2242,7 +2610,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         for (int i = 0; i < townNpcs.Count; i++)
         {
             var n = townNpcs[i];
-            if (n.tr == null || n.sr == null || n.dirFrames == null) continue;
+            if (n.zone != activeZone || n.tr == null || n.sr == null || n.dirFrames == null) continue;
 
             float phase = idleAnimPhase + n.animOffset;
             if (n.saluteTimer > 0f) n.saluteTimer = Mathf.Max(0f, n.saluteTimer - dt);
@@ -2301,6 +2669,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
                         isMoving = true;
                     }
                 }
+            }
+            else if (n.route != null && n.route.Length == 1)
+            {
+                n.facingDir = n.pauseDir;
+                n.tr.position = new Vector3(n.logicalPos.x, n.logicalPos.y, 0f);
             }
 
             int dir = Mathf.Clamp(n.facingDir, 0, 3);
@@ -2372,6 +2745,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         nearestCarriage = null;
         nearestSeat = null;
+        hasNearestShopPortal = false;
         if (playerTr == null || isActionHop)
         {
             if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
@@ -2381,6 +2755,20 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Vector2 pPos = playerTr.position;
         float bestDist = 999f;
 
+        if (activeZone == 0 && activeCarriage == null)
+        {
+            for (int i = 0; i < TownShopPortals.Length; i++)
+            {
+                float d = Vector2.Distance(pPos, TownShopPortals[i].outsideDoorPos);
+                if (d <= 1.85f && d < bestDist)
+                {
+                    bestDist = d;
+                    nearestShopPortal = TownShopPortals[i];
+                    hasNearestShopPortal = true;
+                }
+            }
+        }
+
         for (int i = 0; i < rideableCarriages.Count; i++)
         {
             var c = rideableCarriages[i];
@@ -2389,6 +2777,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (d <= 2.85f && d < bestDist)
             {
                 bestDist = d;
+                hasNearestShopPortal = false;
                 nearestCarriage = c;
             }
         }
@@ -2401,16 +2790,26 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (d <= s.interactRadius && d < bestDist)
             {
                 bestDist = d;
+                hasNearestShopPortal = false;
                 nearestCarriage = null;
                 nearestSeat = s;
             }
         }
 
         bool canAudience = (activeZone == 2 && storyStep == 7 && Vector2.Distance(pPos, new Vector2(0f, 4.45f)) <= 3.75f && nearestSeat == null);
+        bool canExitShop = (activeZone == 4 && !hasNearestShopPortal && nearestSeat == null && Mathf.Abs(pPos.x - activeShopRoomX) <= 1.65f && pPos.y <= -2.85f);
 
         if (actionPromptMarker != null)
         {
-            if (nearestCarriage != null)
+            if (hasNearestShopPortal)
+            {
+                actionPromptMarker.SetActive(true);
+                actionPromptMarker.transform.position = new Vector3(
+                    nearestShopPortal.outsideDoorPos.x,
+                    nearestShopPortal.outsideDoorPos.y + 1.38f + Mathf.Sin(Time.time * 4.2f) * 0.06f, 0f);
+                if (actionPromptTmp != null) actionPromptTmp.text = nearestShopPortal.promptText;
+            }
+            else if (nearestCarriage != null)
             {
                 actionPromptMarker.SetActive(true);
                 actionPromptMarker.transform.position = nearestCarriage.tr.position + new Vector3(0f, 1.55f + Mathf.Sin(Time.time * 4.2f) * 0.06f, 0f);
@@ -2428,6 +2827,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 actionPromptMarker.transform.position = new Vector3(0f, 6.05f + Mathf.Sin(Time.time * 4.2f) * 0.06f, 0f);
                 if (actionPromptTmp != null) actionPromptTmp.text = "[E] Bicara Raja & Ratu";
             }
+            else if (canExitShop)
+            {
+                actionPromptMarker.SetActive(true);
+                actionPromptMarker.transform.position = new Vector3(activeShopRoomX, -2.55f + Mathf.Sin(Time.time * 4.2f) * 0.06f, 0f);
+                if (actionPromptTmp != null) actionPromptTmp.text = "[E] Keluar ke Kota";
+            }
             else
             {
                 actionPromptMarker.SetActive(false);
@@ -2436,7 +2841,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         if (Input.GetKeyDown(KeyCode.E) && Time.time >= actionLockUntil)
         {
-            if (nearestCarriage != null)
+            if (hasNearestShopPortal)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                StartCoroutine(TransitionEnterShopRoutine(nearestShopPortal));
+            }
+            else if (nearestCarriage != null)
                 StartCoroutine(BoardCarriageRoutine(nearestCarriage));
             else if (nearestSeat != null)
                 StartCoroutine(SitDownRoutine(nearestSeat));
@@ -2445,26 +2855,32 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 ForceEndSeatAndCarriageForCutscene();
                 StartCoroutine(MemoryBeat4ThroneCollapseRoutine());
             }
+            else if (canExitShop)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                StartCoroutine(TransitionExitShopRoutine());
+            }
         }
     }
 
     private void UpdateTownNpcPrompt()
     {
         nearestTownNpc = null;
-        if (activeZone != 0 || playerTr == null)
+        if ((activeZone != 0 && activeZone != 4) || playerTr == null)
         {
             if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
             return;
         }
 
-        float bestDist = 2.15f;
+        float bestDist = 99f;
         Vector2 pPos = playerTr.position;
         for (int i = 0; i < townNpcs.Count; i++)
         {
             var n = townNpcs[i];
-            if (n.tr == null || !n.tr.gameObject.activeInHierarchy) continue;
+            if (n.zone != activeZone || n.tr == null || !n.tr.gameObject.activeInHierarchy) continue;
+            float maxR = n.interactRadius > 0f ? n.interactRadius : 2.15f;
             float d = Vector2.Distance(pPos, n.tr.position);
-            if (d < bestDist)
+            if (d <= maxR && d < bestDist)
             {
                 bestDist = d;
                 nearestTownNpc = n;
@@ -2516,6 +2932,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         ScanZoneInteractives(courtyardRoot, 1);
         ScanZoneInteractives(interiorRoot, 2);
         ScanZoneInteractives(upperFloorRoot, 3);
+        ScanZoneInteractives(shopsRoot, 4);
         EnsureRoyalThroneMonarchs();
         if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
     }
@@ -3673,7 +4090,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
             : npc.dayLines;
 
         var seq = new StoryDialogueUI.DialogueLine[srcLines.Length];
-        string loc = townIsSunset ? "Kota Asteria - Senja" : "Kota Asteria";
+        string loc = activeZone == 4
+            ? GetActiveShopTitle()
+            : (townIsSunset ? "Kota Asteria - Senja" : "Kota Asteria");
         for (int i = 0; i < srcLines.Length; i++)
         {
             seq[i] = new StoryDialogueUI.DialogueLine(
@@ -3740,6 +4159,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
             float effMaxY = (nextPos.x >= 13.3f && nextPos.x <= 16.5f) ? 5.05f : inMaxY;
             nextPos.x = Mathf.Clamp(nextPos.x, inMinX, inMaxX);
             nextPos.y = Mathf.Clamp(nextPos.y, inMinY, effMaxY);
+        }
+        else if (activeZone == 4)
+        {
+            nextPos.x = Mathf.Clamp(nextPos.x, activeShopRoomX - 5.75f, activeShopRoomX + 5.75f);
+            nextPos.y = Mathf.Clamp(nextPos.y, -3.95f, 3.30f);
         }
         else
         {
@@ -3872,6 +4296,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
             target.x = Mathf.Clamp(target.x, inMinX, inMaxX);
             target.y = Mathf.Clamp(target.y, inMinY, effMaxY);
         }
+        else if (activeZone == 4)
+        {
+            target.x = Mathf.Clamp(target.x, activeShopRoomX - 5.75f, activeShopRoomX + 5.75f);
+            target.y = Mathf.Clamp(target.y, -3.95f, 3.30f);
+        }
         else
         {
             target.x = Mathf.Clamp(target.x, upMinX, upMaxX);
@@ -3978,14 +4407,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
         float halfH = mainCam != null ? mainCam.orthographicSize : 4.6f;
         float halfW = halfH * (mainCam != null ? mainCam.aspect : 1.7777f);
 
-        float minX = zone == 0 ? townMinX : (zone == 1 ? outMinX : (zone == 2 ? inMinX : upMinX));
-        float maxX = zone == 0 ? townMaxX : (zone == 1 ? outMaxX : (zone == 2 ? inMaxX : upMaxX));
-        float minY = zone == 0 ? townMinY : (zone == 1 ? outMinY : (zone == 2 ? inMinY : upMinY));
-        float maxY = zone == 0 ? townMaxY : (zone == 1 ? outMaxY : (zone == 2 ? inMaxY : upMaxY));
+        float minX = zone == 0 ? townMinX : (zone == 1 ? outMinX : (zone == 2 ? inMinX : (zone == 4 ? activeShopRoomX - 6.8f : upMinX)));
+        float maxX = zone == 0 ? townMaxX : (zone == 1 ? outMaxX : (zone == 2 ? inMaxX : (zone == 4 ? activeShopRoomX + 6.8f : upMaxX)));
+        float minY = zone == 0 ? townMinY : (zone == 1 ? outMinY : (zone == 2 ? inMinY : (zone == 4 ? -4.6f : upMinY)));
+        float maxY = zone == 0 ? townMaxY : (zone == 1 ? outMaxY : (zone == 2 ? inMaxY : (zone == 4 ? 5.4f : upMaxY)));
 
         float camMinX = minX + halfW - 2.4f;
         float camMaxX = maxX - halfW + 2.4f;
-        if (camMinX > camMaxX) camMinX = camMaxX = (minX + maxX) * 0.5f;
+        if (zone == 4 || camMinX > camMaxX) camMinX = camMaxX = (minX + maxX) * 0.5f;
 
         float camMinY = zone == 0 ? (minY + halfH - 4.2f) : (minY + halfH - 1.6f);
         float camMaxY = zone == 0 ? (maxY - halfH + 7.2f) : (maxY - halfH + 6.2f); // Tampak jelas gerbang selatan & citadel istana utara!
@@ -4059,6 +4488,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 ForceEndSeatAndCarriageForCutscene();
                 StartCoroutine(TransitionUpperFloorToInteriorRoutine());
+                return;
+            }
+        }
+        else if (activeZone == 4)
+        {
+            bool atShopExit = Mathf.Abs(pPos.x - activeShopRoomX) <= 1.60f && pPos.y <= -3.50f;
+            if (atShopExit)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                StartCoroutine(TransitionExitShopRoutine());
                 return;
             }
         }
