@@ -767,11 +767,36 @@ public static class StoryPalaceHierarchyBuilder
             }
         }
         if (crest != null)
+        {
             CreateTile(floorGroup, "ThroneThresholdCrest", crest, new Vector2(0.0f, 3.72f), 3.20f, -410);
+            CreateTile(floorGroup, "FoyerThresholdCrest", crest, new Vector2(0.0f, -6.55f), 3.10f, -380);
+        }
+
+        // Lorong Masuk Mewah Selatan (Y: -15.6 .. -7.8, X: -5.2 .. +5.2) menuju Ruang Tahta
+        var foyerFrame = new GameObject("FoyerStoneFrame_Border");
+        foyerFrame.transform.SetParent(root, false);
+        foyerFrame.transform.position = new Vector3(0.0f, -11.55f, 0f);
+        foyerFrame.transform.localScale = new Vector3(14.0f, 10.7f, 1f);
+        var ffSr = foyerFrame.AddComponent<SpriteRenderer>();
+        ffSr.sprite = LoadEnv("solid_white_4x4");
+        ffSr.color = new Color(0.14f, 0.12f, 0.18f, 1f);
+        ffSr.sortingOrder = -450;
+
+        for (int ix = -2; ix <= 2; ix++)
+        {
+            float fx = ix * 2.60f;
+            for (int iy = -6; iy <= -3; iy++)
+            {
+                float fy = iy * 2.60f;
+                string fKey = (ix == 0) ? "lux_carpet_v" : "lux_floor_marble";
+                int fOrd = (ix == 0) ? -360 : -415;
+                CreateTile(floorGroup, "EntryFoyerTile_" + ix + "_" + iy, LoadEnv(fKey), new Vector2(fx, fy), 3.255f, fOrd);
+            }
+        }
 
         Sprite cCrimson = LoadEnv("carpet_crimson");
         for (int i = 0; i < 5; i++)
-            CreateTile(floorGroup, "ThroneAxisCarpet_" + i, cCrimson, new Vector2(0.0f, -6.0f + i * 2.15f), 3.55f, -355);
+            CreateTile(floorGroup, "ThroneAxisCarpet_" + i, cCrimson, new Vector2(0.0f, -5.5f + i * 2.02f), 3.55f, -355);
 
         // 2. Dinding Utara Solid (double_arch_top tanpa lubang hitam), Pilar Simetris, & Tahta Agung
         var hallGroup = new GameObject("Walls_ThroneAndArches").transform;
@@ -841,24 +866,75 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(eastGroup, "Plant_E2", "plant_indoor_1", new Vector2( 7.2f, -5.2f), 2.6f, 0, true, -0.6f);
         SpawnGlowProp(eastGroup, "Candelabra_E", "candelabra", new Vector2(7.8f, 2.2f), 3.0f, new Vector3(0f, 0.3f, 0f), new Color(1f, 0.72f, 0.92f, 0.40f));
 
-        // 5. Dinding Selatan & Pintu Keluar ke Halaman (Balkon batu tersambung mulus)
+        // 5. Dinding Selatan Aula, Gerbang Lengkungan Mewah & Lorong Masuk Mewah (Y: -17.2 .. -6.5)
         var southGroup = new GameObject("South_Perimeter_Exit").transform;
         southGroup.SetParent(root, false);
-        SpawnProp(southGroup, "SouthDoor_Arch", "arch_stone_open", new Vector2(0.0f, -7.2f), 4.5f, 190, false);
-        for (int i = 0; i < 5; i++)
+        for (int i = 0; i < 4; i++)
         {
-            float bx = 3.85f + i * 3.45f;
-            SpawnProp(southGroup, "SouthRail_L" + i, "balustrade_long", new Vector2(-bx, -7.4f), 3.4f, 190, false);
-            SpawnProp(southGroup, "SouthRail_R" + i, "balustrade_long", new Vector2( bx, -7.4f), 3.4f, 190, false);
+            float bx = 7.45f + i * 3.45f;
+            SpawnProp(southGroup, "SouthRail_L" + (i + 1), "balustrade_long", new Vector2(-bx, -7.4f), 3.4f, 190, false);
+            SpawnProp(southGroup, "SouthRail_R" + (i + 1), "balustrade_long", new Vector2( bx, -7.4f), 3.4f, 190, false);
         }
 
-        // 6. Colliders Batas Luar Area 2 (Celahan x=13.6..16.1 dibuka lurus untuk naik tangga atas!)
+        var foyerGroup = new GameObject("Luxury_Entry_Foyer").transform;
+        foyerGroup.SetParent(root, false);
+        // Gerbang marmer emas pemisah Lorong Masuk & Ruang Tahta
+        SpawnProp(foyerGroup, "EntryThreshold_Arch", "lux_arch_open", new Vector2(0.0f, -5.55f), 3.85f, 190, false);
+        SpawnProp(foyerGroup, "FoyerThresholdRail_L", "lux_balustrade", new Vector2(-3.85f, -7.35f), 3.25f, 190, false);
+        SpawnProp(foyerGroup, "FoyerThresholdRail_R", "lux_balustrade", new Vector2( 3.85f, -7.35f), 3.25f, 190, false);
+        // Gerbang selatan (Pintu Masuk dari Halaman Istana)
+        SpawnProp(foyerGroup, "SouthDoor_Arch", "lux_arch_open", new Vector2(0.0f, -15.65f), 3.85f, 195, false);
+        SpawnProp(foyerGroup, "EntrySouthRail_L", "lux_balustrade", new Vector2(-3.85f, -16.95f), 3.25f, 195, false);
+        SpawnProp(foyerGroup, "EntrySouthRail_R", "lux_balustrade", new Vector2( 3.85f, -16.95f), 3.25f, 195, false);
+        CreateWorldText(foyerGroup, "EntrySouth_ExitMarker", "[ KELUAR KE HALAMAN ]", new Vector3(0.0f, -17.35f, 0f), 2.9f, 220);
+
+        // Dinding partisi mewah sisi Barat & Timur Lorong
+        for (int dy = 0; dy < 5; dy++)
+        {
+            float wy = -15.40f + dy * 1.80f;
+            SpawnProp(foyerGroup, "FoyerSideWall_W" + dy, "lux_divider_wall_v", new Vector2(-6.65f, wy), 3.25f, -245, false);
+            SpawnProp(foyerGroup, "FoyerSideWall_E" + dy, "lux_divider_wall_v", new Vector2( 6.65f, wy), 3.25f, -245, false);
+        }
+        // Pilar Korintus Marmer Emas di sepanjang lorong masuk
+        float[] pilYs = { -6.15f, -10.45f, -14.75f };
+        for (int i = 0; i < pilYs.Length; i++)
+        {
+            SpawnProp(foyerGroup, "FoyerPillar_W" + i, "lux_pillar_gold", new Vector2(-5.85f, pilYs[i]), 2.95f, 0, true, -1.1f);
+            SpawnProp(foyerGroup, "FoyerPillar_E" + i, "lux_pillar_gold", new Vector2( 5.85f, pilYs[i]), 2.95f, 0, true, -1.1f);
+        }
+        // Ksatria Zirah Emas penjaga lorong masuk (bebas tumpang tindih dengan angklo/bangku)
+        SpawnProp(foyerGroup, "FoyerKnight_NW", "lux_knight_gold", new Vector2(-3.35f, -9.65f), 2.35f, 0, true, -0.95f);
+        SpawnProp(foyerGroup, "FoyerKnight_NE", "lux_knight_gold", new Vector2( 3.35f, -9.65f), 2.35f, 0, true, -0.95f);
+        SpawnProp(foyerGroup, "FoyerKnight_SW", "lux_knight_gold", new Vector2(-3.35f, -13.15f), 2.35f, 0, true, -0.95f);
+        SpawnProp(foyerGroup, "FoyerKnight_SE", "lux_knight_gold", new Vector2( 3.35f, -13.15f), 2.35f, 0, true, -0.95f);
+        // Bangku Marmer Interaktif (bisa diduduki [E]), Jam Berdiri & Tanaman Hias
+        SpawnProp(foyerGroup, "FoyerBench_W", "lux_bench_marble", new Vector2(-4.75f, -11.35f), 2.60f, 0, true, -0.45f);
+        SpawnProp(foyerGroup, "FoyerBench_E", "lux_bench_marble", new Vector2( 4.75f, -11.35f), 2.60f, 0, true, -0.45f);
+        SpawnProp(foyerGroup, "FoyerClock_W", "lux_clock", new Vector2(-5.05f, -12.80f), 2.45f, 0, true, -1.0f);
+        SpawnProp(foyerGroup, "FoyerClock_E", "lux_clock", new Vector2( 5.05f, -12.80f), 2.45f, 0, true, -1.0f);
+        SpawnProp(foyerGroup, "FoyerPlant_NW", "lux_plant_2", new Vector2(-4.85f, -8.45f), 2.35f, 0, true, -0.70f);
+        SpawnProp(foyerGroup, "FoyerPlant_NE", "lux_plant_2", new Vector2( 4.85f, -8.45f), 2.35f, 0, true, -0.70f);
+        SpawnProp(foyerGroup, "FoyerPlant_SW", "lux_plant_1", new Vector2(-4.85f, -14.95f), 2.35f, 0, true, -0.70f);
+        SpawnProp(foyerGroup, "FoyerPlant_SE", "lux_plant_1", new Vector2( 4.85f, -14.95f), 2.35f, 0, true, -0.70f);
+        // Angklo Api Ungu Mewah penerang sepanjang karpet
+        SpawnGlowProp(foyerGroup, "FoyerBrazier_NW", "lux_brazier", new Vector2(-2.20f, -8.25f), 2.45f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
+        SpawnGlowProp(foyerGroup, "FoyerBrazier_NE", "lux_brazier", new Vector2( 2.20f, -8.25f), 2.45f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
+        SpawnGlowProp(foyerGroup, "FoyerBrazier_SW", "lux_brazier", new Vector2(-2.20f, -14.85f), 2.45f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
+        SpawnGlowProp(foyerGroup, "FoyerBrazier_SE", "lux_brazier", new Vector2( 2.20f, -14.85f), 2.45f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
+
+        // 6. Colliders Batas Luar Area 2 (termasuk lorong masuk selatan -17.2 .. -6.5!)
         var colGroup = new GameObject("Interior_Colliders").transform;
         colGroup.SetParent(root, false);
         CreateBoxCol(colGroup, "Col_NorthWall_Main", new Vector2(-4.2f, 4.4f), new Vector2(35.6f, 2.2f));
         CreateBoxCol(colGroup, "Col_NorthWall_EastEdge", new Vector2(18.9f, 4.4f), new Vector2(5.6f, 2.2f));
-        CreateBoxCol(colGroup, "Col_SouthWall_L", new Vector2(-11.4f, -7.7f), new Vector2(19.0f, 1.8f));
-        CreateBoxCol(colGroup, "Col_SouthWall_R", new Vector2( 11.4f, -7.7f), new Vector2(19.0f, 1.8f));
+        CreateBoxCol(colGroup, "Col_SouthWall_L", new Vector2(-13.6f, -7.7f), new Vector2(14.4f, 1.8f));
+        CreateBoxCol(colGroup, "Col_SouthWall_R", new Vector2( 13.6f, -7.7f), new Vector2(14.4f, 1.8f));
+        CreateBoxCol(colGroup, "Col_FoyerThreshold_L", new Vector2(-4.25f, -7.35f), new Vector2(5.4f, 1.2f));
+        CreateBoxCol(colGroup, "Col_FoyerThreshold_R", new Vector2( 4.25f, -7.35f), new Vector2(5.4f, 1.2f));
+        CreateBoxCol(colGroup, "Col_FoyerWestWall", new Vector2(-6.90f, -12.3f), new Vector2(1.4f, 11.2f));
+        CreateBoxCol(colGroup, "Col_FoyerEastWall", new Vector2( 6.90f, -12.3f), new Vector2(1.4f, 11.2f));
+        CreateBoxCol(colGroup, "Col_FoyerSouth_L", new Vector2(-4.25f, -17.25f), new Vector2(5.4f, 1.4f));
+        CreateBoxCol(colGroup, "Col_FoyerSouth_R", new Vector2( 4.25f, -17.25f), new Vector2(5.4f, 1.4f));
         CreateBoxCol(colGroup, "Col_WestWall", new Vector2(-20.8f, -1.5f), new Vector2(2.0f, 18.0f));
         CreateBoxCol(colGroup, "Col_EastWall", new Vector2( 20.8f, -1.5f), new Vector2(2.0f, 18.0f));
 
@@ -1100,12 +1176,12 @@ public static class StoryPalaceHierarchyBuilder
         CreatePoint(root.transform, "Spot_1_TrainingYard", new Vector2(-9.5f, -1.8f));
         CreatePoint(root.transform, "Spot_2_FountainPlaza", new Vector2(12.0f, -2.6f));
         CreatePoint(root.transform, "Trigger_EnterKeepGate", new Vector2(0.0f, 4.05f));
-        CreatePoint(root.transform, "Spawn_InteriorArrival", new Vector2(0.0f, -4.8f));
-        CreatePoint(root.transform, "Trigger_ExitToCourtyard", new Vector2(0.0f, -6.35f));
+        CreatePoint(root.transform, "Spawn_InteriorArrival", new Vector2(0.0f, -12.6f));
+        CreatePoint(root.transform, "Trigger_ExitToCourtyard", new Vector2(0.0f, -16.65f));
         CreatePoint(root.transform, "Spot_3_ThroneRoom", new Vector2(0.0f, 1.4f));
         CreatePoint(root.transform, "Bounds_Courtyard_SW", new Vector2(-25.2f, -7.0f));
         CreatePoint(root.transform, "Bounds_Courtyard_NE", new Vector2( 24.2f,  4.3f));
-        CreatePoint(root.transform, "Bounds_Interior_SW", new Vector2(-19.2f, -6.6f));
+        CreatePoint(root.transform, "Bounds_Interior_SW", new Vector2(-19.2f, -16.6f));
         CreatePoint(root.transform, "Bounds_Interior_NE", new Vector2( 19.2f,  3.1f));
 
         CreatePoint(root.transform, "Trigger_StairUpToUpperFloor", new Vector2(14.9f, 4.55f));
