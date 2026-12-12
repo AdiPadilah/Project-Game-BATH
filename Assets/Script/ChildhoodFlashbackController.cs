@@ -3417,8 +3417,42 @@ public class ChildhoodFlashbackController : MonoBehaviour
         ScanZoneInteractives(interiorRoot, 2);
         ScanZoneInteractives(upperFloorRoot, 3);
         ScanZoneInteractives(shopsRoot, 4);
+        PairNearbySingleStools();
         EnsureRoyalThroneMonarchs();
         if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
+    }
+
+    private void PairNearbySingleStools()
+    {
+        for (int i = 0; i < interactiveSeats.Count; i++)
+        {
+            var a = interactiveSeats[i];
+            if (a.root == null || !a.singleSeat || a.seatKind != "stool") continue;
+            InteractiveSeat bestPartner = null;
+            float bestD = 3.25f;
+            for (int j = 0; j < interactiveSeats.Count; j++)
+            {
+                if (i == j) continue;
+                var b = interactiveSeats[j];
+                if (b.root == null || b.zone != a.zone || !b.singleSeat || b.seatKind != "stool") continue;
+                float d = Vector2.Distance(a.root.position, b.root.position);
+                if (d > 0.25f && d < bestD)
+                {
+                    bestD = d;
+                    bestPartner = b;
+                }
+            }
+            if (bestPartner != null)
+            {
+                a.singleSeat = false;
+                bestPartner.singleSeat = false;
+                Vector2 deltaAB = (Vector2)bestPartner.root.position - (Vector2)a.root.position;
+                a.eloraOffset = deltaAB + bestPartner.aetherOffset;
+                bestPartner.eloraOffset = -deltaAB + a.aetherOffset;
+                a.seatKind = "bench_city";
+                bestPartner.seatKind = "bench_city";
+            }
+        }
     }
 
     private Sprite[] LoadSpritePair(string pathA, string pathB)
@@ -3694,8 +3728,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.02f, 0.24f), eloraOffset = new Vector2(-0.10f, -0.82f),
-                    interactRadius = 2.15f, orderDelta = 26, singleSeat = true, prompt = "[E] Duduk di Bangku Kayu"
+                    aetherOffset = new Vector2(-0.02f, 0.26f), eloraOffset = new Vector2(-0.10f, -0.82f),
+                    interactRadius = 2.15f, orderDelta = 26, singleSeat = true, prompt = "[E] Duduk di Bangku Kayu", seatKind = "stool"
                 });
             }
             else if (sprKey == "carriage_royal" || sprKey == "town_carriage_side")
@@ -4257,7 +4291,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Vector3 aeStart = playerTr.position;
         Vector3 aeTarget = seatReturnPos;
         Vector3 elStart = eloraTr != null ? eloraTr.position : aeStart;
-        Vector3 elTarget = aeTarget + new Vector3(0.95f, 0f, 0f);
+        Vector3 elTarget = FindClearFollowerLandingSpot(aeTarget);
 
         if (playerYs != null) playerYs.Configure(-0.55f, 5, true);
         if (eloraYs != null)  eloraYs.Configure(-0.54f, 4, true);
@@ -4295,6 +4329,18 @@ public class ChildhoodFlashbackController : MonoBehaviour
         eloraFollowingPlayer = true;
         isActionHop = false;
         PlayOneShotClip(sfxLand, 0.34f, 1.02f);
+    }
+
+    private Vector3 FindClearFollowerLandingSpot(Vector3 anchorPos)
+    {
+        Vector2[] offs = { new Vector2(0.88f, 0f), new Vector2(-0.88f, 0f), new Vector2(0f, -0.78f), new Vector2(0f, 0.78f) };
+        for (int i = 0; i < offs.Length; i++)
+        {
+            Vector2 cand = (Vector2)anchorPos + offs[i];
+            if (!IsEloraSpotBlocked(cand))
+                return new Vector3(cand.x, cand.y, 0f);
+        }
+        return anchorPos + new Vector3(0.88f, 0f, 0f);
     }
 
     private IEnumerator BoardCarriageRoutine(RideableCarriage car)
@@ -5838,14 +5884,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 }
 
                 if (Vector2.Distance(next, aePos) > 4.2f)
-                {
-                    Vector2[] rescueOffs = { new Vector2(0.85f, 0f), new Vector2(-0.85f, 0f), new Vector2(0f, -0.85f), new Vector2(0f, 0.85f) };
-                    for (int ri = 0; ri < rescueOffs.Length; ri++)
-                    {
-                        Vector2 cand = aePos + rescueOffs[ri];
-                        if (!IsEloraSpotBlocked(cand)) { next = cand; break; }
-                    }
-                }
+                    next = FindClearFollowerLandingSpot(aePos);
             }
 
             if ((next - cur).sqrMagnitude <= 0.00001f)
