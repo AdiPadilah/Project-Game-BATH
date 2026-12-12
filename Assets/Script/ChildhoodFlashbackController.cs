@@ -3512,8 +3512,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 Vector2 deltaAB = (Vector2)bestPartner.root.position - (Vector2)a.root.position;
                 a.eloraOffset = deltaAB + bestPartner.aetherOffset;
                 bestPartner.eloraOffset = -deltaAB + a.aetherOffset;
-                a.seatKind = "bench_city";
-                bestPartner.seatKind = "bench_city";
+                a.seatKind = "cafe_table";
+                bestPartner.seatKind = "cafe_table";
             }
         }
     }
@@ -4345,11 +4345,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
         string loc = GetCurrentZoneDisplayName();
         StoryDialogueUI.DialogueLine[] lines = null;
 
-        if (seat.seatKind == "bench_city" && hasGiftBread && !hadBreadPicnic)
+        if ((seat.seatKind == "bench_city" || seat.seatKind == "cafe_table") && hasGiftBread && !hadBreadPicnic)
         {
             hadBreadPicnic = true;
+            string placePhrase = seat.seatKind == "cafe_table"
+                ? "di meja toko kue ini"
+                : "di bangku ini";
             lines = new[] {
-                new StoryDialogueUI.DialogueLine("Putri Elora", "Roti madu hangat yang tadi kita beli akhirnya kita bagi dua di bangku ini! Manis banget, Kak Aether!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.15f),
+                new StoryDialogueUI.DialogueLine("Putri Elora", $"Roti madu hangat yang tadi kita beli akhirnya kita bagi dua {placePhrase}! Manis banget, Kak Aether!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.15f),
                 new StoryDialogueUI.DialogueLine("Pangeran Aether", "Makan pelan-pelan, Tuan Putri. Sepotong roti berdua memang rasanya selalu jauh lebih hangat.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
             };
         }
@@ -4383,6 +4386,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
             var bYs = breadGo.AddComponent<YSortSprite>();
             bYs.Configure(-0.62f, seat.orderDelta + 4, true);
             breadCo = StartCoroutine(AnimateSimpleSpriteLoopRoutine(breadGo.transform, bSr, duoEatBreadFrames, 0.80f, 1.8f, 0f));
+        }
+        else if (seat.seatKind == "cafe_table" && playerTr != null && eloraTr != null)
+        {
+            Vector3 midTable = (playerTr.position + eloraTr.position) * 0.5f + new Vector3(0f, 0.45f, 0f);
+            SpawnFloatingWorldText(midTable, "+", new Color(1.0f, 0.90f, 0.50f, 1f), 3.6f, 1.05f, 0.55f, null);
         }
 
         if (playerTr != null)
