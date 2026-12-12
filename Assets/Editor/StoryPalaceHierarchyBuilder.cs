@@ -217,7 +217,7 @@ public static class StoryPalaceHierarchyBuilder
         Sprite crest  = LoadEnv("tile_crest_gold");
         Sprite marble = LoadEnv("tile_marble_check");
         const float tileStep = 3.00f;
-        const float tileScale = 7.18f; // 0.42 * 7.18 = 3.0156 unit (tumpang 1.5px bebas celah!)
+        const float tileScale = 7.22f; // 0.42 * 7.22 = 3.0324 unit (tumpang ~2px bebas celah/seam!)
 
         int[] roadYs = { -6, 0, 5 };
         for (int ix = -13; ix <= 13; ix++)
@@ -425,20 +425,20 @@ public static class StoryPalaceHierarchyBuilder
         var northDistricts = new GameObject("North_Quarter_Blocks").transform;
         northDistricts.SetParent(root, false);
         SpawnTownBatch(northDistricts, new[] {
-            // NW-Outer: Conservatory Manor
+            // NW-Outer: Kediaman Konservatori Barat
             new TownPlacement("Bldg_ManorCity_NW",   "bldg_manor_city",     -26.5f,  8.8f, 2.05f, -2.4f),
             new TownPlacement("NW_Topiary_L",        "topiary_cypress",     -29.4f,  4.6f, 2.15f, -0.80f),
             new TownPlacement("NW_Topiary_R",        "topiary_cypress",     -23.6f,  4.6f, 2.15f, -0.80f),
-            new TownPlacement("NW_Bench",            "bench_noble",         -26.5f,  4.2f, 3.65f, -0.82f),
-            // NW-Inner: Grand Tower Residence
+            new TownPlacement("NW_Bench",            "bench_noble",         -25.5f,  4.2f, 3.65f, -0.82f),
+            // NW-Inner: Kediaman Menara Teratai Barat
             new TownPlacement("Bldg_ManorTower_NW",  "bldg_manor_tower",    -11.4f,  9.0f, 2.15f, -2.6f),
             new TownPlacement("NW_Fence_L",          "fence_noble",         -14.6f,  5.5f, 2.05f, -0.60f),
             new TownPlacement("NW_Fence_R",          "fence_noble",          -8.2f,  5.5f, 2.05f, -0.60f),
-            new TownPlacement("NW_Statue",           "statue_noble",        -11.4f,  4.8f, 2.15f, -0.75f),
-            new TownPlacement("NW_Topiary_RL",       "topiary_round_noble", -13.8f,  3.8f, 2.15f, -0.75f),
-            new TownPlacement("NW_Topiary_RR",       "topiary_round_noble",  -9.0f,  3.8f, 2.15f, -0.75f),
+            new TownPlacement("NW_Statue",           "statue_noble",        -10.4f,  4.3f, 2.15f, -0.75f),
+            new TownPlacement("NW_Topiary_RL",       "topiary_round_noble", -14.2f,  3.8f, 2.15f, -0.75f),
+            new TownPlacement("NW_Topiary_RR",       "topiary_round_noble",  -8.6f,  3.8f, 2.15f, -0.75f),
             new TownPlacement("NW_Carriage",         "town_carriage_side",  -11.4f, 15.0f, 2.00f, -0.80f),
-            // NE-Inner: Katedral / Plaza Agung Timur Laut
+            // NE-Inner: Katedral & Paviliun Bintang Timur
             new TownPlacement("Bldg_ManorTower_NE",  "bldg_manor_tower",     11.4f,  9.0f, 2.18f, -2.6f),
             new TownPlacement("NE_Statue_L",         "statue_noble",          8.4f,  4.8f, 2.15f, -0.75f),
             new TownPlacement("NE_Statue_R",         "statue_noble",         14.4f,  4.8f, 2.15f, -0.75f),
@@ -446,7 +446,7 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("NE_Topiary_R",        "topiary_cypress",      15.6f,  4.0f, 2.15f, -0.80f),
             new TownPlacement("NE_Bench_L",          "bench_noble",           9.2f,  3.4f, 3.65f, -0.82f),
             new TownPlacement("NE_Bench_R",          "bench_noble",          13.6f,  3.4f, 3.65f, -0.82f),
-            new TownPlacement("NE_NoticeBoard",      "town_notice_board",    11.4f,  5.4f, 1.95f, -0.65f),
+            new TownPlacement("NE_NoticeBoard",      "town_notice_board",    12.8f,  4.9f, 1.95f, -0.65f),
             // NE-Outer: Guild Ksatria & Lapangan Latihan Timur
             new TownPlacement("Bldg_Armory_NE",      "bldg_armory_shop",     26.5f,  8.8f, 2.10f, -2.1f),
             new TownPlacement("NE_ArmoryBench_L",    "armory_workbench",     23.3f,  5.4f, 1.65f, -0.50f),
@@ -467,7 +467,7 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("SW_CartBarrels",      "town_cart_barrels",   -25.6f,-12.0f, 2.00f, -0.70f),
             new TownPlacement("SW_Barrels",          "town_barrels_stack",  -23.5f,-11.8f, 1.65f, -0.55f),
             new TownPlacement("SW_Crates",           "town_crates_stack",   -23.5f,-13.2f, 1.65f, -0.55f),
-            new TownPlacement("SW_Well",             "town_well_roof",      -29.2f,-13.4f, 2.05f, -0.75f),
+            new TownPlacement("SW_Well",             "town_well_roof",      -29.2f,-13.1f, 2.05f, -0.75f),
             // SW-Inner: Blok Toko Roti Utama
             new TownPlacement("Bldg_Bakery_Main",    "bldg_bakery",         -11.4f, -7.0f, 2.15f, -2.5f),
             new TownPlacement("SW_StallBakery",      "stall_bakery",        -14.5f,-11.6f, 1.85f, -0.95f),
@@ -498,13 +498,29 @@ public static class StoryPalaceHierarchyBuilder
             new Vector2(-27.47f, -10.15f),
             new Vector2( 11.20f, -10.08f),
             new Vector2( 26.95f,  -9.95f),
-            new Vector2( 25.24f,   6.20f)
+            new Vector2( 25.24f,   6.20f),
+            new Vector2(-27.65f,   6.05f),
+            new Vector2(-12.38f,   5.62f),
+            new Vector2( 10.40f,   5.58f)
+        };
+        string[] doorLabels = {
+            "TOKO ROTI",
+            "DAPUR KUE",
+            "BUTIK BUNGA",
+            "GALERI PERMATA",
+            "PANDAI BESI",
+            "KEDIAMAN BARAT",
+            "PAVILIUN MENARA",
+            "KATEDRAL BINTANG"
         };
         for (int di = 0; di < doorMats.Length; di++)
         {
-            var dm = CreateChildSprite(southDistricts, "ShopDoorMat_" + di, "radial_glow_48",
+            Transform parentTr = di >= 4 ? northDistricts : southDistricts;
+            CreateChildSprite(parentTr, "ShopDoorMat_" + di, "radial_glow_48",
                 new Vector3(doorMats[di].x, doorMats[di].y - 0.15f, 0f), new Vector3(1.85f, 0.95f, 1f), -350,
                 new Color(1f, 0.86f, 0.42f, 0.65f));
+            CreateWorldText(parentTr, "BuildingDoorSign_" + di, doorLabels[di],
+                new Vector3(doorMats[di].x, doorMats[di].y + 0.62f, 0f), 2.15f, 215);
         }
 
         // Lampu Jalan ditempatkan Rapi di Tepi Trotoar / Sudut Jalan (tidak menghalangi badan jalan!)
@@ -534,6 +550,8 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("Oak_NW_Inner",       "tree_oak_large",     -16.4f,  6.2f, 2.80f, -1.65f),
             new TownPlacement("Oak_NE_Plaza",       "tree_oak_large",      16.2f,  6.2f, 2.80f, -1.65f),
             new TownPlacement("Oak_NE_OuterR",      "tree_oak_large",      31.0f,  5.6f, 2.85f, -1.65f),
+            new TownPlacement("Oak_NW_UpperL",      "tree_oak_large",     -30.5f, 11.6f, 2.75f, -1.65f),
+            new TownPlacement("FlowerBox_NW_Corner","flower_wood_box",    -22.2f, 10.6f, 1.80f, -0.45f),
             new TownPlacement("Oak_SW_Depot",       "tree_oak_large",     -30.8f, -5.8f, 2.85f, -1.65f),
             new TownPlacement("Oak_SE_Craft",       "tree_oak_large",      31.0f, -5.8f, 2.85f, -1.65f),
             new TownPlacement("Oak_SouthGate_L",    "tree_oak_large",      -6.2f,-13.6f, 2.75f, -1.65f),
@@ -574,11 +592,11 @@ public static class StoryPalaceHierarchyBuilder
             new TownPlacement("NPC_Guard_Shield_SouthR", "npc_guard_shield_down_0",  3.2f,-17.2f, 1.74f, -0.55f),
             new TownPlacement("NPC_TownBoy",             "npc_town_boy_down_0",     -2.8f, -2.2f, 1.34f, -0.55f),
             new TownPlacement("NPC_TownWoman",           "npc_town_woman_down_0",   -5.2f,  1.8f, 1.60f, -0.55f),
-            new TownPlacement("NPC_Baker",               "npc_baker_down_0",       -11.5f,-14.6f, 2.25f, -0.55f),
-            new TownPlacement("NPC_BreadWoman",          "npc_bread_woman_down_0", -14.2f,-14.6f, 2.18f, -0.55f),
+            new TownPlacement("NPC_MarketShopper_W1",    "npc_town_woman_down_0",  -11.5f,-14.6f, 1.60f, -0.55f),
+            new TownPlacement("NPC_MarketShopper_W2",    "npc_town_man_down_0",    -14.2f,-14.6f, 1.65f, -0.55f),
             new TownPlacement("NPC_TownMan_WestTrade",   "npc_town_man_down_0",    -24.8f,-14.8f, 1.65f, -0.55f),
             new TownPlacement("NPC_TownMan_NobleNW",     "npc_town_man_down_0",    -11.4f,  2.5f, 1.65f, -0.55f),
-            new TownPlacement("NPC_Florist",             "npc_florist_down_0",       9.2f,-14.8f, 2.85f, -0.55f),
+            new TownPlacement("NPC_MarketShopper_E1",    "npc_town_woman_down_0",    9.2f,-14.8f, 1.60f, -0.55f),
             new TownPlacement("NPC_TownMan_Pottery",     "npc_town_man_down_0",     14.5f,-14.8f, 1.65f, -0.55f),
             new TownPlacement("NPC_TownWoman_EastPlaza", "npc_town_woman_down_0",   11.4f,  2.5f, 1.60f, -0.55f),
             new TownPlacement("NPC_TownBoy_East",        "npc_town_boy_down_0",     25.2f,  2.2f, 1.34f, -0.55f),
@@ -755,6 +773,16 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(southGroup, "SouthPot_L", "pot_flower_1", new Vector2(-2.95f, -7.0f), 2.3f, 0, true, -0.45f);
         SpawnProp(southGroup, "SouthPot_R", "pot_flower_2", new Vector2( 2.95f, -7.0f), 2.3f, 0, true, -0.45f);
 
+        // 6b. NPC Hidup Halaman Istana (Prajurit Jaga Gerbang, Ksatria Latihan & Pekebun)
+        var courtNpcs = new GameObject("Courtyard_NPCs").transform;
+        courtNpcs.SetParent(root, false);
+        SpawnTownBatch(courtNpcs, new[] {
+            new TownPlacement("NPC_Court_GuardL",   "npc_guard_spear_down_0",  -2.2f,  1.2f, 1.72f, -0.55f),
+            new TownPlacement("NPC_Court_GuardR",   "npc_guard_shield_down_0",  2.2f,  1.2f, 1.74f, -0.55f),
+            new TownPlacement("NPC_Court_Trainee",  "npc_town_boy_down_0",     -7.8f, -1.2f, 1.38f, -0.55f),
+            new TownPlacement("NPC_Court_Gardener", "npc_town_woman_down_0",   10.0f, -4.0f, 1.60f, -0.55f)
+        });
+
         // 7. Colliders Batas Luar Area 1 (Seluruh fountain, gazebo, tent, kereta, patung, & pagar membawa BoxCollider2D sendiri!)
         var colGroup = new GameObject("Courtyard_Colliders").transform;
         colGroup.SetParent(root, false);
@@ -815,9 +843,11 @@ public static class StoryPalaceHierarchyBuilder
                 float fy = iy * 2.60f;
                 string fKey = (ix == 0) ? "lux_carpet_v" : "lux_floor_marble";
                 int fOrd = (ix == 0) ? -360 : -415;
-                CreateTile(floorGroup, "EntryFoyerTile_" + ix + "_" + iy, LoadEnv(fKey), new Vector2(fx, fy), 3.255f, fOrd);
+                CreateTile(floorGroup, "EntryFoyerTile_" + ix + "_" + iy, LoadEnv(fKey), new Vector2(fx, fy), 3.275f, fOrd);
             }
         }
+        CreateTile(floorGroup, "WestWing_OrnateRug", LoadEnv("lux_rug_ornate"), new Vector2(-12.6f, -2.0f), 4.0f, -355);
+        CreateTile(floorGroup, "EastWing_OrnateRug", LoadEnv("lux_rug_ornate"), new Vector2( 12.6f, -2.0f), 4.0f, -355);
 
         Sprite cCrimson = LoadEnv("carpet_crimson");
         for (int i = 0; i < 5; i++)
@@ -840,6 +870,8 @@ public static class StoryPalaceHierarchyBuilder
 
         SpawnGlowProp(hallGroup, "StainedGlass_L1", "stained_glass_1", new Vector2(-7.8f, 5.98f), 2.65f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
         SpawnGlowProp(hallGroup, "StainedGlass_R1", "stained_glass_1", new Vector2( 7.8f, 5.98f), 2.65f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
+        SpawnGlowProp(hallGroup, "HallSconce_WL",   "lux_wall_sconce", new Vector2(-10.8f, 5.95f), 2.60f, Vector3.zero, new Color(1.0f, 0.72f, 0.35f, 0.40f), false, -225);
+        SpawnGlowProp(hallGroup, "HallSconce_ER",   "lux_wall_sconce", new Vector2( 10.8f, 5.95f), 2.60f, Vector3.zero, new Color(1.0f, 0.72f, 0.35f, 0.40f), false, -225);
 
         SpawnProp(hallGroup, "Curtain_L1", "curtain_crimson", new Vector2(-14.6f, 6.20f), 3.5f, -225, false);
         SpawnProp(hallGroup, "Banner_WestCenter", "banner_royal_crest", new Vector2(-14.6f, 5.80f), 2.4f, -230, false);
@@ -947,6 +979,16 @@ public static class StoryPalaceHierarchyBuilder
         SpawnGlowProp(foyerGroup, "FoyerBrazier_SW", "lux_brazier", new Vector2(-2.20f, -14.85f), 2.45f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
         SpawnGlowProp(foyerGroup, "FoyerBrazier_SE", "lux_brazier", new Vector2( 2.20f, -14.85f), 2.45f, new Vector3(0f, 0.35f, 0f), new Color(0.88f, 0.50f, 1.0f, 0.42f));
 
+        // 5b. NPC Pengawal Foyer & Pelayan Dalam Istana
+        var palaceNpcs = new GameObject("Palace_NPCs").transform;
+        palaceNpcs.SetParent(root, false);
+        SpawnTownBatch(palaceNpcs, new[] {
+            new TownPlacement("NPC_Palace_GuardW",      "npc_guard_spear_down_0",  -2.5f, -11.4f, 1.72f, -0.55f),
+            new TownPlacement("NPC_Palace_GuardE",      "npc_guard_shield_down_0",  2.5f, -11.4f, 1.74f, -0.55f),
+            new TownPlacement("NPC_Palace_Chamberlain", "npc_town_man_down_0",      5.4f,  -3.5f, 1.65f, -0.55f),
+            new TownPlacement("NPC_Palace_Maid",        "npc_town_woman_down_0",   -9.4f,  -2.0f, 1.60f, -0.55f)
+        });
+
         // 6. Colliders Batas Luar Area 2 (termasuk lorong masuk selatan -17.2 .. -6.5!)
         var colGroup = new GameObject("Interior_Colliders").transform;
         colGroup.SetParent(root, false);
@@ -1015,7 +1057,7 @@ public static class StoryPalaceHierarchyBuilder
                 {
                     tile = "lux_carpet_v";
                 }
-                CreateTile(floorGroup, "HallTile_" + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.255f, -410);
+                CreateTile(floorGroup, "HallTile_" + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.275f, -410);
             }
         }
 
@@ -1030,7 +1072,7 @@ public static class StoryPalaceHierarchyBuilder
                 string tile = ((ix == -4 || ix == 4) && iy == 1)
                     ? "lux_carpet_v"
                     : "lux_parquet";
-                CreateTile(floorGroup, pfx + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.255f, -410);
+                CreateTile(floorGroup, pfx + ix + "_" + iy, LoadEnv(tile), new Vector2(gx, gy), 3.275f, -410);
             }
         }
 
@@ -1061,7 +1103,7 @@ public static class StoryPalaceHierarchyBuilder
         CreateWorldText(corWalls, "Sign_RoomElora",  "KAMAR ELORA",  new Vector3( 10.4f, 3.60f, 0f), 2.5f, 220);
 
         // Dekorasi Lorong Istana Mewah (Pilar, Ksatria Emas, Bangku Marmer, Jam, Lukisan, Lampu Gantung, Tangga Turun)
-        SpawnProp(corWalls, "HallPortrait_Center", "lux_portrait",   new Vector2(  0.0f,  2.25f), 1.28f, -225, false);
+        SpawnProp(corWalls, "HallPortrait_Center", "lux_portrait",   new Vector2(  0.0f,  2.08f), 1.22f, -225, false);
         SpawnProp(corWalls, "HallClock_L",         "lux_clock",      new Vector2( -2.2f,  1.05f), 2.55f, 0, true, -1.0f);
         SpawnProp(corWalls, "HallClock_R",         "lux_clock",      new Vector2(  2.2f,  1.05f), 2.55f, 0, true, -1.0f);
         SpawnProp(corWalls, "HallBench_W",         "lux_bench_marble", new Vector2(-5.2f, 0.35f), 2.65f, 0, true, -0.45f);
@@ -1124,9 +1166,15 @@ public static class StoryPalaceHierarchyBuilder
         SpawnProp(divWall, "CenterDividerNorthCap", "lux_bed_wall_plain", new Vector2(0.0f, 9.65f), 3.32f, -260, false);
         for (int dy = 0; dy < 3; dy++)
         {
-            SpawnProp(divWall, "CenterDividerWall_" + dy, "lux_divider_wall_v", new Vector2(0.0f, 5.20f + dy * 1.60f), 3.25f, -245, false);
+            SpawnProp(divWall, "CenterDividerWall_" + dy, "lux_divider_wall_v", new Vector2(0.0f, 5.45f + dy * 1.60f), 3.25f, -245, false);
         }
-        SpawnProp(divWall, "CenterDividerPillar_0", "lux_pillar_gold", new Vector2(0.0f, 5.05f), 2.00f, 0, true, -1.1f);
+        SpawnProp(divWall, "CenterDividerPillar_0", "lux_pillar_gold", new Vector2(0.0f, 5.38f), 1.85f, 0, true, -1.1f);
+
+        var upperNpcs = new GameObject("Upper_NPCs").transform;
+        upperNpcs.SetParent(root, false);
+        SpawnTownBatch(upperNpcs, new[] {
+            new TownPlacement("NPC_Upper_Steward", "npc_town_woman_down_0", 6.2f, -1.5f, 1.60f, -0.55f)
+        });
 
         var colGroup = new GameObject("Upper_Colliders").transform;
         colGroup.SetParent(root, false);
@@ -1150,7 +1198,7 @@ public static class StoryPalaceHierarchyBuilder
         var rootGo = new GameObject("Area4_TokoKota");
         Transform root = rootGo.transform;
 
-        CreateTileScaled(root, "ShopsDarkBackdrop", LoadEnv("solid_white_4x4"), new Vector2(48f, 0f), new Vector2(140f, 36f), -500);
+        CreateTileScaled(root, "ShopsDarkBackdrop", LoadEnv("solid_white_4x4"), new Vector2(84f, 0f), new Vector2(220f, 38f), -500);
         var bgSr = root.Find("ShopsDarkBackdrop").GetComponent<SpriteRenderer>();
         if (bgSr != null) bgSr.color = new Color(0.05f, 0.03f, 0.07f, 1f);
 
@@ -1159,26 +1207,29 @@ public static class StoryPalaceHierarchyBuilder
             "DAPUR KUE & KAFILAH",
             "BUTIK BUNGA & PITA",
             "GALERI TEMBIKAR & PERMATA",
-            "PANDAI BESI & ZIRAH"
+            "PANDAI BESI & ZIRAH",
+            "KEDIAMAN KELUARGA BARAT",
+            "PAVILIUN MENARA BARAT",
+            "KATEDRAL & PAVILIUN TIMUR"
         };
 
         var npcGroup = new GameObject("Shop_NPCs").transform;
         npcGroup.SetParent(root, false);
 
-        for (int s = 0; s < 5; s++)
+        for (int s = 0; s < shopNames.Length; s++)
         {
             float rx = s * 24.0f;
             var room = new GameObject("Shop_" + s + "_Room").transform;
             room.SetParent(root, false);
 
-            bool warmWood = (s == 0 || s == 1);
+            bool warmWood = (s == 0 || s == 1 || s == 5 || s == 6);
             Sprite floorSpr = LoadEnv(warmWood ? "lux_parquet" : "lux_floor_marble");
             for (int ix = -2; ix <= 2; ix++)
             {
                 for (int iy = -1; iy <= 1; iy++)
                 {
                     Sprite tSpr = (ix == 0 && iy == -1) ? LoadEnv("lux_carpet_v") : floorSpr;
-                    CreateTile(room, $"Shop{s}_Floor_{ix}_{iy}", tSpr, new Vector2(rx + ix * 2.60f, iy * 2.60f), 3.255f, -410);
+                    CreateTile(room, $"Shop{s}_Floor_{ix}_{iy}", tSpr, new Vector2(rx + ix * 2.60f, iy * 2.60f), 3.275f, -410);
                 }
             }
 
@@ -1196,6 +1247,8 @@ public static class StoryPalaceHierarchyBuilder
                     wk = (ix == 0) ? "lux_wall_win_curtain" : ((ix == -1 || ix == 1) ? "lux_wall_sconce" : "lux_wall_plain");
                 else if (s == 3)
                     wk = (ix == 0) ? "lux_wall_niche" : ((ix == -1 || ix == 1) ? "lux_wall_sconce" : "lux_wall_win_blue");
+                else if (s == 7)
+                    wk = (ix == 0) ? "lux_wall_win_blue" : ((ix == -1 || ix == 1) ? "lux_wall_win_curtain" : "lux_wall_sconce");
                 else
                     wk = (ix == 0) ? "lux_wall_banner" : ((ix == -1 || ix == 1) ? "lux_wall_torch" : "lux_wall_plain");
 
@@ -1284,7 +1337,7 @@ public static class StoryPalaceHierarchyBuilder
                 SpawnProp    (room, "Shop3_TeaChairs",  "lux_tea_chairs",      new Vector2(rx - 3.65f, -1.75f), 2.35f, 0, true, -0.70f);
                 SpawnTownProp(npcGroup, "ShopNPC_3",    "npc_town_man_down_0", new Vector2(rx,          2.35f), 1.65f, 0, true, -0.55f);
             }
-            else
+            else if (s == 4)
             {
                 SpawnTownProp(room, "Shop4_BenchMain",  "armory_workbench",    new Vector2(rx,          1.30f), 2.05f, 0, true, -0.50f);
                 SpawnTownProp(room, "Shop4_BenchSide",  "armory_workbench",    new Vector2(rx - 2.90f,  1.30f), 1.95f, 0, true, -0.50f);
@@ -1301,6 +1354,42 @@ public static class StoryPalaceHierarchyBuilder
                 SpawnProp    (room, "Shop4_Crates",     "crates",              new Vector2(rx + 4.70f, -2.85f), 1.85f, 0, true, -0.55f);
                 SpawnProp    (room, "Shop4_BenchRest",  "lux_bench_marble",    new Vector2(rx + 2.95f, -1.65f), 2.45f, 0, true, -0.45f);
                 SpawnTownProp(npcGroup, "ShopNPC_4",    "npc_guard_shield_down_0", new Vector2(rx,      2.35f), 1.74f, 0, true, -0.55f);
+            }
+            else if (s == 5)
+            {
+                SpawnGlowProp(room, "House5_Fireplace", "lux_fireplace",       new Vector2(rx,          2.85f), 2.40f, new Vector3(0f,-0.22f,0f), new Color(1f, 0.62f, 0.24f, 0.45f));
+                SpawnProp    (room, "House5_Wardrobe",  "lux_wardrobe",        new Vector2(rx - 4.75f,  2.65f), 2.45f, 0, true, -0.95f);
+                SpawnProp    (room, "House5_Bed",       "lux_bed_single_a",    new Vector2(rx + 4.65f,  2.55f), 2.50f, 0, true, -1.0f);
+                SpawnProp    (room, "House5_Banquet",   "table_banquet_chairs",new Vector2(rx - 3.30f, -0.80f), 3.35f, 0, true, -0.95f);
+                SpawnProp    (room, "House5_Sofa",      "lux_sofa_chaise",     new Vector2(rx + 3.55f, -1.35f), 2.45f, 0, true, -0.75f);
+                SpawnProp    (room, "House5_Plant",     "lux_plant_1",         new Vector2(rx - 5.15f, -2.45f), 2.15f, 0, true, -0.65f);
+                SpawnProp    (room, "House5_Clock",     "lux_clock",           new Vector2(rx - 2.30f,  2.85f), 2.25f, 0, true, -0.95f);
+                SpawnTownProp(npcGroup, "ShopNPC_5",    "npc_town_man_down_0", new Vector2(rx + 1.85f,  1.25f), 1.65f, 0, true, -0.55f);
+                SpawnTownProp(npcGroup, "ShopNPC_5b",   "npc_town_woman_down_0", new Vector2(rx - 1.65f, 1.05f), 1.60f, 0, true, -0.55f);
+            }
+            else if (s == 6)
+            {
+                SpawnProp    (room, "House6_Bed",       "lux_bed_single_b",    new Vector2(rx - 4.60f,  2.55f), 2.50f, 0, true, -1.0f);
+                SpawnProp    (room, "House6_Study",     "lux_desk_study",      new Vector2(rx + 4.15f,  2.45f), 2.45f, 0, true, -0.90f);
+                SpawnProp    (room, "House6_Book1",     "book_pedestal_1",     new Vector2(rx - 1.95f,  2.75f), 2.25f, 0, true, -0.60f);
+                SpawnProp    (room, "House6_Book2",     "book_pedestal_2",     new Vector2(rx + 1.95f,  2.75f), 2.25f, 0, true, -0.60f);
+                SpawnProp    (room, "House6_TeaChairs", "lux_tea_chairs",      new Vector2(rx - 3.30f, -1.35f), 2.45f, 0, true, -0.70f);
+                SpawnProp    (room, "House6_Chest",     "lux_chest_purple",    new Vector2(rx + 4.65f, -1.95f), 2.25f, 0, true, -0.55f);
+                SpawnProp    (room, "House6_Clock",     "lux_clock",           new Vector2(rx,          2.90f), 2.25f, 0, true, -0.95f);
+                SpawnTownProp(npcGroup, "ShopNPC_6",    "npc_town_man_down_0", new Vector2(rx + 0.90f,  1.05f), 1.65f, 0, true, -0.55f);
+            }
+            else
+            {
+                SpawnProp    (room, "House7_Candel",    "candelabra",          new Vector2(rx,          2.85f), 2.65f, 0, true, -0.65f);
+                SpawnProp    (room, "House7_Book1",     "book_pedestal_1",     new Vector2(rx - 1.95f,  2.55f), 2.25f, 0, true, -0.60f);
+                SpawnProp    (room, "House7_Book2",     "book_pedestal_2",     new Vector2(rx + 1.95f,  2.55f), 2.25f, 0, true, -0.60f);
+                SpawnProp    (room, "House7_Bed",       "lux_bed_single_b",    new Vector2(rx + 4.65f,  2.55f), 2.50f, 0, true, -1.0f);
+                SpawnProp    (room, "House7_Vanity",    "lux_vanity",          new Vector2(rx - 4.45f,  2.65f), 2.35f, 0, true, -0.95f);
+                SpawnProp    (room, "House7_BenchW",    "lux_bench_marble",    new Vector2(rx - 3.45f, -1.45f), 2.45f, 0, true, -0.45f);
+                SpawnProp    (room, "House7_BenchE",    "lux_bench_marble",    new Vector2(rx + 3.45f, -1.45f), 2.45f, 0, true, -0.45f);
+                SpawnProp    (room, "House7_PlantL",    "lux_plant_2",         new Vector2(rx - 5.15f,  0.40f), 2.15f, 0, true, -0.65f);
+                SpawnProp    (room, "House7_PlantR",    "lux_plant_1",         new Vector2(rx + 5.15f,  0.40f), 2.15f, 0, true, -0.65f);
+                SpawnTownProp(npcGroup, "ShopNPC_7",    "npc_town_woman_down_0", new Vector2(rx,        1.35f), 1.60f, 0, true, -0.55f);
             }
         }
 
@@ -1359,7 +1448,7 @@ public static class StoryPalaceHierarchyBuilder
         CreatePoint(root.transform, "Bounds_Town_SW", new Vector2(-34.2f, -20.5f));
         CreatePoint(root.transform, "Bounds_Town_NE", new Vector2( 34.2f,  18.8f));
 
-        CreatePoint(root.transform, "Spawn_CourtyardStart", new Vector2(-21.2f, -2.5f));
+        CreatePoint(root.transform, "Spawn_CourtyardStart", new Vector2(0.0f, -6.2f));
         CreatePoint(root.transform, "Spot_1_TrainingYard", new Vector2(-9.5f, -1.8f));
         CreatePoint(root.transform, "Spot_2_FountainPlaza", new Vector2(12.0f, -2.6f));
         CreatePoint(root.transform, "Trigger_EnterKeepGate", new Vector2(0.0f, 4.05f));

@@ -443,6 +443,127 @@ public class StoryDialogueUI : MonoBehaviour
         IsPlaying = false;
     }
 
+    public IEnumerator AskChoice(
+        string speaker,
+        string promptText,
+        string location,
+        Color accentColor,
+        string[] options,
+        System.Action<int> onChosen)
+    {
+        if (options == null || options.Length == 0)
+        {
+            onChosen?.Invoke(0);
+            yield break;
+        }
+        while (IsPlaying) yield return null;
+
+        IsPlaying = true;
+        skipRequested = false;
+        advanceRequested = false;
+        rootPanel.SetActive(true);
+        yield return null;
+
+        string speakerDisplay = FormatSpeakerName(speaker);
+        txtSpeaker.text = SanitizeRpgText(speakerDisplay);
+        txtSpeaker.color = Color.Lerp(WarmCreamGold, accentColor, 0.30f);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(nameTabRT);
+
+        string cleanLoc = SanitizeRpgText(location ?? "").Trim();
+        if (locationTabGo != null)
+        {
+            bool showLoc = !string.IsNullOrEmpty(cleanLoc);
+            locationTabGo.SetActive(showLoc);
+            if (showLoc)
+            {
+                txtLocation.text = cleanLoc;
+                LayoutRebuilder.ForceRebuildLayoutImmediate(locationTabGo.GetComponent<RectTransform>());
+            }
+        }
+        if (screenDimVignette != null)
+            screenDimVignette.color = new Color(0.04f, 0.03f, 0.04f, 0.14f);
+        if (continueGroup != null) continueGroup.SetActive(false);
+
+        Vector2 origOffsetMin = txtBody.rectTransform.offsetMin;
+        txtBody.rectTransform.offsetMin = new Vector2(36f, 68f);
+        txtBody.text = SanitizeRpgText(promptText ?? "");
+
+        var choiceContainer = new GameObject("ChoiceGroup", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        choiceContainer.transform.SetParent(dialogueBox.transform, false);
+        var ccRT = choiceContainer.GetComponent<RectTransform>();
+        ccRT.anchorMin = new Vector2(0.5f, 0f);
+        ccRT.anchorMax = new Vector2(0.5f, 0f);
+        ccRT.pivot = new Vector2(0.5f, 0f);
+        ccRT.anchoredPosition = new Vector2(0f, 18f);
+        ccRT.sizeDelta = new Vector2(940f, 44f);
+        var hlg = choiceContainer.GetComponent<HorizontalLayoutGroup>();
+        hlg.spacing = 22f;
+        hlg.childAlignment = TextAnchor.MiddleCenter;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = true;
+        hlg.childForceExpandHeight = true;
+
+        int chosen = -1;
+        int hoverIdx = 0;
+        var btnBgs = new Image[options.Length];
+        var btnLbls = new TMP_Text[options.Length];
+        for (int i = 0; i < options.Length; i++)
+        {
+            int capIdx = i;
+            var bGo = new GameObject("ChoiceBtn_" + i, typeof(RectTransform), typeof(Image), typeof(Button));
+            bGo.transform.SetParent(choiceContainer.transform, false);
+            var img = bGo.GetComponent<Image>();
+            if (hudStripSprite != null) { img.sprite = hudStripSprite; img.type = Image.Type.Sliced; }
+            img.color = capIdx == 0 ? new Color(1.0f, 0.94f, 0.78f, 1f) : new Color(0.84f, 0.80f, 0.76f, 0.92f);
+            btnBgs[i] = img;
+
+            var lbl = CreateTMP(bGo.transform, "Lbl", 21f, FontStyles.Normal, WarmCreamGold, TextAlignmentOptions.Center);
+            lbl.rectTransform.anchorMin = Vector2.zero;
+            lbl.rectTransform.anchorMax = Vector2.one;
+            lbl.rectTransform.offsetMin = new Vector2(10f, 2f);
+            lbl.rectTransform.offsetMax = new Vector2(-10f, -2f);
+            lbl.text = SanitizeRpgText($"[{capIdx + 1}] {options[capIdx]}");
+            btnLbls[i] = lbl;
+
+            bGo.GetComponent<Button>().onClick.AddListener(() => chosen = capIdx);
+        }
+
+        while (chosen < 0)
+        {
+            if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1)) chosen = 0;
+            else if (options.Length >= 2 && (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))) chosen = 1;
+            else if (options.Length >= 3 && (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3))) chosen = 2;
+            else if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A) || Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W))
+                hoverIdx = (hoverIdx - 1 + options.Length) % options.Length;
+            else if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.D) || Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S))
+                hoverIdx = (hoverIdx + 1) % options.Length;
+            else if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.E))
+                chosen = hoverIdx;
+            else if (Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Tab))
+                chosen = options.Length - 1;
+
+            for (int i = 0; i < options.Length; i++)
+            {
+                bool sel = (i == hoverIdx);
+                if (btnBgs[i] != null) btnBgs[i].color = sel ? new Color(1.0f, 0.94f, 0.78f, 1f) : new Color(0.82f, 0.78f, 0.75f, 0.88f);
+                if (btnLbls[i] != null) btnLbls[i].color = sel ? WarmCreamGold : MutedStoneLabel;
+            }
+            yield return null;
+        }
+
+        if (sfxClick != null && audioSource != null)
+            audioSource.PlayOneShot(sfxClick, 0.45f);
+
+        Destroy(choiceContainer);
+        txtBody.rectTransform.offsetMin = origOffsetMin;
+        if (screenDimVignette != null)
+            screenDimVignette.color = new Color(0.05f, 0.04f, 0.04f, 0f);
+        rootPanel.SetActive(false);
+        IsPlaying = false;
+        onChosen?.Invoke(chosen);
+    }
+
     private IEnumerator RunSingleLineRoutine(DialogueLine line)
     {
         advanceRequested = false;
