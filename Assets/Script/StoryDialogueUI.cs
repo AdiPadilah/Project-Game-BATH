@@ -401,7 +401,11 @@ public class StoryDialogueUI : MonoBehaviour
         }
     }
 
-    public IEnumerator PlayDialogueSequence(IList<DialogueLine> lines, GameSceneManager mgr = null, bool manageCutsceneControl = false)
+    public IEnumerator PlayDialogueSequence(
+        IList<DialogueLine> lines,
+        GameSceneManager mgr = null,
+        bool manageCutsceneControl = false,
+        System.Action<int> onLineStarted = null)
     {
         if (lines == null || lines.Count == 0) yield break;
 
@@ -430,6 +434,7 @@ public class StoryDialogueUI : MonoBehaviour
         for (int i = 0; i < filtered.Count; i++)
         {
             if (skipRequested) break;
+            onLineStarted?.Invoke(i);
             yield return RunSingleLineRoutine(filtered[i]);
         }
 
@@ -588,8 +593,8 @@ public class StoryDialogueUI : MonoBehaviour
         if (screenDimVignette != null)
         {
             screenDimVignette.color = line.IsFlashbackTint
-                ? new Color(0.05f, 0.04f, 0.04f, 0.16f)
-                : new Color(0.04f, 0.03f, 0.04f, 0.12f);
+                ? new Color(0.05f, 0.04f, 0.04f, 0.18f)
+                : new Color(0.04f, 0.03f, 0.04f, 0.05f);
         }
 
         if (continueGroup != null) continueGroup.SetActive(false);
