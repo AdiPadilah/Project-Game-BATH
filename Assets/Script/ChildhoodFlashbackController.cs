@@ -210,7 +210,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private TMP_Text actionPromptTmp;
     private bool hasGiftBread = false;
     private bool hasGiftRibbon = false;
-    private Sprite sprDuoHeadpat, sprDuoSparring;
+    private Sprite sprDuoHeadpat, sprDuoSparring, sprDuoSitting;
 
     // Story & Zone State
     // activeZone: 0 = Area0_KotaAsteria, 1 = Area1_HalamanIstana, 2 = Area2_DalamIstana
@@ -418,6 +418,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         sprEloraFront  = eloraDirs[0][0];
         sprDuoHeadpat  = Resources.Load<Sprite>("Story/Childhood/Chars/duo_headpat");
         sprDuoSparring = Resources.Load<Sprite>("Story/Childhood/Chars/duo_sparring");
+        sprDuoSitting  = Resources.Load<Sprite>("Story/Childhood/Chars/duo_sitting");
 
         aetherSitFrames = new Sprite[]
         {
@@ -3820,19 +3821,19 @@ public class ChildhoodFlashbackController : MonoBehaviour
         float breathe = Mathf.Sin(idleAnimPhase * 2.4f);
         if (playerTr != null)
         {
-            playerTr.localScale = new Vector3(playerBaseScale.x * (1f - breathe * 0.010f), playerBaseScale.y * (1f + breathe * 0.014f), 1f);
+            playerTr.localScale = new Vector3(playerBaseScale.x * (1f - breathe * 0.016f), playerBaseScale.y * (1f + breathe * 0.024f), 1f);
             playerTr.localRotation = Quaternion.identity;
         }
         if (eloraTr != null)
         {
             if (activeSeat.singleSeat)
             {
-                eloraTr.localScale = new Vector3(eloraBaseScale.x * (1f + breathe * 0.010f), eloraBaseScale.y * (1f - breathe * 0.012f), 1f);
+                eloraTr.localScale = new Vector3(eloraBaseScale.x * (1f + breathe * 0.014f), eloraBaseScale.y * (1f - breathe * 0.020f), 1f);
                 eloraTr.localRotation = Quaternion.identity;
             }
             else
             {
-                eloraTr.localScale = new Vector3(eloraBaseScale.x * (1f + breathe * 0.010f), eloraBaseScale.y * (1f - breathe * 0.014f), 1f);
+                eloraTr.localScale = new Vector3(eloraBaseScale.x * (1f + breathe * 0.016f), eloraBaseScale.y * (1f - breathe * 0.024f), 1f);
                 eloraTr.localRotation = Quaternion.identity;
             }
         }
@@ -4650,31 +4651,275 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         var poseGo = new GameObject("DuoPoseVignette");
         poseGo.transform.position = midPos;
-        poseGo.transform.localScale = new Vector3(worldScale, worldScale, 1f);
+        poseGo.transform.localScale = new Vector3(worldScale * 0.6f, worldScale * 0.6f, 1f);
         var sr = poseGo.AddComponent<SpriteRenderer>();
         sr.sprite = duoSpr;
         var ys = poseGo.AddComponent<YSortSprite>();
-        ys.Configure(-0.55f, 18, true);
+        ys.Configure(-0.55f, 22, true);
         CreateShadowChild(poseGo.transform, new Vector3(0f, -0.58f, 0f), new Vector3(1.15f, 0.32f, 1f));
 
-        if (isSparring)
+        var spawnedFx = new List<GameObject>();
+        float tPop = 0f;
+        while (tPop < 0.18f)
         {
-            PlayOneShotClip(sfxSpar, 0.55f, 1.05f);
-            yield return new WaitForSeconds(0.24f);
-            PlayOneShotClip(sfxHit, 0.45f, 1.15f);
-            if (poseGo != null) poseGo.transform.localScale = new Vector3(worldScale * 1.06f, worldScale * 0.95f, 1f);
-            yield return new WaitForSeconds(0.12f);
-            if (poseGo != null) poseGo.transform.localScale = new Vector3(worldScale, worldScale, 1f);
+            tPop += Time.deltaTime;
+            float u = Mathf.Clamp01(tPop / 0.18f);
+            float s = Mathf.Sin(u * Mathf.PI * 0.72f) * 1.08f;
+            float k = Mathf.Lerp(0.65f, 1f, u) * Mathf.Max(1f, s);
+            if (poseGo != null) poseGo.transform.localScale = new Vector3(worldScale * k, worldScale * k, 1f);
+            yield return null;
+        }
+        if (poseGo != null) poseGo.transform.localScale = new Vector3(worldScale, worldScale, 1f);
+
+        if (isSparring)
+            PlayOneShotClip(sfxSpar, 0.50f, 1.05f);
+        else
+            PlayOneShotClip(sfxChime, 0.45f, 1.15f);
+
+        Coroutine fxCo = StartCoroutine(AnimateDuoVignetteRoutine(poseGo.transform, midPos, worldScale, isSparring, spawnedFx));
+        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(lines);
+        if (fxCo != null) StopCoroutine(fxCo);
+
+        CleanupTempObjects(spawnedFx);
+        if (poseGo != null) Destroy(poseGo);
+        SetPlayerAndEloraVisible(true);
+    }
+
+    private IEnumerator AnimateDuoVignetteRoutine(Transform poseTr, Vector3 basePos, float baseScale, bool isSparring, List<GameObject> spawnedFx)
+    {
+        float t = 0f;
+        float nextFx = isSparring ? 0.15f : 0.25f;
+        int clashCount = 0;
+        while (poseTr != null)
+        {
+            t += Time.deltaTime;
+            if (isSparring)
+            {
+                float cycle = t % 1.30f;
+                float lunge = (cycle < 0.22f) ? Mathf.Sin((cycle / 0.22f) * Mathf.PI) : 0f;
+                poseTr.position = basePos + new Vector3(lunge * 0.14f, lunge * 0.08f, 0f);
+                float breath = Mathf.Sin(t * 4.5f) * 0.022f;
+                poseTr.localScale = new Vector3(baseScale * (1f + lunge * 0.08f - breath), baseScale * (1f - lunge * 0.05f + breath), 1f);
+                if (t >= nextFx)
+                {
+                    nextFx = t + 1.30f;
+                    clashCount++;
+                    if (clashCount <= 2) PlayOneShotClip(sfxHit, 0.30f, 1.12f);
+                    SpawnFloatingWorldText(poseTr.position + new Vector3(0.02f, 0.34f, 0f), "+", new Color(1.0f, 0.92f, 0.56f, 1f), 4.2f, 0.65f, 0.55f, spawnedFx);
+                }
+            }
+            else
+            {
+                float pat = Mathf.Sin(t * 4.8f);
+                poseTr.position = basePos + new Vector3(0f, Mathf.Abs(pat) * 0.03f, 0f);
+                poseTr.localScale = new Vector3(baseScale * (1f - pat * 0.018f), baseScale * (1f + pat * 0.026f), 1f);
+                if (t >= nextFx)
+                {
+                    nextFx = t + 0.68f;
+                    float rx = Mathf.Sin(t * 2.1f) * 0.18f;
+                    SpawnFloatingWorldText(poseTr.position + new Vector3(0.28f + rx, 0.52f, 0f), "*", new Color(1.0f, 0.72f, 0.88f, 1f), 3.6f, 1.15f, 0.75f, spawnedFx);
+                }
+            }
+            yield return null;
+        }
+    }
+
+    private void SpawnFloatingWorldText(Vector3 startPos, string txt, Color col, float fontSize, float life, float rise, List<GameObject> tracker)
+    {
+        var go = CreateWorldMarker(transform, "VfxFloatText", txt, startPos, fontSize, 235);
+        go.transform.position = startPos;
+        if (tracker != null) tracker.Add(go);
+        StartCoroutine(DriveFloatingTextRoutine(go, startPos, col, life, rise));
+    }
+
+    private IEnumerator DriveFloatingTextRoutine(GameObject go, Vector3 startPos, Color baseCol, float life, float rise)
+    {
+        var tmp = go != null ? go.GetComponent<TMP_Text>() : null;
+        if (tmp != null) tmp.color = baseCol;
+        float t = 0f;
+        float swaySeed = Random.Range(0f, 6.28f);
+        while (t < life && go != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / life);
+            float sway = Mathf.Sin(u * 4.5f + swaySeed) * 0.12f;
+            go.transform.position = startPos + new Vector3(sway, u * rise, 0f);
+            float sc = Mathf.Lerp(0.85f, 1.15f, Mathf.Sin(u * Mathf.PI));
+            go.transform.localScale = new Vector3(sc, sc, 1f);
+            if (tmp != null) tmp.color = new Color(baseCol.r, baseCol.g, baseCol.b, 1f - u * u);
+            yield return null;
+        }
+        if (go != null) Destroy(go);
+    }
+
+    private void CleanupTempObjects(List<GameObject> objs)
+    {
+        if (objs == null) return;
+        for (int i = 0; i < objs.Count; i++)
+        {
+            if (objs[i] != null) Destroy(objs[i]);
+        }
+        objs.Clear();
+    }
+
+    private IEnumerator PlayBedRestCutscene(InspectableProp prop, string kind, string loc)
+    {
+        Vector3 bedReturnPos = playerTr != null ? playerTr.position : Vector3.zero;
+        if (playerRb != null)
+        {
+            playerRb.velocity = Vector2.zero;
+            playerRb.bodyType = RigidbodyType2D.Kinematic;
+        }
+        if (playerCol != null) playerCol.enabled = false;
+        eloraFollowingPlayer = false;
+
+        Vector3 bedMid = prop.root.position + new Vector3(0f, -0.05f, 0f);
+        Vector3 aeStart = playerTr != null ? playerTr.position : bedMid;
+        Vector3 elStart = eloraTr != null ? eloraTr.position : aeStart;
+        Vector3 aeTarget = bedMid + new Vector3(-0.22f, 0.02f, 0f);
+        Vector3 elTarget = bedMid + new Vector3( 0.24f, 0.00f, 0f);
+
+        if (playerYs != null) playerYs.Configure(-0.55f, 46, true);
+        if (eloraYs != null)  eloraYs.Configure(-0.54f, 45, true);
+
+        PlayOneShotClip(sfxHop, 0.42f, 1.10f);
+        float hopDur = 0.26f;
+        float t = 0f;
+        while (t < hopDur)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / hopDur);
+            float arc = Mathf.Sin(u * Mathf.PI) * 0.56f;
+            if (playerTr != null) playerTr.position = Vector3.Lerp(aeStart, aeTarget, u) + new Vector3(0f, arc, 0f);
+            if (eloraTr != null)  eloraTr.position  = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, arc, 0f);
+            yield return null;
+        }
+        if (playerTr != null) playerTr.position = aeTarget;
+        if (eloraTr != null)  eloraTr.position  = elTarget;
+        PlayOneShotClip(sfxLand, 0.36f, 1.05f);
+
+        GameObject restGo = null;
+        Transform animTarget = playerTr;
+        float restBaseScale = 0.62f;
+        if (sprDuoSitting != null)
+        {
+            SetPlayerAndEloraVisible(false);
+            restGo = new GameObject("BedRestDuoPose");
+            restGo.transform.position = bedMid;
+            restGo.transform.localScale = new Vector3(restBaseScale, restBaseScale, 1f);
+            var rSr = restGo.AddComponent<SpriteRenderer>();
+            rSr.sprite = sprDuoSitting;
+            var rYs = restGo.AddComponent<YSortSprite>();
+            rYs.Configure(-0.65f, 46, true);
+            animTarget = restGo.transform;
         }
         else
         {
-            PlayOneShotClip(sfxChime, 0.48f, 1.15f);
+            if (playerSr != null && aetherDirs != null) playerSr.sprite = aetherDirs[0][0];
+            if (eloraSr != null && eloraDirs != null) eloraSr.sprite = eloraDirs[0][0];
         }
 
-        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(lines);
+        var zzzList = new List<GameObject>();
+        Coroutine restCo = StartCoroutine(AnimateBedRestVignetteRoutine(animTarget, bedMid, restBaseScale, restGo != null, zzzList));
 
-        if (poseGo != null) Destroy(poseGo);
+        PlayOneShotClip(sfxChime, 0.42f, 0.95f);
+        yield return FadeScreenRoutine(0f, 0.56f, 0.34f);
+        yield return new WaitForSeconds(0.55f);
+        yield return FadeScreenRoutine(0.56f, 0f, 0.34f);
+
+        var restLines = kind == "bed_elora"
+            ? new[] {
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Empuk sekali... Jangan lupa bangunkan aku kalau lonceng makan malam istana berbunyi ya, Kak.", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f),
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Selalu, Elora. Tenang saja, aku berjaga di dekat pintu.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+            }
+            : new[] {
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Sejenak bersandar di sini membuat napas terasa jauh lebih ringan...", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f),
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Hehe, ayo lanjut berkeliling lagi kalau sudah segar, Kak!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f)
+            };
+        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(restLines);
+
+        if (restCo != null) StopCoroutine(restCo);
+        CleanupTempObjects(zzzList);
+        if (restGo != null) Destroy(restGo);
+
         SetPlayerAndEloraVisible(true);
+        if (playerTr != null) { playerTr.position = aeTarget; playerTr.localScale = playerBaseScale; }
+        if (eloraTr != null)  { eloraTr.position  = elTarget; eloraTr.localScale  = eloraBaseScale; }
+
+        PlayOneShotClip(sfxHop, 0.36f, 1.16f);
+        Vector3 elReturn = bedReturnPos + new Vector3(0.90f, 0f, 0f);
+        t = 0f;
+        while (t < 0.22f)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / 0.22f);
+            float arc = Mathf.Sin(u * Mathf.PI) * 0.40f;
+            if (playerTr != null) playerTr.position = Vector3.Lerp(aeTarget, bedReturnPos, u) + new Vector3(0f, arc, 0f);
+            if (eloraTr != null)  eloraTr.position  = Vector3.Lerp(elTarget, elReturn, u) + new Vector3(0f, arc, 0f);
+            yield return null;
+        }
+        if (playerTr != null) playerTr.position = bedReturnPos;
+        if (eloraTr != null)  eloraTr.position  = elReturn;
+        PlayOneShotClip(sfxLand, 0.34f, 1.04f);
+
+        if (playerYs != null) playerYs.Configure(-0.55f, 5, true);
+        if (eloraYs != null)  eloraYs.Configure(-0.54f, 4, true);
+        if (playerCol != null) playerCol.enabled = true;
+        if (playerRb != null)
+        {
+            playerRb.bodyType = RigidbodyType2D.Dynamic;
+            playerRb.velocity = Vector2.zero;
+        }
+        eloraFollowingPlayer = true;
+    }
+
+    private IEnumerator AnimateBedRestVignetteRoutine(Transform targetTr, Vector3 basePos, float restScale, bool usingDuoSprite, List<GameObject> zzzList)
+    {
+        float t = 0f;
+        float nextZ = 0.15f;
+        int zIdx = 0;
+        while (targetTr != null)
+        {
+            t += Time.deltaTime;
+            float b = Mathf.Sin(t * 2.1f);
+            if (usingDuoSprite)
+            {
+                targetTr.position = basePos + new Vector3(0f, b * 0.018f, 0f);
+                targetTr.localScale = new Vector3(restScale * (1f - b * 0.018f), restScale * (1f + b * 0.030f), 1f);
+            }
+            else
+            {
+                targetTr.localScale = new Vector3(playerBaseScale.x * (1f - b * 0.018f), playerBaseScale.y * (1f + b * 0.028f), 1f);
+                if (eloraTr != null)
+                    eloraTr.localScale = new Vector3(eloraBaseScale.x * (1f + b * 0.018f), eloraBaseScale.y * (1f - b * 0.026f), 1f);
+            }
+
+            if (t >= nextZ)
+            {
+                nextZ = t + 0.56f;
+                string glyph = (zIdx % 3 == 1) ? "Z" : "z";
+                zIdx++;
+                Vector3 zOff = new Vector3(Mathf.Sin(t * 1.4f) * 0.25f + 0.22f, 0.55f, 0f);
+                SpawnFloatingWorldText(basePos + zOff, glyph, new Color(0.95f, 0.90f, 1.0f, 1f), 3.4f, 1.35f, 0.90f, zzzList);
+            }
+            yield return null;
+        }
+    }
+
+    private IEnumerator PulsePropHighlightRoutine(Transform target)
+    {
+        if (target == null) yield break;
+        Vector3 orig = target.localScale;
+        float t = 0f;
+        while (t < 0.24f && target != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / 0.24f);
+            float bump = Mathf.Sin(u * Mathf.PI) * 0.06f;
+            target.localScale = new Vector3(orig.x * (1f + bump), orig.y * (1f - bump * 0.5f), orig.z);
+            yield return null;
+        }
+        if (target != null) target.localScale = orig;
     }
 
     private IEnumerator HandleInspectableRoutine(InspectableProp prop)
@@ -4718,23 +4963,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
             if (choice == 0)
             {
-                PlayOneShotClip(sfxChime, 0.42f, 0.95f);
-                yield return FadeScreenRoutine(0f, 0.72f, 0.32f);
-                yield return new WaitForSeconds(0.35f);
-                yield return FadeScreenRoutine(0.72f, 0f, 0.32f);
-                var restLines = k == "bed_elora"
-                    ? new[] {
-                        new StoryDialogueUI.DialogueLine("Putri Elora", "Empuk sekali... Jangan lupa bangunkan aku kalau lonceng makan malam istana berbunyi ya, Kak.", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f),
-                        new StoryDialogueUI.DialogueLine("Pangeran Aether", "Selalu, Elora. Tenang saja, aku berjaga di dekat pintu.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
-                    }
-                    : new[] {
-                        new StoryDialogueUI.DialogueLine("Pangeran Aether", "Sejenak memejamkan mata di sini membuat napas terasa lebih ringan...", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
-                    };
-                yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(restLines);
+                yield return PlayBedRestCutscene(prop, k, loc);
             }
             else if (allowHeadpat && choice == 1)
             {
-                yield return PlayDuoPoseCutscene(sprDuoHeadpat, 0.68f, new[] {
+                yield return PlayDuoPoseCutscene(sprDuoHeadpat, 0.72f, new[] {
                     new StoryDialogueUI.DialogueLine("Pangeran Aether", "Jangan terlalu banyak melamun sebelum turun ke ruang tahta, Elora.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f),
                     new StoryDialogueUI.DialogueLine("Putri Elora", "Hehe... tangan Kakak hangat. Janji ya kita akan selalu saling menjaga di istana ini!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f)
                 }, false);
@@ -4742,7 +4975,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         else if (k == "dummy_spar")
         {
-            yield return PlayDuoPoseCutscene(sprDuoSparring, 0.66f, new[] {
+            StartCoroutine(PulsePropHighlightRoutine(prop.root));
+            yield return PlayDuoPoseCutscene(sprDuoSparring, 0.70f, new[] {
                 new StoryDialogueUI.DialogueLine("Pangeran Aether", "Tahan pergelangan tanganmu, Elora! Ayunan pedang bukan soal kuat, tapi arah yang tepat.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f),
                 new StoryDialogueUI.DialogueLine("Putri Elora", "Hyaaa! Kena bahu baju Kakak kan?! Suatu hari aku bakal jago melindungimu balik!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f),
                 new StoryDialogueUI.DialogueLine("Pangeran Aether", "Haha, kuda-kudamu makin rapi, Putri Elora.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
@@ -4750,9 +4984,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         else if (k == "bakery_pie")
         {
+            StartCoroutine(PulsePropHighlightRoutine(prop.root));
             bool firstTaste = !hasGiftBread;
             hasGiftBread = true;
             PlayOneShotClip(sfxChime, 0.48f, 1.12f);
+            SpawnFloatingWorldText(prop.root.position + new Vector3(0f, 0.85f, 0f), "+", new Color(1.0f, 0.90f, 0.50f, 1f), 3.6f, 0.95f, 0.55f, null);
             var lines = firstTaste
                 ? new[] {
                     new StoryDialogueUI.DialogueLine("Putri Elora", "Roti madu dan pai apelnya baru keluar dari tungku! Hangat sampai ujung jari!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f),
@@ -4765,11 +5001,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         else if (k == "boutique_ribbon")
         {
+            StartCoroutine(PulsePropHighlightRoutine(prop.root));
             bool firstRibbon = !hasGiftRibbon;
             hasGiftRibbon = true;
             if (firstRibbon && sprDuoHeadpat != null)
             {
-                yield return PlayDuoPoseCutscene(sprDuoHeadpat, 0.68f, new[] {
+                yield return PlayDuoPoseCutscene(sprDuoHeadpat, 0.72f, new[] {
                     new StoryDialogueUI.DialogueLine("Pangeran Aether", "Pilih yang ungu tua bergaris emas ini saja, Elora. Cocok dengan warna matamu.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f),
                     new StoryDialogueUI.DialogueLine("Putri Elora", "Kak Aether selalu paling tahu mana yang pas... Makasih sudah merapikan rambutku!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f)
                 }, false);
@@ -4784,6 +5021,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         else
         {
+            StartCoroutine(PulsePropHighlightRoutine(prop.root));
+            SpawnFloatingWorldText(prop.root.position + new Vector3(0f, 0.90f, 0f), "*", new Color(0.96f, 0.90f, 0.65f, 1f), 3.4f, 0.85f, 0.45f, null);
             PlayOneShotClip(sfxChime, 0.36f, 1.04f);
             yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(BuildInspectDialogue(k, loc));
         }
@@ -4993,10 +5232,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         playerSr.flipX = false;
         if (playerTr != null)
         {
-            float breath = Mathf.Sin(idleAnimPhase * 2.4f);
+            float breath = Mathf.Sin(idleAnimPhase * 2.5f);
             playerTr.localScale = new Vector3(
-                playerBaseScale.x * (1f - breath * 0.012f),
-                playerBaseScale.y * (1f + breath * 0.014f),
+                playerBaseScale.x * (1f - breath * 0.018f),
+                playerBaseScale.y * (1f + breath * 0.028f),
                 1f);
             playerTr.localRotation = Quaternion.identity;
         }
@@ -5142,10 +5381,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (s != null) eloraSr.sprite = s;
         eloraSr.flipX = false;
 
-        float breath = Mathf.Sin((idleAnimPhase + 0.6f) * 2.35f);
+        float breath = Mathf.Sin((idleAnimPhase + 0.6f) * 2.45f);
         eloraTr.localScale = new Vector3(
-            eloraBaseScale.x * (1f - breath * 0.012f),
-            eloraBaseScale.y * (1f + breath * 0.014f),
+            eloraBaseScale.x * (1f - breath * 0.018f),
+            eloraBaseScale.y * (1f + breath * 0.028f),
             1f);
         eloraTr.localRotation = Quaternion.identity;
     }
@@ -5170,16 +5409,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
         float minY = zone == 0 ? townMinY : (zone == 1 ? outMinY : (zone == 2 ? inMinY : (zone == 4 ? -4.6f : upMinY)));
         float maxY = zone == 0 ? townMaxY : (zone == 1 ? outMaxY : (zone == 2 ? inMaxY : (zone == 4 ? 5.4f : upMaxY)));
 
-        float camMinX = minX + halfW - 2.4f;
-        float camMaxX = maxX - halfW + 2.4f;
+        float camMinX = zone == 3 ? (minX + halfW + 0.35f) : (minX + halfW - 2.4f);
+        float camMaxX = zone == 3 ? (maxX - halfW - 0.35f) : (maxX - halfW + 2.4f);
         if (zone == 4 || camMinX > camMaxX) camMinX = camMaxX = (minX + maxX) * 0.5f;
 
-        float camMinY = zone == 0 ? (minY + halfH - 4.2f) : (minY + halfH - 1.6f);
-        float camMaxY = zone == 0 ? (maxY - halfH + 7.2f) : (maxY - halfH + 6.2f); // Tampak jelas gerbang selatan & citadel istana utara!
+        float camMinY = zone == 0 ? (minY + halfH - 4.2f) : (zone == 3 ? (minY + halfH - 0.55f) : (minY + halfH - 1.6f));
+        float camMaxY = zone == 0 ? (maxY - halfH + 7.2f) : (zone == 3 ? (maxY - halfH + 1.35f) : (maxY - halfH + 6.2f));
         if (camMinY > camMaxY) camMinY = camMaxY = (minY + maxY) * 0.5f;
 
         float tx = Mathf.Clamp(focusPos.x, camMinX, camMaxX);
-        float ty = Mathf.Clamp(focusPos.y + 1.15f, camMinY, camMaxY);
+        float ty = Mathf.Clamp(focusPos.y + (zone == 3 ? 0.65f : 1.15f), camMinY, camMaxY);
         return new Vector3(tx, ty, -10f);
     }
 
