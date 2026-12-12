@@ -1222,59 +1222,151 @@ public static class StoryPalaceHierarchyBuilder
             var room = new GameObject("Shop_" + s + "_Room").transform;
             room.SetParent(root, false);
 
-            bool warmWood = (s == 0 || s == 1 || s == 5 || s == 6);
-            Sprite floorSpr = LoadEnv(warmWood ? "lux_parquet" : "lux_floor_marble");
-            for (int ix = -2; ix <= 2; ix++)
+            bool isTownShop = (s <= 4);
+            if (isTownShop)
             {
-                for (int iy = -1; iy <= 1; iy++)
+                string flKey = s == 0 ? "shop_floor_check_warm"
+                             : s == 1 ? "shop_floor_wood_light"
+                             : s == 2 ? "shop_floor_wood_parquet"
+                             : s == 3 ? "shop_floor_sandstone"
+                             :          "shop_floor_cobble_dark";
+                for (int ix = -2; ix <= 2; ix++)
                 {
-                    Sprite tSpr = (ix == 0 && iy == -1) ? LoadEnv("lux_carpet_v") : floorSpr;
-                    CreateTile(room, $"Shop{s}_Floor_{ix}_{iy}", tSpr, new Vector2(rx + ix * 2.60f, iy * 2.60f), 3.275f, -410);
+                    for (int iy = -1; iy <= 1; iy++)
+                    {
+                        string tk = flKey;
+                        if (s == 3 && ix == 0 && iy == 0) tk = "shop_floor_sandstone_center";
+                        else if (s == 4 && ix == 0 && iy == 0) tk = "shop_floor_slate_center";
+                        CreateTile(room, $"Shop{s}_Floor_{ix}_{iy}", LoadTown(tk), new Vector2(rx + ix * 2.60f, iy * 2.60f), 2.055f, -410);
+                    }
+                }
+
+                string lgRug = (s == 2 || s == 3) ? "shop_rug_purple_lg" : "shop_rug_brown_lg";
+                string smRug = (s == 2) ? "shop_rug_purple_sm" : "shop_rug_brown_sm";
+                if (s != 4)
+                    CreateTile(room, $"Shop{s}_RugMain", LoadTown(lgRug), new Vector2(rx, -0.45f), 1.44f, -355);
+                CreateTile(room, $"Shop{s}_RugDoor", LoadTown(smRug), new Vector2(rx, -3.15f), 1.12f, -352);
+
+                for (int ix = -2; ix <= 2; ix++)
+                {
+                    string wk;
+                    if (s == 0)      wk = ix == 0 ? "shop_wall_plaster_beam" : (Mathf.Abs(ix) == 1 ? "shop_wall_plaster_shelf" : "shop_wall_plaster");
+                    else if (s == 1) wk = "shop_wall_wood";
+                    else if (s == 2) wk = (ix == 0) ? "shop_wall_plaster_beam" : (Mathf.Abs(ix) == 1 ? "shop_wall_plaster" : "shop_wall_plaster_shelf");
+                    else if (s == 3) wk = (Mathf.Abs(ix) == 1) ? "shop_wall_plaster_beam" : "shop_wall_wood";
+                    else             wk = (ix == 0) ? "shop_wall_stone_vent" : (Mathf.Abs(ix) == 1 ? "shop_wall_stone_hook" : "shop_wall_stone");
+                    SpawnTownProp(room, $"Shop{s}_NorthWall_{ix}", wk, new Vector2(rx + ix * 2.60f, 4.02f), 2.087f, -260, false);
+                }
+
+                // Wall windows, staff doors, wreaths, and glowing lanterns
+                if (s == 0)
+                {
+                    SpawnTownProp(room, "Shop0_WinL",      "shop_win_wood",    new Vector2(rx - 4.85f, 4.15f), 1.75f, -252, false);
+                    SpawnTownProp(room, "Shop0_DoorStaff", "shop_door_wood",   new Vector2(rx + 1.55f, 3.88f), 1.78f, -252, false);
+                    SpawnTownProp(room, "Shop0_WinR",      "shop_win_shutter", new Vector2(rx + 4.95f, 4.15f), 1.55f, -252, false);
+                }
+                else if (s == 1)
+                {
+                    SpawnTownProp(room, "Shop1_WinL",      "shop_win_shutter",      new Vector2(rx - 4.90f, 4.15f), 1.55f, -252, false);
+                    SpawnTownProp(room, "Shop1_JamShelf",  "shop_bakery_jam_shelf", new Vector2(rx - 0.65f, 3.85f), 1.12f, -252, false);
+                    SpawnTownProp(room, "Shop1_DoorBack",  "shop_door_wood",        new Vector2(rx + 4.85f, 3.88f), 1.78f, -252, false);
+                }
+                else if (s == 2)
+                {
+                    SpawnTownProp(room, "Shop2_WreathMid", "shop_wreath",   new Vector2(rx,         4.18f), 1.45f, -252, false);
+                    SpawnTownProp(room, "Shop2_WinL",      "shop_win_wood", new Vector2(rx - 2.85f, 4.15f), 1.75f, -252, false);
+                    SpawnTownProp(room, "Shop2_WinR",      "shop_win_wood", new Vector2(rx + 2.85f, 4.15f), 1.75f, -252, false);
+                }
+                else if (s == 3)
+                {
+                    SpawnTownProp(room, "Shop3_WinMid",    "shop_win_round", new Vector2(rx,         4.25f), 1.65f, -252, false);
+                    SpawnTownProp(room, "Shop3_WinL",      "shop_win_wood",  new Vector2(rx - 4.95f, 4.15f), 1.75f, -252, false);
+                    SpawnTownProp(room, "Shop3_WinR",      "shop_win_wood",  new Vector2(rx + 4.95f, 4.15f), 1.75f, -252, false);
+                }
+                else
+                {
+                    SpawnTownProp(room, "Shop4_WinRoundL", "shop_win_round",   new Vector2(rx - 4.15f, 4.25f), 1.55f, -252, false);
+                    SpawnTownProp(room, "Shop4_WinShutR",  "shop_win_shutter", new Vector2(rx + 4.15f, 4.15f), 1.50f, -252, false);
+                }
+
+                float lx = (s == 2) ? 5.10f : (s == 4 ? 1.65f : 2.65f);
+                string lKey = (s <= 2) ? "shop_lantern_wall_b" : "shop_lantern_wall_a";
+                SpawnTownGlowProp(room, $"Shop{s}_LanternL", lKey, new Vector2(rx - lx, 4.25f), 1.75f, Vector3.zero, new Color(1f, 0.72f, 0.30f, 0.42f), -250, false);
+                SpawnTownGlowProp(room, $"Shop{s}_LanternR", lKey, new Vector2(rx + lx, 4.25f), 1.75f, Vector3.zero, new Color(1f, 0.72f, 0.30f, 0.42f), -250, false);
+
+                // Timber/stone frame walls + rustic railings + simple town doorway arch
+                Color trimCol = (s == 4) ? new Color(0.14f, 0.14f, 0.17f, 1f) : new Color(0.24f, 0.15f, 0.09f, 1f);
+                Sprite solidSpr = LoadEnv("solid_white_4x4");
+                CreateTileScaled(room, $"Shop{s}_TrimW", solidSpr, new Vector2(rx - 6.62f, 0.45f), new Vector2(0.46f, 10.6f), 205);
+                CreateTileScaled(room, $"Shop{s}_TrimE", solidSpr, new Vector2(rx + 6.62f, 0.45f), new Vector2(0.46f, 10.6f), 205);
+                CreateTileScaled(room, $"Shop{s}_TrimSL", solidSpr, new Vector2(rx - 3.95f, -3.98f), new Vector2(5.6f, 0.36f), 205);
+                CreateTileScaled(room, $"Shop{s}_TrimSR", solidSpr, new Vector2(rx + 3.95f, -3.98f), new Vector2(5.6f, 0.36f), 205);
+                CreateTileScaled(room, $"Shop{s}_DoorVoid", solidSpr, new Vector2(rx, -3.50f), new Vector2(1.45f, 2.05f), 186);
+                foreach (string tn in new[] { $"Shop{s}_TrimW", $"Shop{s}_TrimE", $"Shop{s}_TrimSL", $"Shop{s}_TrimSR" })
+                {
+                    var tSr = room.Find(tn)?.GetComponent<SpriteRenderer>();
+                    if (tSr != null) tSr.color = trimCol;
+                }
+                var dvSr = room.Find($"Shop{s}_DoorVoid")?.GetComponent<SpriteRenderer>();
+                if (dvSr != null) dvSr.color = new Color(0.05f, 0.03f, 0.07f, 1f);
+
+                string archKey = (s == 4) ? "shop_arch_stone" : (s == 3 ? "shop_arch_timber" : "shop_arch_wood");
+                float archSc = (s == 4) ? 2.05f : (s == 3 ? 2.10f : 2.15f);
+                SpawnTownProp(room, $"Shop{s}_SouthArch", archKey, new Vector2(rx, -3.45f), archSc, 190, false);
+
+                if (s != 4)
+                {
+                    SpawnTownProp(room, $"Shop{s}_Rail_L1", "fence_noble", new Vector2(rx - 4.75f, -3.85f), 1.85f, 190, false);
+                    SpawnTownProp(room, $"Shop{s}_Rail_L2", "fence_noble", new Vector2(rx - 2.55f, -3.85f), 1.85f, 190, false);
+                    SpawnTownProp(room, $"Shop{s}_Rail_R1", "fence_noble", new Vector2(rx + 2.55f, -3.85f), 1.85f, 190, false);
+                    SpawnTownProp(room, $"Shop{s}_Rail_R2", "fence_noble", new Vector2(rx + 4.75f, -3.85f), 1.85f, 190, false);
                 }
             }
-
-            if (s != 4)
+            else
+            {
+                bool warmWood = (s == 5 || s == 6);
+                Sprite floorSpr = LoadEnv(warmWood ? "lux_parquet" : "lux_floor_marble");
+                for (int ix = -2; ix <= 2; ix++)
+                {
+                    for (int iy = -1; iy <= 1; iy++)
+                    {
+                        Sprite tSpr = (ix == 0 && iy == -1) ? LoadEnv("lux_carpet_v") : floorSpr;
+                        CreateTile(room, $"Shop{s}_Floor_{ix}_{iy}", tSpr, new Vector2(rx + ix * 2.60f, iy * 2.60f), 3.275f, -410);
+                    }
+                }
                 CreateTile(room, $"Shop{s}_Rug", LoadEnv("lux_rug_ornate"), new Vector2(rx, -0.35f), 3.65f, -355);
 
-            float northWallY = warmWood ? 4.45f : 4.85f;
-            float northWallSc = warmWood ? 3.32f : 3.30f;
-            for (int ix = -2; ix <= 2; ix++)
-            {
-                string wk;
-                if (warmWood)
-                    wk = (ix == -1 || ix == 1) ? "lux_bed_wall_curtain" : "lux_bed_wall_plain";
-                else if (s == 2)
-                    wk = (ix == 0) ? "lux_wall_win_curtain" : ((ix == -1 || ix == 1) ? "lux_wall_sconce" : "lux_wall_plain");
-                else if (s == 3)
-                    wk = (ix == 0) ? "lux_wall_niche" : ((ix == -1 || ix == 1) ? "lux_wall_sconce" : "lux_wall_win_blue");
-                else if (s == 7)
-                    wk = (ix == 0) ? "lux_wall_win_blue" : ((ix == -1 || ix == 1) ? "lux_wall_win_curtain" : "lux_wall_sconce");
-                else
-                    wk = (ix == 0) ? "lux_wall_banner" : ((ix == -1 || ix == 1) ? "lux_wall_torch" : "lux_wall_plain");
+                float northWallY = warmWood ? 4.45f : 4.85f;
+                float northWallSc = warmWood ? 3.32f : 3.30f;
+                for (int ix = -2; ix <= 2; ix++)
+                {
+                    string wk = warmWood
+                        ? ((ix == -1 || ix == 1) ? "lux_bed_wall_curtain" : "lux_bed_wall_plain")
+                        : ((ix == 0) ? "lux_wall_win_blue" : ((ix == -1 || ix == 1) ? "lux_wall_win_curtain" : "lux_wall_sconce"));
+                    SpawnProp(room, $"Shop{s}_NorthWall_{ix}", wk, new Vector2(rx + ix * 2.60f, northWallY), northWallSc, -260, false);
+                }
 
-                SpawnProp(room, $"Shop{s}_NorthWall_{ix}", wk, new Vector2(rx + ix * 2.60f, northWallY), northWallSc, -260, false);
+                int sideSegs = warmWood ? 3 : 4;
+                for (int sy = 0; sy < sideSegs; sy++)
+                {
+                    float wy = -1.6f + sy * 2.15f;
+                    SpawnProp(room, $"Shop{s}_SideWallW_{sy}", "lux_divider_wall_v", new Vector2(rx - 6.65f, wy), 3.25f, -245, false);
+                    SpawnProp(room, $"Shop{s}_SideWallE_{sy}", "lux_divider_wall_v", new Vector2(rx + 6.65f, wy), 3.25f, -245, false);
+                }
+
+                SpawnProp(room, $"Shop{s}_PillarNW", "lux_pillar_gold", new Vector2(rx - 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
+                SpawnProp(room, $"Shop{s}_PillarNE", "lux_pillar_gold", new Vector2(rx + 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
+                SpawnProp(room, $"Shop{s}_PillarSW", "lux_pillar_gold", new Vector2(rx - 6.50f, -3.55f), 1.95f, 195, false);
+                SpawnProp(room, $"Shop{s}_PillarSE", "lux_pillar_gold", new Vector2(rx + 6.50f, -3.55f), 1.95f, 195, false);
+
+                SpawnProp(room, $"Shop{s}_SouthArch",    "lux_arch_open",  new Vector2(rx, -3.65f), 3.10f, 190, false);
+                SpawnProp(room, $"Shop{s}_SouthRail_L1", "lux_balustrade", new Vector2(rx - 4.85f, -3.85f), 2.55f, 190, false);
+                SpawnProp(room, $"Shop{s}_SouthRail_L2", "lux_balustrade", new Vector2(rx - 2.50f, -3.85f), 2.55f, 190, false);
+                SpawnProp(room, $"Shop{s}_SouthRail_R1", "lux_balustrade", new Vector2(rx + 2.50f, -3.85f), 2.55f, 190, false);
+                SpawnProp(room, $"Shop{s}_SouthRail_R2", "lux_balustrade", new Vector2(rx + 4.85f, -3.85f), 2.55f, 190, false);
             }
 
-            int sideSegs = warmWood ? 3 : 4;
-            for (int sy = 0; sy < sideSegs; sy++)
-            {
-                float wy = -1.6f + sy * 2.15f;
-                SpawnProp(room, $"Shop{s}_SideWallW_{sy}", "lux_divider_wall_v", new Vector2(rx - 6.65f, wy), 3.25f, -245, false);
-                SpawnProp(room, $"Shop{s}_SideWallE_{sy}", "lux_divider_wall_v", new Vector2(rx + 6.65f, wy), 3.25f, -245, false);
-            }
-
-            SpawnProp(room, $"Shop{s}_PillarNW", "lux_pillar_gold", new Vector2(rx - 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
-            SpawnProp(room, $"Shop{s}_PillarNE", "lux_pillar_gold", new Vector2(rx + 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
-            SpawnProp(room, $"Shop{s}_PillarSW", "lux_pillar_gold", new Vector2(rx - 6.50f, -3.55f), 1.95f, 195, false);
-            SpawnProp(room, $"Shop{s}_PillarSE", "lux_pillar_gold", new Vector2(rx + 6.50f, -3.55f), 1.95f, 195, false);
-
-            SpawnProp(room, $"Shop{s}_SouthArch",    "lux_arch_open",  new Vector2(rx, -3.65f), 3.10f, 190, false);
-            SpawnProp(room, $"Shop{s}_SouthRail_L1", "lux_balustrade", new Vector2(rx - 4.85f, -3.85f), 2.55f, 190, false);
-            SpawnProp(room, $"Shop{s}_SouthRail_L2", "lux_balustrade", new Vector2(rx - 2.50f, -3.85f), 2.55f, 190, false);
-            SpawnProp(room, $"Shop{s}_SouthRail_R1", "lux_balustrade", new Vector2(rx + 2.50f, -3.85f), 2.55f, 190, false);
-            SpawnProp(room, $"Shop{s}_SouthRail_R2", "lux_balustrade", new Vector2(rx + 4.85f, -3.85f), 2.55f, 190, false);
-
-            CreateWorldText(room, $"Shop{s}_TitleSign",  shopNames[s],          new Vector3(rx, 4.10f, 0f), 2.5f, 220);
+            CreateWorldText(room, $"Shop{s}_TitleSign",  shopNames[s],          new Vector3(rx, isTownShop ? 5.15f : 4.10f, 0f), 2.5f, 220);
             CreateWorldText(room, $"Shop{s}_ExitMarker", "[ KELUAR KE KOTA ]",  new Vector3(rx, -4.85f, 0f), 2.8f, 220);
 
             CreateBoxCol(room, $"Col_Shop{s}_North",  new Vector2(rx,         3.55f), new Vector2(14.4f, 1.4f));
@@ -1285,75 +1377,87 @@ public static class StoryPalaceHierarchyBuilder
 
             if (s == 0)
             {
-                SpawnTownProp(room, "Shop0_CounterPie", "bakery_counter_pie",  new Vector2(rx + 0.85f,  1.35f), 1.85f, 0, true, -0.55f);
-                SpawnTownProp(room, "Shop0_DoughTable", "bakery_dough_table",  new Vector2(rx - 2.25f,  1.45f), 1.75f, 0, true, -0.55f);
-                SpawnTownGlowProp(room, "Shop0_Oven",   "bakery_oven",         new Vector2(rx + 4.30f,  2.85f), 1.95f, new Vector3(0f,-0.15f,0f), new Color(1f, 0.62f, 0.22f, 0.45f));
-                SpawnTownProp(room, "Shop0_ShelfBread", "bakery_shelf_bread",  new Vector2(rx - 4.40f,  2.85f), 1.85f, 0, true, -0.75f);
-                SpawnTownProp(room, "Shop0_Baskets",    "bakery_baskets",      new Vector2(rx + 3.60f,  1.30f), 1.75f, 0, true, -0.45f);
-                SpawnProp    (room, "Shop0_TeaChairs",  "lux_tea_chairs",      new Vector2(rx - 3.40f, -1.10f), 2.45f, 0, true, -0.70f);
-                SpawnTownProp(room, "Shop0_Barrels",    "town_barrels_stack",  new Vector2(rx + 4.60f, -1.50f), 1.65f, 0, true, -0.55f);
-                SpawnTownProp(room, "Shop0_Crates",     "town_crates_stack",   new Vector2(rx + 4.60f, -2.55f), 1.65f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop0_Plant",      "lux_plant_1",         new Vector2(rx - 5.25f, -2.45f), 2.15f, 0, true, -0.65f);
-                SpawnTownProp(npcGroup, "ShopNPC_0",    "npc_baker_down_0",    new Vector2(rx + 0.85f,  2.45f), 2.25f, 0, true, -0.55f);
+                SpawnTownProp    (room, "Shop0_Cabinet",    "shop_bakery_cabinet",     new Vector2(rx - 4.10f,  2.45f), 1.22f, 0, true, -0.80f);
+                SpawnTownGlowProp(room, "Shop0_Oven",       "shop_bakery_oven_brick",  new Vector2(rx + 4.10f,  2.55f), 1.22f, new Vector3(0f, -0.15f, 0f), new Color(1f, 0.62f, 0.22f, 0.45f));
+                SpawnTownProp    (room, "Shop0_Showcase",   "shop_bakery_showcase",    new Vector2(rx - 0.15f,  1.25f), 1.18f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop0_RackTrays",  "shop_bakery_rack_trays",  new Vector2(rx - 4.65f,  0.20f), 1.10f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop0_DoughTable", "shop_bakery_dough",       new Vector2(rx + 3.85f,  0.35f), 1.12f, 0, true, -0.50f);
+                SpawnTownProp    (room, "Shop0_TableWood",  "shop_table_wood",         new Vector2(rx - 3.70f, -1.95f), 1.15f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop0_CakeStand",  "shop_bakery_cake_stand",  new Vector2(rx - 3.70f, -1.65f), 0.95f, 0, true, -0.75f);
+                SpawnTownProp    (room, "Shop0_StoolL",     "shop_stool_wood",         new Vector2(rx - 4.90f, -1.95f), 1.10f, 0, true, -0.30f);
+                SpawnTownProp    (room, "Shop0_StoolR",     "shop_stool_wood",         new Vector2(rx - 2.50f, -1.95f), 1.10f, 0, true, -0.30f);
+                SpawnTownProp    (room, "Shop0_Chalkboard", "shop_bakery_chalkboard",  new Vector2(rx - 1.70f, -2.55f), 0.92f, 0, true, -0.50f);
+                SpawnTownProp    (room, "Shop0_Sacks",      "shop_bakery_sacks",       new Vector2(rx + 4.60f, -2.25f), 0.95f, 0, true, -0.50f);
+                SpawnTownProp    (room, "Shop0_FlourOpen",  "shop_bakery_flour_open",  new Vector2(rx + 3.25f, -2.40f), 0.90f, 0, true, -0.45f);
+                SpawnTownProp    (npcGroup, "ShopNPC_0",    "npc_baker_down_0",        new Vector2(rx - 0.15f,  2.40f), 2.25f, 0, true, -0.55f);
             }
             else if (s == 1)
             {
-                SpawnTownProp(room, "Shop1_CounterPie", "bakery_counter_pie",  new Vector2(rx - 0.80f,  1.35f), 1.85f, 0, true, -0.55f);
-                SpawnTownProp(room, "Shop1_Stall",      "stall_bakery",        new Vector2(rx - 4.05f,  2.35f), 1.65f, 0, true, -0.90f);
-                SpawnTownGlowProp(room, "Shop1_Oven",   "bakery_oven",         new Vector2(rx + 2.30f,  2.95f), 1.90f, new Vector3(0f,-0.15f,0f), new Color(1f, 0.60f, 0.22f, 0.45f));
-                SpawnGlowProp(room, "Shop1_Fireplace",  "lux_fireplace",       new Vector2(rx + 4.55f,  2.90f), 2.25f, new Vector3(0f,-0.22f,0f), new Color(1f, 0.62f, 0.24f, 0.45f));
-                SpawnTownProp(room, "Shop1_ShelfBread", "bakery_shelf_bread",  new Vector2(rx + 2.15f,  1.30f), 1.80f, 0, true, -0.75f);
-                SpawnTownProp(room, "Shop1_DoughTable", "bakery_dough_table",  new Vector2(rx - 3.80f,  0.20f), 1.70f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop1_Bench",      "lux_bench_marble",    new Vector2(rx + 3.40f, -1.55f), 2.50f, 0, true, -0.45f);
-                SpawnTownProp(room, "Shop1_Baskets",    "bakery_baskets",      new Vector2(rx - 4.45f, -1.90f), 1.75f, 0, true, -0.45f);
-                SpawnTownProp(room, "Shop1_Barrels",    "town_barrels_stack",  new Vector2(rx - 4.65f, -2.85f), 1.65f, 0, true, -0.55f);
-                SpawnTownProp(npcGroup, "ShopNPC_1",    "npc_bread_woman_down_0", new Vector2(rx - 0.80f, 2.45f), 2.18f, 0, true, -0.55f);
+                SpawnTownProp    (room, "Shop1_Cabinet",    "shop_bakery_cabinet",     new Vector2(rx - 4.15f,  2.45f), 1.20f, 0, true, -0.80f);
+                SpawnTownGlowProp(room, "Shop1_Oven",       "shop_bakery_oven_brick",  new Vector2(rx + 2.15f,  2.55f), 1.22f, new Vector3(0f, -0.15f, 0f), new Color(1f, 0.60f, 0.22f, 0.45f));
+                SpawnTownProp    (room, "Shop1_RackTrays",  "shop_bakery_rack_trays",  new Vector2(rx + 4.70f,  0.40f), 1.08f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop1_Showcase",   "shop_bakery_showcase",    new Vector2(rx - 0.65f,  1.25f), 1.18f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop1_DoughTable", "shop_bakery_dough",       new Vector2(rx - 3.95f,  0.15f), 1.12f, 0, true, -0.50f);
+                SpawnTownProp    (room, "Shop1_Pretzel",    "shop_bakery_pretzel",     new Vector2(rx - 3.95f,  0.35f), 0.85f, 0, true, -0.75f);
+                SpawnTownProp    (room, "Shop1_BasketBuns", "shop_bakery_basket_buns", new Vector2(rx + 4.70f, -1.15f), 0.92f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop1_BasketBag",  "shop_bakery_basket_baguette", new Vector2(rx + 3.25f, -2.35f), 0.92f, 0, true, -0.50f);
+                SpawnTownProp    (room, "Shop1_Sacks",      "shop_bakery_sacks",       new Vector2(rx - 4.65f, -2.20f), 0.95f, 0, true, -0.50f);
+                SpawnTownProp    (room, "Shop1_FlourOpen",  "shop_bakery_flour_open",  new Vector2(rx - 3.30f, -2.45f), 0.90f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop1_Jams",       "shop_bakery_jams",        new Vector2(rx + 4.75f, -2.35f), 0.92f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop1_Stool",      "shop_stool_wood",         new Vector2(rx + 1.85f, -2.40f), 1.15f, 0, true, -0.30f);
+                SpawnTownProp    (npcGroup, "ShopNPC_1",    "npc_bread_woman_down_0",  new Vector2(rx - 0.65f,  2.40f), 2.18f, 0, true, -0.55f);
             }
             else if (s == 2)
             {
-                SpawnTownProp(room, "Shop2_Tiara",      "table_tiara",         new Vector2(rx,          1.25f), 1.85f, 0, true, -0.55f);
-                SpawnTownProp(room, "Shop2_Ribbons",    "table_ribbons",       new Vector2(rx - 2.95f,  1.35f), 1.85f, 0, true, -0.55f);
-                SpawnTownProp(room, "Shop2_StallFlw",   "stall_flower",        new Vector2(rx - 4.35f,  2.70f), 1.75f, 0, true, -0.80f);
-                SpawnProp    (room, "Shop2_Vanity",     "lux_vanity",          new Vector2(rx + 3.70f,  2.75f), 2.35f, 0, true, -0.95f);
-                SpawnTownProp(room, "Shop2_FlowerCart", "flower_cart",         new Vector2(rx + 4.15f,  0.65f), 1.80f, 0, true, -0.70f);
-                SpawnTownProp(room, "Shop2_PottedL",    "tree_potted_1",       new Vector2(rx - 5.10f, -0.50f), 1.95f, 0, true, -0.55f);
-                SpawnTownProp(room, "Shop2_PottedR",    "tree_potted_2",       new Vector2(rx + 5.10f, -2.20f), 1.95f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop2_Sofa",       "lux_sofa_chaise",     new Vector2(rx - 3.60f, -1.75f), 2.45f, 0, true, -0.75f);
-                SpawnProp    (room, "Shop2_PotFlwL",    "pot_flower_1",        new Vector2(rx - 1.65f,  2.75f), 1.90f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop2_PotFlwR",    "pot_flower_2",        new Vector2(rx + 1.65f,  2.75f), 1.90f, 0, true, -0.55f);
-                SpawnTownProp(npcGroup, "ShopNPC_2",    "npc_florist_down_0",  new Vector2(rx,          2.35f), 2.75f, 0, true, -0.55f);
+                SpawnTownProp    (room, "Shop2_FlowerTierA", "shop_flower_tier_a",     new Vector2(rx - 4.10f,  2.35f), 1.16f, 0, true, -0.75f);
+                SpawnTownProp    (room, "Shop2_RibbonRackL", "shop_ribbon_rack_lg",    new Vector2(rx - 1.95f,  2.60f), 1.08f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop2_RibbonRackR", "shop_ribbon_rack_sm",    new Vector2(rx + 1.95f,  2.60f), 1.08f, 0, true, -0.55f);
+                SpawnTownProp    (room, "Shop2_FlowerTierB", "shop_flower_tier_b",     new Vector2(rx + 4.10f,  2.35f), 1.16f, 0, true, -0.75f);
+                SpawnTownProp    (room, "Shop2_RibbonDesk",  "shop_ribbon_desk",       new Vector2(rx,          1.20f), 1.18f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop2_CraftDesk",   "shop_craft_desk",        new Vector2(rx - 3.95f, -0.35f), 1.12f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop2_GiftPile",    "shop_gift_pile",         new Vector2(rx + 4.05f, -0.35f), 1.05f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop2_PotLav",      "shop_pot_lavender",      new Vector2(rx - 4.90f, -2.30f), 1.05f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop2_BasketDaisy", "shop_basket_daisies",    new Vector2(rx - 3.35f, -2.45f), 1.08f, 0, true, -0.40f);
+                SpawnTownProp    (room, "Shop2_FlowerCrate", "shop_flower_crate",      new Vector2(rx + 3.25f, -2.45f), 1.05f, 0, true, -0.40f);
+                SpawnTownProp    (room, "Shop2_PotRoses",    "shop_pot_roses",         new Vector2(rx + 4.90f, -2.30f), 1.05f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop2_WaterCan",    "shop_watering_can",      new Vector2(rx + 1.85f, -2.55f), 1.10f, 0, true, -0.35f);
+                SpawnTownProp    (npcGroup, "ShopNPC_2",     "npc_florist_down_0",     new Vector2(rx,          2.38f), 2.75f, 0, true, -0.55f);
             }
             else if (s == 3)
             {
-                SpawnTownProp(room, "Shop3_JewelTable", "jewel_table",         new Vector2(rx,          1.25f), 1.90f, 0, true, -0.50f);
-                SpawnTownProp(room, "Shop3_JewelCase",  "jewel_case",          new Vector2(rx - 2.95f,  1.25f), 1.85f, 0, true, -0.50f);
-                SpawnTownProp(room, "Shop3_ShelfPot",   "pottery_shelf",       new Vector2(rx + 3.05f,  1.35f), 1.90f, 0, true, -0.55f);
-                SpawnTownProp(room, "Shop3_StallPot",   "stall_pottery",       new Vector2(rx - 4.30f,  2.70f), 1.75f, 0, true, -0.75f);
-                SpawnGlowProp(room, "Shop3_Fireplace",  "lux_fireplace",       new Vector2(rx + 4.40f,  2.85f), 2.25f, new Vector3(0f,-0.22f,0f), new Color(1f, 0.64f, 0.26f, 0.44f));
-                SpawnProp    (room, "Shop3_Clock",      "lux_clock",           new Vector2(rx + 1.85f,  2.85f), 2.20f, 0, true, -0.95f);
-                SpawnProp    (room, "Shop3_Pot1",       "pot_flower_1",        new Vector2(rx - 4.95f, -0.35f), 1.95f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop3_Pot2",       "pot_flower_2",        new Vector2(rx + 4.95f, -0.35f), 1.95f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop3_Bench",      "lux_bench_marble",    new Vector2(rx + 3.60f, -1.75f), 2.45f, 0, true, -0.45f);
-                SpawnProp    (room, "Shop3_TeaChairs",  "lux_tea_chairs",      new Vector2(rx - 3.65f, -1.75f), 2.35f, 0, true, -0.70f);
-                SpawnTownProp(npcGroup, "ShopNPC_3",    "npc_town_man_down_0", new Vector2(rx,          2.35f), 1.65f, 0, true, -0.55f);
+                SpawnTownProp    (room, "Shop3_CabPotsL",    "shop_cabinet_pots",      new Vector2(rx - 4.45f,  2.45f), 1.35f, 0, true, -0.65f);
+                SpawnTownProp    (room, "Shop3_CabGemsL",    "shop_cabinet_gems",      new Vector2(rx - 2.35f,  2.45f), 1.35f, 0, true, -0.65f);
+                SpawnTownProp    (room, "Shop3_CabGemsR",    "shop_cabinet_gems_b",    new Vector2(rx + 2.35f,  2.45f), 1.35f, 0, true, -0.65f);
+                SpawnTownProp    (room, "Shop3_ShelfOpenR",  "shop_shelf_open",        new Vector2(rx + 4.45f,  2.45f), 1.32f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop3_MainTable",   "shop_table_wood",        new Vector2(rx,          1.25f), 1.35f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop3_TrayGemsB",   "shop_tray_gems_b",       new Vector2(rx,          1.40f), 1.20f, 0, true, -0.65f);
+                SpawnTownProp    (room, "Shop3_SideTableL",  "shop_table_wood",        new Vector2(rx - 3.90f, -0.35f), 1.22f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop3_TrayGemsA",   "shop_tray_gems_a",       new Vector2(rx - 3.90f, -0.22f), 1.15f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop3_CrystalP",    "shop_crystal_purple",    new Vector2(rx + 4.35f,  0.25f), 1.45f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop3_CrystalB",    "shop_crystal_blue",      new Vector2(rx + 3.05f,  0.25f), 1.45f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop3_PotAmphora",  "shop_pot_amphora",       new Vector2(rx - 4.75f, -2.35f), 1.30f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop3_PotOlive",    "shop_pot_olive",         new Vector2(rx - 3.45f, -2.45f), 1.30f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop3_PotTeal",     "shop_pot_teal",          new Vector2(rx + 3.45f, -2.45f), 1.30f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop3_GemCrate",    "shop_gem_crate",         new Vector2(rx + 4.75f, -2.35f), 1.25f, 0, true, -0.35f);
+                SpawnTownProp    (room, "Shop3_Stool",       "shop_stool_wood",        new Vector2(rx - 2.25f, -2.45f), 1.20f, 0, true, -0.30f);
+                SpawnTownProp    (npcGroup, "ShopNPC_3",     "npc_town_man_down_0",    new Vector2(rx,          2.38f), 1.65f, 0, true, -0.55f);
             }
             else if (s == 4)
             {
-                SpawnTownProp(room, "Shop4_BenchMain",  "armory_workbench",    new Vector2(rx,          1.30f), 2.05f, 0, true, -0.50f);
-                SpawnTownProp(room, "Shop4_BenchSide",  "armory_workbench",    new Vector2(rx - 2.90f,  1.30f), 1.95f, 0, true, -0.50f);
-                SpawnProp    (room, "Shop4_KnightL",    "lux_knight_gold",     new Vector2(rx - 4.95f,  2.75f), 2.25f, 0, true, -0.95f);
-                SpawnProp    (room, "Shop4_KnightR",    "lux_knight_gold",     new Vector2(rx + 4.95f,  2.75f), 2.25f, 0, true, -0.95f);
-                SpawnTownProp(room, "Shop4_RackAxes",   "fort_rack_axes",      new Vector2(rx - 2.25f,  2.85f), 2.30f, 0, true, -0.55f);
-                SpawnTownProp(room, "Shop4_RackSpears", "fort_rack_spears",    new Vector2(rx + 2.25f,  2.85f), 2.30f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop4_SwordRack",  "rack_swords",         new Vector2(rx + 4.55f,  0.40f), 2.40f, 0, true, -0.60f);
-                SpawnProp    (room, "Shop4_Dummy1",     "dummy_1",             new Vector2(rx - 4.75f, -0.50f), 2.30f, 0, true, -0.60f);
-                SpawnProp    (room, "Shop4_Dummy2",     "dummy_2",             new Vector2(rx - 4.75f, -2.05f), 2.30f, 0, true, -0.60f);
-                SpawnGlowProp(room, "Shop4_BrazierL",   "brazier_bowl_1",      new Vector2(rx - 3.60f,  2.75f), 2.15f, new Vector3(0f,0.28f,0f), new Color(1f, 0.56f, 0.18f, 0.46f));
-                SpawnGlowProp(room, "Shop4_BrazierR",   "brazier_bowl_1",      new Vector2(rx + 3.60f,  2.75f), 2.15f, new Vector3(0f,0.28f,0f), new Color(1f, 0.56f, 0.18f, 0.46f));
-                SpawnProp    (room, "Shop4_ChestGold",  "chest_gold",          new Vector2(rx + 4.70f, -1.90f), 2.15f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop4_Crates",     "crates",              new Vector2(rx + 4.70f, -2.85f), 1.85f, 0, true, -0.55f);
-                SpawnProp    (room, "Shop4_BenchRest",  "lux_bench_marble",    new Vector2(rx + 2.95f, -1.65f), 2.45f, 0, true, -0.45f);
-                SpawnTownProp(npcGroup, "ShopNPC_4",    "npc_guard_shield_down_0", new Vector2(rx,      2.35f), 1.74f, 0, true, -0.55f);
+                SpawnTownGlowProp(room, "Shop4_Forge",       "shop_smith_forge",       new Vector2(rx + 4.10f,  2.50f), 0.68f, new Vector3(0f, -0.10f, 0f), new Color(1f, 0.56f, 0.16f, 0.52f));
+                SpawnTownProp    (room, "Shop4_RackAxes",    "fort_rack_axes",         new Vector2(rx - 2.65f,  2.65f), 2.15f, 0, true, -0.55f);
+                SpawnTownProp    (room, "Shop4_RackSpears",  "fort_rack_spears",       new Vector2(rx + 1.65f,  2.65f), 2.15f, 0, true, -0.55f);
+                SpawnTownProp    (room, "Shop4_IngotsIron",  "shop_smith_ingots_iron", new Vector2(rx - 4.55f,  2.35f), 0.48f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop4_BenchMain",   "armory_workbench",       new Vector2(rx - 0.40f,  1.25f), 1.95f, 0, true, -0.50f);
+                SpawnTownProp    (room, "Shop4_Hammer",      "shop_smith_hammer_lg",   new Vector2(rx - 0.40f,  1.48f), 0.34f, 0, true, -0.80f);
+                SpawnTownProp    (room, "Shop4_IngotsSilver","shop_smith_ingots_silver",new Vector2(rx - 4.55f, 0.70f), 0.48f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop4_Anvil",       "shop_smith_anvil",       new Vector2(rx + 1.85f,  0.45f), 0.46f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop4_Bucket",      "shop_smith_bucket",      new Vector2(rx + 3.70f, -0.20f), 0.48f, 0, true, -0.45f);
+                SpawnTownProp    (room, "Shop4_Tongs",       "shop_smith_tongs",       new Vector2(rx + 4.45f, -1.35f), 0.34f, 0, true, -0.30f);
+                SpawnProp        (room, "Shop4_Dummy2",      "dummy_2",                new Vector2(rx - 4.65f, -1.95f), 2.20f, 0, true, -0.60f);
+                SpawnProp        (room, "Shop4_SwordRack",   "rack_swords",            new Vector2(rx + 4.55f, -2.45f), 2.20f, 0, true, -0.60f);
+                SpawnTownProp    (room, "Shop4_Stool",       "shop_stool_wood",        new Vector2(rx - 3.10f, -2.30f), 1.20f, 0, true, -0.30f);
+                SpawnTownProp    (npcGroup, "ShopNPC_4",     "npc_guard_shield_down_0",new Vector2(rx - 0.40f,  2.35f), 1.74f, 0, true, -0.55f);
             }
             else if (s == 5)
             {
@@ -1570,7 +1674,12 @@ public static class StoryPalaceHierarchyBuilder
             key.StartsWith("fort_banner") || key.StartsWith("chandelier") ||
             key.StartsWith("lux_floor_") || key.StartsWith("lux_carpet_") || key == "lux_parquet" ||
             key == "lux_rug_ornate" || key == "lux_chandelier" || key == "lux_portrait" ||
-            key == "lux_wall_arch_door" || key == "lux_arch_open" || key == "lux_bed_wall_door")
+            key == "lux_wall_arch_door" || key == "lux_arch_open" || key == "lux_bed_wall_door" ||
+            key.StartsWith("shop_floor_") || key.StartsWith("shop_wall_") || key.StartsWith("shop_rug_") ||
+            key.StartsWith("shop_arch_") || key.StartsWith("shop_win_") || key.StartsWith("shop_door_") ||
+            key.StartsWith("shop_lantern_wall_") || key == "shop_wreath" || key == "shop_bakery_jam_shelf" ||
+            key.StartsWith("shop_tray_gems_") || key == "shop_bakery_pretzel" || key == "shop_bakery_cake_stand" ||
+            key.StartsWith("shop_smith_hammer_") || key == "shop_smith_tongs")
             return;
 
         if (key == "grand_stair_straight_up" || key == "grand_stair_top_down")
@@ -1642,6 +1751,17 @@ public static class StoryPalaceHierarchyBuilder
         else if (key.StartsWith("fort_wall_")) { off = new Vector2(0f, -0.18f); sz = new Vector2(0.98f, 0.42f); }
         else if (key.StartsWith("stall_"))    { off = new Vector2(0f, -0.26f); sz = new Vector2(1.08f, 0.48f); }
         else if (key == "bakery_oven")        { off = new Vector2(0f, -0.28f); sz = new Vector2(1.18f, 0.62f); }
+        else if (key == "shop_bakery_cabinet" || key == "shop_bakery_showcase") { off = new Vector2(0f, -0.45f); sz = new Vector2(1.85f, 0.85f); }
+        else if (key == "shop_bakery_oven_brick") { off = new Vector2(0f, -0.55f); sz = new Vector2(1.65f, 0.90f); }
+        else if (key == "shop_bakery_dough" || key == "shop_ribbon_desk" || key == "shop_craft_desk" || key == "shop_flower_tier_a" || key == "shop_flower_tier_b")
+        { off = new Vector2(0f, -0.35f); sz = new Vector2(1.65f, 0.75f); }
+        else if (key == "shop_bakery_rack_trays" || key == "shop_ribbon_rack_lg" || key == "shop_ribbon_rack_sm" || key == "shop_gift_pile")
+        { off = new Vector2(0f, -0.35f); sz = new Vector2(1.05f, 0.65f); }
+        else if (key == "shop_smith_forge")   { off = new Vector2(0f, -0.95f); sz = new Vector2(2.35f, 1.35f); }
+        else if (key == "shop_smith_anvil")   { off = new Vector2(0f, -0.70f); sz = new Vector2(2.10f, 1.20f); }
+        else if (key == "shop_smith_bucket" || key.StartsWith("shop_smith_ingots_")) { off = new Vector2(0f, -0.45f); sz = new Vector2(1.50f, 0.90f); }
+        else if (key == "shop_table_wood" || key == "shop_shelf_open" || key.StartsWith("shop_cabinet_")) { off = new Vector2(0f, -0.25f); sz = new Vector2(1.05f, 0.55f); }
+        else if (key.StartsWith("shop_"))     { off = new Vector2(0f, -0.22f); sz = new Vector2(0.75f, 0.45f); }
         else if (key.StartsWith("bakery_") || key.StartsWith("armory_") || key.StartsWith("pottery_") ||
                  key.StartsWith("jewel_") || key.StartsWith("table_") || key == "flower_cart")
         { off = new Vector2(0f, -0.15f); sz = new Vector2(0.92f, 0.42f); }
@@ -1709,11 +1829,12 @@ public static class StoryPalaceHierarchyBuilder
         CreateChildSprite(tr, "PropHalo", "radial_glow_48", haloOffset, new Vector3(1.55f, 1.55f, 1f), -220, haloColor);
     }
 
-    private static void SpawnTownGlowProp(Transform parent, string name, string townSprite, Vector2 pos, float scale, Vector3 haloOffset, Color haloColor)
+    private static void SpawnTownGlowProp(Transform parent, string name, string townSprite, Vector2 pos, float scale, Vector3 haloOffset, Color haloColor, int order = 0, bool ySort = true)
     {
-        Transform tr = SpawnTownProp(parent, name, townSprite, pos, scale, 0, true, -0.95f);
+        Transform tr = SpawnTownProp(parent, name, townSprite, pos, scale, order, ySort, -0.95f);
         if (tr == null) return;
-        CreateChildSprite(tr, "PropHalo", "radial_glow_48", haloOffset, new Vector3(1.55f, 1.55f, 1f), -220, haloColor);
+        int haloOrd = !ySort ? (order - 1) : -220;
+        CreateChildSprite(tr, "PropHalo", "radial_glow_48", haloOffset, new Vector3(1.55f, 1.55f, 1f), haloOrd, haloColor);
     }
 
     private static GameObject CreateWorldText(Transform parent, string name, string label, Vector3 localPos, float fontSize, int sortingOrder)

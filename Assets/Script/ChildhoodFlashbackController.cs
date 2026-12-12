@@ -954,8 +954,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 new TownNpcSpec {
                     objName="ShopNPC_0", displayName="Pak Bram - Pemilik Toko Roti", portrait="Story/Childhood/Town/portrait_town_man",
-                    prefix="npc_baker", hasSideOnly=true, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(0.85f, 2.45f), scale=2.25f, badge=cBaker,
-                    route=new[]{ new Vector2(0.85f, 2.45f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    prefix="npc_baker", hasSideOnly=true, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(-0.15f, 2.40f), scale=2.25f, badge=cBaker,
+                    route=new[]{ new Vector2(-0.15f, 2.40f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
                     dayLines=new[]{
                         "Selamat datang di Toko Roti Utama, Pangeran Aether dan Putri Elora! Roti brioche madu dan pai apel baru saja keluar dari tungku!",
                         "Putri Elora sering tersenyum hanya karena aroma roti hangat... ingatlah rasa hangat hari ini, karena waktu berjalan jauh lebih cepat dari yang kita kira."
@@ -966,8 +966,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_1", displayName="Bibi Clara - Ahli Kue Manis", portrait="Story/Childhood/Town/portrait_town_woman",
-                    prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(23.20f, 2.45f), scale=2.18f, badge=cBaker,
-                    route=new[]{ new Vector2(23.20f, 2.45f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    prefix="npc_bread_woman", hasSideOnly=true, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(23.35f, 2.40f), scale=2.18f, badge=cBaker,
+                    route=new[]{ new Vector2(23.35f, 2.40f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
                     dayLines=new[]{
                         "Silakan duduk santai di bangku sudut, Yang Mulia! Gandum kiriman kafilah barat pagi ini harum sekali.",
                         "Adik perempuanmu tumbuh begitu ceria di sisimu, Aether. Jangan pernah lepaskan genggaman tangannya saat badai datang nanti."
@@ -978,8 +978,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_2", displayName="Nona Lily - Pemilik Butik Bunga", portrait="Story/Childhood/Town/portrait_town_woman",
-                    prefix="npc_florist", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(48.0f, 2.35f), scale=2.75f, badge=cFlorist,
-                    route=new[]{ new Vector2(48.0f, 2.35f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    prefix="npc_florist", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(48.0f, 2.38f), scale=2.75f, badge=cFlorist,
+                    route=new[]{ new Vector2(48.0f, 2.38f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
                     dayLines=new[]{
                         "Selamat datang di Butik Bunga & Pita! Lihat pita sutra ungu di meja pajangan ini, warnanya cocok sekali dengan rambut Putri Elora!",
                         "Bunga terindah sekalipun mekar bukan untuk selamanya, tapi keindahannya tinggal selamanya dalam ingatan yang kita jaga."
@@ -990,8 +990,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_3", displayName="Tuan Dorian - Kolektor Permata", portrait="Story/Childhood/Town/portrait_town_man",
-                    prefix="npc_town_man", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(72.0f, 2.35f), scale=1.65f, badge=cBaker,
-                    route=new[]{ new Vector2(72.0f, 2.35f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    prefix="npc_town_man", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(72.0f, 2.38f), scale=1.65f, badge=cBaker,
+                    route=new[]{ new Vector2(72.0f, 2.38f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
                     dayLines=new[]{
                         "Hormat saya, Pangeran Aether! Galeri ini menyimpan keramik biru istana dan permata safir bintang dari tambang utara.",
                         "Batu permata hanya terbentuk lewat tekanan berat bertahun-tahun... persis seperti jiwa seorang raja sejati yang ditempa takdir."
@@ -1002,8 +1002,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_4", displayName="Garrick - Pandai Besi Istana", portrait="Story/Childhood/Town/portrait_guard_shield",
-                    prefix="npc_guard_shield", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(96.0f, 2.35f), scale=1.74f, badge=cGuard,
-                    route=new[]{ new Vector2(96.0f, 2.35f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
+                    prefix="npc_guard_shield", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(95.60f, 2.35f), scale=1.74f, badge=cGuard,
+                    route=new[]{ new Vector2(95.60f, 2.35f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
                     dayLines=new[]{
                         "Haha! Lihat Pangeran Kecil kita memeriksa bilah besi dan perisai zirah kerajaan! Suatu hari nanti tanganmu akan memegang pedang pelindung Asteria.",
                         "Ingat pesan orang tua ini, Aether: pedang terkuat bukan ditempa untuk melukai siapa pun, melainkan agar yang kau sayangi bisa tersenyum tanpa takut."
@@ -1818,52 +1818,144 @@ public class ChildhoodFlashbackController : MonoBehaviour
             float rx = s * 24.0f;
             var rm = new GameObject($"Shop_{s}_Room").transform;
             rm.SetParent(root, false);
-            bool warmWood = (s == 0 || s == 1 || s == 5 || s == 6);
-            string floorPath = warmWood ? "Story/Childhood/Env/lux_parquet" : "Story/Childhood/Env/lux_floor_marble";
+            bool isTownShop = (s <= 4);
 
-            for (int ix = -2; ix <= 2; ix++)
+            if (isTownShop)
             {
-                for (int iy = -1; iy <= 1; iy++)
+                string flKey = s == 0 ? "shop_floor_check_warm"
+                             : s == 1 ? "shop_floor_wood_light"
+                             : s == 2 ? "shop_floor_wood_parquet"
+                             : s == 3 ? "shop_floor_sandstone"
+                             :          "shop_floor_cobble_dark";
+                for (int ix = -2; ix <= 2; ix++)
                 {
-                    string tp = (ix == 0 && iy == -1) ? "Story/Childhood/Env/lux_carpet_v" : floorPath;
-                    SpawnEnvProp(rm, $"Shop{s}_Floor_{ix}_{iy}", tp, new Vector2(rx + ix * 2.60f, iy * 2.60f), 3.275f, -410, false);
+                    for (int iy = -1; iy <= 1; iy++)
+                    {
+                        string tk = flKey;
+                        if (s == 3 && ix == 0 && iy == 0) tk = "shop_floor_sandstone_center";
+                        else if (s == 4 && ix == 0 && iy == 0) tk = "shop_floor_slate_center";
+                        SpawnEnvProp(rm, $"Shop{s}_Floor_{ix}_{iy}", "Story/Childhood/Town/" + tk, new Vector2(rx + ix * 2.60f, iy * 2.60f), 2.055f, -410, false);
+                    }
+                }
+                string lgRug = (s == 2 || s == 3) ? "shop_rug_purple_lg" : "shop_rug_brown_lg";
+                string smRug = (s == 2) ? "shop_rug_purple_sm" : "shop_rug_brown_sm";
+                if (s != 4)
+                    SpawnEnvProp(rm, $"Shop{s}_RugMain", "Story/Childhood/Town/" + lgRug, new Vector2(rx, -0.45f), 1.44f, -355, false);
+                SpawnEnvProp(rm, $"Shop{s}_RugDoor", "Story/Childhood/Town/" + smRug, new Vector2(rx, -3.15f), 1.12f, -352, false);
+
+                for (int ix = -2; ix <= 2; ix++)
+                {
+                    string wk = s == 0 ? (ix == 0 ? "shop_wall_plaster_beam" : (Mathf.Abs(ix) == 1 ? "shop_wall_plaster_shelf" : "shop_wall_plaster"))
+                              : s == 1 ? "shop_wall_wood"
+                              : s == 2 ? (ix == 0 ? "shop_wall_plaster_beam" : (Mathf.Abs(ix) == 1 ? "shop_wall_plaster" : "shop_wall_plaster_shelf"))
+                              : s == 3 ? (Mathf.Abs(ix) == 1 ? "shop_wall_plaster_beam" : "shop_wall_wood")
+                              :          (ix == 0 ? "shop_wall_stone_vent" : (Mathf.Abs(ix) == 1 ? "shop_wall_stone_hook" : "shop_wall_stone"));
+                    SpawnEnvProp(rm, $"Shop{s}_NorthWall_{ix}", "Story/Childhood/Town/" + wk, new Vector2(rx + ix * 2.60f, 4.02f), 2.087f, -260, false);
+                }
+
+                if (s == 0)
+                {
+                    SpawnEnvProp(rm, "Shop0_WinL",      "Story/Childhood/Town/shop_win_wood",    new Vector2(rx - 4.85f, 4.15f), 1.75f, -252, false);
+                    SpawnEnvProp(rm, "Shop0_DoorStaff", "Story/Childhood/Town/shop_door_wood",   new Vector2(rx + 1.55f, 3.88f), 1.78f, -252, false);
+                    SpawnEnvProp(rm, "Shop0_WinR",      "Story/Childhood/Town/shop_win_shutter", new Vector2(rx + 4.95f, 4.15f), 1.55f, -252, false);
+                }
+                else if (s == 1)
+                {
+                    SpawnEnvProp(rm, "Shop1_WinL",      "Story/Childhood/Town/shop_win_shutter",      new Vector2(rx - 4.90f, 4.15f), 1.55f, -252, false);
+                    SpawnEnvProp(rm, "Shop1_JamShelf",  "Story/Childhood/Town/shop_bakery_jam_shelf", new Vector2(rx - 0.65f, 3.85f), 1.12f, -252, false);
+                    SpawnEnvProp(rm, "Shop1_DoorBack",  "Story/Childhood/Town/shop_door_wood",        new Vector2(rx + 4.85f, 3.88f), 1.78f, -252, false);
+                }
+                else if (s == 2)
+                {
+                    SpawnEnvProp(rm, "Shop2_WreathMid", "Story/Childhood/Town/shop_wreath",   new Vector2(rx,         4.18f), 1.45f, -252, false);
+                    SpawnEnvProp(rm, "Shop2_WinL",      "Story/Childhood/Town/shop_win_wood", new Vector2(rx - 2.85f, 4.15f), 1.75f, -252, false);
+                    SpawnEnvProp(rm, "Shop2_WinR",      "Story/Childhood/Town/shop_win_wood", new Vector2(rx + 2.85f, 4.15f), 1.75f, -252, false);
+                }
+                else if (s == 3)
+                {
+                    SpawnEnvProp(rm, "Shop3_WinMid",    "Story/Childhood/Town/shop_win_round", new Vector2(rx,         4.25f), 1.65f, -252, false);
+                    SpawnEnvProp(rm, "Shop3_WinL",      "Story/Childhood/Town/shop_win_wood",  new Vector2(rx - 4.95f, 4.15f), 1.75f, -252, false);
+                    SpawnEnvProp(rm, "Shop3_WinR",      "Story/Childhood/Town/shop_win_wood",  new Vector2(rx + 4.95f, 4.15f), 1.75f, -252, false);
+                }
+                else
+                {
+                    SpawnEnvProp(rm, "Shop4_WinRoundL", "Story/Childhood/Town/shop_win_round",   new Vector2(rx - 4.15f, 4.25f), 1.55f, -252, false);
+                    SpawnEnvProp(rm, "Shop4_WinShutR",  "Story/Childhood/Town/shop_win_shutter", new Vector2(rx + 4.15f, 4.15f), 1.50f, -252, false);
+                }
+
+                float lx = (s == 2) ? 5.10f : (s == 4 ? 1.65f : 2.65f);
+                string lKey = (s <= 2) ? "shop_lantern_wall_b" : "shop_lantern_wall_a";
+                SpawnGlowProp(rm, $"Shop{s}_LanternL", "Story/Childhood/Town/" + lKey, new Vector2(rx - lx, 4.25f), 1.75f, Vector3.zero, new Color(1f, 0.72f, 0.30f, 0.42f), false, -250);
+                SpawnGlowProp(rm, $"Shop{s}_LanternR", "Story/Childhood/Town/" + lKey, new Vector2(rx + lx, 4.25f), 1.75f, Vector3.zero, new Color(1f, 0.72f, 0.30f, 0.42f), false, -250);
+
+                Color trimCol = (s == 4) ? new Color(0.14f, 0.14f, 0.17f, 1f) : new Color(0.24f, 0.15f, 0.09f, 1f);
+                Sprite solidSpr = CreateSolidSprite();
+                System.Action<string, Vector2, Vector2, int, Color> addBox = (bn, bp, bs, bord, bcol) => {
+                    var g = new GameObject(bn); g.transform.SetParent(rm, false); g.transform.position = new Vector3(bp.x, bp.y, 0f); g.transform.localScale = new Vector3(bs.x, bs.y, 1f);
+                    var sr = g.AddComponent<SpriteRenderer>(); sr.sprite = solidSpr; sr.color = bcol; sr.sortingOrder = bord;
+                };
+                addBox($"Shop{s}_TrimW",    new Vector2(rx - 6.62f,  0.45f), new Vector2(0.46f, 10.6f), 205, trimCol);
+                addBox($"Shop{s}_TrimE",    new Vector2(rx + 6.62f,  0.45f), new Vector2(0.46f, 10.6f), 205, trimCol);
+                addBox($"Shop{s}_TrimSL",   new Vector2(rx - 3.95f, -3.98f), new Vector2(5.60f, 0.36f), 205, trimCol);
+                addBox($"Shop{s}_TrimSR",   new Vector2(rx + 3.95f, -3.98f), new Vector2(5.60f, 0.36f), 205, trimCol);
+                addBox($"Shop{s}_DoorVoid", new Vector2(rx,         -3.50f), new Vector2(1.45f, 2.05f), 186, new Color(0.05f, 0.03f, 0.07f, 1f));
+
+                string archKey = (s == 4) ? "shop_arch_stone" : (s == 3 ? "shop_arch_timber" : "shop_arch_wood");
+                float archSc = (s == 4) ? 2.05f : (s == 3 ? 2.10f : 2.15f);
+                SpawnEnvProp(rm, $"Shop{s}_SouthArch", "Story/Childhood/Town/" + archKey, new Vector2(rx, -3.45f), archSc, 190, false);
+
+                if (s != 4)
+                {
+                    SpawnEnvProp(rm, $"Shop{s}_Rail_L1", "Story/Childhood/Town/fence_noble", new Vector2(rx - 4.75f, -3.85f), 1.85f, 190, false);
+                    SpawnEnvProp(rm, $"Shop{s}_Rail_L2", "Story/Childhood/Town/fence_noble", new Vector2(rx - 2.55f, -3.85f), 1.85f, 190, false);
+                    SpawnEnvProp(rm, $"Shop{s}_Rail_R1", "Story/Childhood/Town/fence_noble", new Vector2(rx + 2.55f, -3.85f), 1.85f, 190, false);
+                    SpawnEnvProp(rm, $"Shop{s}_Rail_R2", "Story/Childhood/Town/fence_noble", new Vector2(rx + 4.75f, -3.85f), 1.85f, 190, false);
                 }
             }
-            if (s != 4)
+            else
+            {
+                bool warmWood = (s == 5 || s == 6);
+                string floorPath = warmWood ? "Story/Childhood/Env/lux_parquet" : "Story/Childhood/Env/lux_floor_marble";
+                for (int ix = -2; ix <= 2; ix++)
+                {
+                    for (int iy = -1; iy <= 1; iy++)
+                    {
+                        string tp = (ix == 0 && iy == -1) ? "Story/Childhood/Env/lux_carpet_v" : floorPath;
+                        SpawnEnvProp(rm, $"Shop{s}_Floor_{ix}_{iy}", tp, new Vector2(rx + ix * 2.60f, iy * 2.60f), 3.275f, -410, false);
+                    }
+                }
                 SpawnEnvProp(rm, $"Shop{s}_Rug", "Story/Childhood/Env/lux_rug_ornate", new Vector2(rx, -0.35f), 3.65f, -355, false);
 
-            float nwY = warmWood ? 4.45f : 4.85f;
-            float nwSc = warmWood ? 3.32f : 3.30f;
-            for (int ix = -2; ix <= 2; ix++)
-            {
-                string wk = warmWood
-                    ? ((ix == -1 || ix == 1) ? "lux_bed_wall_curtain" : "lux_bed_wall_plain")
-                    : (s == 2 ? (ix == 0 ? "lux_wall_win_curtain" : ((ix == -1 || ix == 1) ? "lux_wall_sconce" : "lux_wall_plain"))
-                    : (s == 3 ? (ix == 0 ? "lux_wall_niche" : ((ix == -1 || ix == 1) ? "lux_wall_sconce" : "lux_wall_win_blue"))
-                    : (s == 7 ? (ix == 0 ? "lux_wall_win_blue" : ((ix == -1 || ix == 1) ? "lux_wall_win_curtain" : "lux_wall_sconce"))
-                    :           (ix == 0 ? "lux_wall_banner" : ((ix == -1 || ix == 1) ? "lux_wall_torch" : "lux_wall_plain")))));
-                SpawnEnvProp(rm, $"Shop{s}_NorthWall_{ix}", "Story/Childhood/Env/" + wk, new Vector2(rx + ix * 2.60f, nwY), nwSc, -260, false);
+                float nwY = warmWood ? 4.45f : 4.85f;
+                float nwSc = warmWood ? 3.32f : 3.30f;
+                for (int ix = -2; ix <= 2; ix++)
+                {
+                    string wk = warmWood
+                        ? ((ix == -1 || ix == 1) ? "lux_bed_wall_curtain" : "lux_bed_wall_plain")
+                        : (ix == 0 ? "lux_wall_win_blue" : ((ix == -1 || ix == 1) ? "lux_wall_win_curtain" : "lux_wall_sconce"));
+                    SpawnEnvProp(rm, $"Shop{s}_NorthWall_{ix}", "Story/Childhood/Env/" + wk, new Vector2(rx + ix * 2.60f, nwY), nwSc, -260, false);
+                }
+
+                int sideSegs = warmWood ? 3 : 4;
+                for (int sy = 0; sy < sideSegs; sy++)
+                {
+                    float wy = -1.6f + sy * 2.15f;
+                    SpawnEnvProp(rm, $"Shop{s}_SideWallW_{sy}", "Story/Childhood/Env/lux_divider_wall_v", new Vector2(rx - 6.65f, wy), 3.25f, -245, false);
+                    SpawnEnvProp(rm, $"Shop{s}_SideWallE_{sy}", "Story/Childhood/Env/lux_divider_wall_v", new Vector2(rx + 6.65f, wy), 3.25f, -245, false);
+                }
+
+                SpawnEnvProp(rm, $"Shop{s}_PillarNW",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx - 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
+                SpawnEnvProp(rm, $"Shop{s}_PillarNE",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx + 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
+                SpawnEnvProp(rm, $"Shop{s}_PillarSW",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx - 6.50f, -3.55f), 1.95f, 195, false);
+                SpawnEnvProp(rm, $"Shop{s}_PillarSE",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx + 6.50f, -3.55f), 1.95f, 195, false);
+                SpawnEnvProp(rm, $"Shop{s}_SouthArch",    "Story/Childhood/Env/lux_arch_open",   new Vector2(rx,         -3.65f), 3.10f, 190, false);
+                SpawnEnvProp(rm, $"Shop{s}_SouthRail_L1", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx - 4.85f, -3.85f), 2.55f, 190, false);
+                SpawnEnvProp(rm, $"Shop{s}_SouthRail_L2", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx - 2.50f, -3.85f), 2.55f, 190, false);
+                SpawnEnvProp(rm, $"Shop{s}_SouthRail_R1", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx + 2.50f, -3.85f), 2.55f, 190, false);
+                SpawnEnvProp(rm, $"Shop{s}_SouthRail_R2", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx + 4.85f, -3.85f), 2.55f, 190, false);
             }
 
-            int sideSegs = warmWood ? 3 : 4;
-            for (int sy = 0; sy < sideSegs; sy++)
-            {
-                float wy = -1.6f + sy * 2.15f;
-                SpawnEnvProp(rm, $"Shop{s}_SideWallW_{sy}", "Story/Childhood/Env/lux_divider_wall_v", new Vector2(rx - 6.65f, wy), 3.25f, -245, false);
-                SpawnEnvProp(rm, $"Shop{s}_SideWallE_{sy}", "Story/Childhood/Env/lux_divider_wall_v", new Vector2(rx + 6.65f, wy), 3.25f, -245, false);
-            }
-
-            SpawnEnvProp(rm, $"Shop{s}_PillarNW",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx - 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
-            SpawnEnvProp(rm, $"Shop{s}_PillarNE",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx + 6.50f,  3.55f), 1.95f, 0, true, -1.0f);
-            SpawnEnvProp(rm, $"Shop{s}_PillarSW",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx - 6.50f, -3.55f), 1.95f, 195, false);
-            SpawnEnvProp(rm, $"Shop{s}_PillarSE",     "Story/Childhood/Env/lux_pillar_gold", new Vector2(rx + 6.50f, -3.55f), 1.95f, 195, false);
-            SpawnEnvProp(rm, $"Shop{s}_SouthArch",    "Story/Childhood/Env/lux_arch_open",   new Vector2(rx,         -3.65f), 3.10f, 190, false);
-            SpawnEnvProp(rm, $"Shop{s}_SouthRail_L1", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx - 4.85f, -3.85f), 2.55f, 190, false);
-            SpawnEnvProp(rm, $"Shop{s}_SouthRail_L2", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx - 2.50f, -3.85f), 2.55f, 190, false);
-            SpawnEnvProp(rm, $"Shop{s}_SouthRail_R1", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx + 2.50f, -3.85f), 2.55f, 190, false);
-            SpawnEnvProp(rm, $"Shop{s}_SouthRail_R2", "Story/Childhood/Env/lux_balustrade",  new Vector2(rx + 4.85f, -3.85f), 2.55f, 190, false);
-
-            CreateWorldMarker(rm, $"Shop{s}_TitleSign",  TownShopPortals[s].title.ToUpperInvariant(), new Vector3(rx, 4.10f, 0f), 2.5f, 220);
+            CreateWorldMarker(rm, $"Shop{s}_TitleSign",  TownShopPortals[s].title.ToUpperInvariant(), new Vector3(rx, isTownShop ? 5.15f : 4.10f, 0f), 2.5f, 220);
             CreateWorldMarker(rm, $"Shop{s}_ExitMarker", "[ KELUAR KE KOTA ]",                         new Vector3(rx,-4.85f, 0f), 2.8f, 220);
 
             addCol(rm, $"Col_Shop{s}_North",  new Vector2(rx,         3.55f), new Vector2(14.4f, 1.4f));
@@ -1874,70 +1966,82 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
             if (s == 0)
             {
-                SpawnEnvProp (rm, "Shop0_CounterPie", "Story/Childhood/Town/bakery_counter_pie", new Vector2(rx + 0.85f,  1.35f), 1.85f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop0_DoughTable", "Story/Childhood/Town/bakery_dough_table", new Vector2(rx - 2.25f,  1.45f), 1.75f, 0, true, -0.55f);
-                SpawnGlowProp(rm, "Shop0_Oven",       "Story/Childhood/Town/bakery_oven",        new Vector2(rx + 4.30f,  2.85f), 1.95f, new Vector3(0f,-0.15f,0f), new Color(1f, 0.62f, 0.22f, 0.45f));
-                SpawnEnvProp (rm, "Shop0_ShelfBread", "Story/Childhood/Town/bakery_shelf_bread", new Vector2(rx - 4.40f,  2.85f), 1.85f, 0, true, -0.75f);
-                SpawnEnvProp (rm, "Shop0_Baskets",    "Story/Childhood/Town/bakery_baskets",     new Vector2(rx + 3.60f,  1.30f), 1.75f, 0, true, -0.45f);
-                SpawnEnvProp (rm, "Shop0_TeaChairs",  "Story/Childhood/Env/lux_tea_chairs",      new Vector2(rx - 3.40f, -1.10f), 2.45f, 0, true, -0.70f);
-                SpawnEnvProp (rm, "Shop0_Barrels",    "Story/Childhood/Town/town_barrels_stack", new Vector2(rx + 4.60f, -1.50f), 1.65f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop0_Crates",     "Story/Childhood/Town/town_crates_stack",  new Vector2(rx + 4.60f, -2.55f), 1.65f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop0_Plant",      "Story/Childhood/Env/lux_plant_1",         new Vector2(rx - 5.25f, -2.45f), 2.15f, 0, true, -0.65f);
+                SpawnEnvProp (rm, "Shop0_Cabinet",    "Story/Childhood/Town/shop_bakery_cabinet",     new Vector2(rx - 4.10f,  2.45f), 1.22f, 0, true, -0.80f);
+                SpawnGlowProp(rm, "Shop0_Oven",       "Story/Childhood/Town/shop_bakery_oven_brick",  new Vector2(rx + 4.10f,  2.55f), 1.22f, new Vector3(0f,-0.15f,0f), new Color(1f, 0.62f, 0.22f, 0.45f));
+                SpawnEnvProp (rm, "Shop0_Showcase",   "Story/Childhood/Town/shop_bakery_showcase",    new Vector2(rx - 0.15f,  1.25f), 1.18f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop0_RackTrays",  "Story/Childhood/Town/shop_bakery_rack_trays",  new Vector2(rx - 4.65f,  0.20f), 1.10f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop0_DoughTable", "Story/Childhood/Town/shop_bakery_dough",       new Vector2(rx + 3.85f,  0.35f), 1.12f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop0_TableWood",  "Story/Childhood/Town/shop_table_wood",         new Vector2(rx - 3.70f, -1.95f), 1.15f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop0_CakeStand",  "Story/Childhood/Town/shop_bakery_cake_stand",  new Vector2(rx - 3.70f, -1.65f), 0.95f, 0, true, -0.75f);
+                SpawnEnvProp (rm, "Shop0_StoolL",     "Story/Childhood/Town/shop_stool_wood",         new Vector2(rx - 4.90f, -1.95f), 1.10f, 0, true, -0.30f);
+                SpawnEnvProp (rm, "Shop0_StoolR",     "Story/Childhood/Town/shop_stool_wood",         new Vector2(rx - 2.50f, -1.95f), 1.10f, 0, true, -0.30f);
+                SpawnEnvProp (rm, "Shop0_Chalkboard", "Story/Childhood/Town/shop_bakery_chalkboard",  new Vector2(rx - 1.70f, -2.55f), 0.92f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop0_Sacks",      "Story/Childhood/Town/shop_bakery_sacks",       new Vector2(rx + 4.60f, -2.25f), 0.95f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop0_FlourOpen",  "Story/Childhood/Town/shop_bakery_flour_open",  new Vector2(rx + 3.25f, -2.40f), 0.90f, 0, true, -0.45f);
             }
             else if (s == 1)
             {
-                SpawnEnvProp (rm, "Shop1_CounterPie", "Story/Childhood/Town/bakery_counter_pie", new Vector2(rx - 0.80f,  1.35f), 1.85f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop1_Stall",      "Story/Childhood/Town/stall_bakery",       new Vector2(rx - 4.05f,  2.35f), 1.65f, 0, true, -0.90f);
-                SpawnGlowProp(rm, "Shop1_Oven",       "Story/Childhood/Town/bakery_oven",        new Vector2(rx + 2.30f,  2.95f), 1.90f, new Vector3(0f,-0.15f,0f), new Color(1f, 0.60f, 0.22f, 0.45f));
-                SpawnGlowProp(rm, "Shop1_Fireplace",  "Story/Childhood/Env/lux_fireplace",       new Vector2(rx + 4.55f,  2.90f), 2.25f, new Vector3(0f,-0.22f,0f), new Color(1f, 0.62f, 0.24f, 0.45f));
-                SpawnEnvProp (rm, "Shop1_ShelfBread", "Story/Childhood/Town/bakery_shelf_bread", new Vector2(rx + 2.15f,  1.30f), 1.80f, 0, true, -0.75f);
-                SpawnEnvProp (rm, "Shop1_DoughTable", "Story/Childhood/Town/bakery_dough_table", new Vector2(rx - 3.80f,  0.20f), 1.70f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop1_Bench",      "Story/Childhood/Env/lux_bench_marble",    new Vector2(rx + 3.40f, -1.55f), 2.50f, 0, true, -0.45f);
-                SpawnEnvProp (rm, "Shop1_Baskets",    "Story/Childhood/Town/bakery_baskets",     new Vector2(rx - 4.45f, -1.90f), 1.75f, 0, true, -0.45f);
-                SpawnEnvProp (rm, "Shop1_Barrels",    "Story/Childhood/Town/town_barrels_stack", new Vector2(rx - 4.65f, -2.85f), 1.65f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop1_Cabinet",    "Story/Childhood/Town/shop_bakery_cabinet",     new Vector2(rx - 4.15f,  2.45f), 1.20f, 0, true, -0.80f);
+                SpawnGlowProp(rm, "Shop1_Oven",       "Story/Childhood/Town/shop_bakery_oven_brick",  new Vector2(rx + 2.15f,  2.55f), 1.22f, new Vector3(0f,-0.15f,0f), new Color(1f, 0.60f, 0.22f, 0.45f));
+                SpawnEnvProp (rm, "Shop1_RackTrays",  "Story/Childhood/Town/shop_bakery_rack_trays",  new Vector2(rx + 4.70f,  0.40f), 1.08f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop1_Showcase",   "Story/Childhood/Town/shop_bakery_showcase",    new Vector2(rx - 0.65f,  1.25f), 1.18f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop1_DoughTable", "Story/Childhood/Town/shop_bakery_dough",       new Vector2(rx - 3.95f,  0.15f), 1.12f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop1_Pretzel",    "Story/Childhood/Town/shop_bakery_pretzel",     new Vector2(rx - 3.95f,  0.35f), 0.85f, 0, true, -0.75f);
+                SpawnEnvProp (rm, "Shop1_BasketBuns", "Story/Childhood/Town/shop_bakery_basket_buns", new Vector2(rx + 4.70f, -1.15f), 0.92f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop1_BasketBag",  "Story/Childhood/Town/shop_bakery_basket_baguette", new Vector2(rx + 3.25f, -2.35f), 0.92f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop1_Sacks",      "Story/Childhood/Town/shop_bakery_sacks",       new Vector2(rx - 4.65f, -2.20f), 0.95f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop1_FlourOpen",  "Story/Childhood/Town/shop_bakery_flour_open",  new Vector2(rx - 3.30f, -2.45f), 0.90f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop1_Jams",       "Story/Childhood/Town/shop_bakery_jams",        new Vector2(rx + 4.75f, -2.35f), 0.92f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop1_Stool",      "Story/Childhood/Town/shop_stool_wood",         new Vector2(rx + 1.85f, -2.40f), 1.15f, 0, true, -0.30f);
             }
             else if (s == 2)
             {
-                SpawnEnvProp (rm, "Shop2_Tiara",      "Story/Childhood/Town/table_tiara",        new Vector2(rx,          1.25f), 1.85f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop2_Ribbons",    "Story/Childhood/Town/table_ribbons",      new Vector2(rx - 2.95f,  1.35f), 1.85f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop2_StallFlw",   "Story/Childhood/Town/stall_flower",       new Vector2(rx - 4.35f,  2.70f), 1.75f, 0, true, -0.80f);
-                SpawnEnvProp (rm, "Shop2_Vanity",     "Story/Childhood/Env/lux_vanity",          new Vector2(rx + 3.70f,  2.75f), 2.35f, 0, true, -0.95f);
-                SpawnEnvProp (rm, "Shop2_FlowerCart", "Story/Childhood/Town/flower_cart",        new Vector2(rx + 4.15f,  0.65f), 1.80f, 0, true, -0.70f);
-                SpawnEnvProp (rm, "Shop2_PottedL",    "Story/Childhood/Town/tree_potted_1",      new Vector2(rx - 5.10f, -0.50f), 1.95f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop2_PottedR",    "Story/Childhood/Town/tree_potted_2",      new Vector2(rx + 5.10f, -2.20f), 1.95f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop2_Sofa",       "Story/Childhood/Env/lux_sofa_chaise",     new Vector2(rx - 3.60f, -1.75f), 2.45f, 0, true, -0.75f);
-                SpawnEnvProp (rm, "Shop2_PotFlwL",    "Story/Childhood/Env/pot_flower_1",        new Vector2(rx - 1.65f,  2.75f), 1.90f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop2_PotFlwR",    "Story/Childhood/Env/pot_flower_2",        new Vector2(rx + 1.65f,  2.75f), 1.90f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop2_FlowerTierA","Story/Childhood/Town/shop_flower_tier_a",      new Vector2(rx - 4.10f,  2.35f), 1.16f, 0, true, -0.75f);
+                SpawnEnvProp (rm, "Shop2_RibbonRackL","Story/Childhood/Town/shop_ribbon_rack_lg",     new Vector2(rx - 1.95f,  2.60f), 1.08f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop2_RibbonRackR","Story/Childhood/Town/shop_ribbon_rack_sm",     new Vector2(rx + 1.95f,  2.60f), 1.08f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop2_FlowerTierB","Story/Childhood/Town/shop_flower_tier_b",      new Vector2(rx + 4.10f,  2.35f), 1.16f, 0, true, -0.75f);
+                SpawnEnvProp (rm, "Shop2_RibbonDesk", "Story/Childhood/Town/shop_ribbon_desk",        new Vector2(rx,          1.20f), 1.18f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop2_CraftDesk",  "Story/Childhood/Town/shop_craft_desk",         new Vector2(rx - 3.95f, -0.35f), 1.12f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop2_GiftPile",   "Story/Childhood/Town/shop_gift_pile",          new Vector2(rx + 4.05f, -0.35f), 1.05f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop2_PotLav",     "Story/Childhood/Town/shop_pot_lavender",       new Vector2(rx - 4.90f, -2.30f), 1.05f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop2_BasketDaisy","Story/Childhood/Town/shop_basket_daisies",     new Vector2(rx - 3.35f, -2.45f), 1.08f, 0, true, -0.40f);
+                SpawnEnvProp (rm, "Shop2_FlowerCrate","Story/Childhood/Town/shop_flower_crate",       new Vector2(rx + 3.25f, -2.45f), 1.05f, 0, true, -0.40f);
+                SpawnEnvProp (rm, "Shop2_PotRoses",   "Story/Childhood/Town/shop_pot_roses",          new Vector2(rx + 4.90f, -2.30f), 1.05f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop2_WaterCan",   "Story/Childhood/Town/shop_watering_can",       new Vector2(rx + 1.85f, -2.55f), 1.10f, 0, true, -0.35f);
             }
             else if (s == 3)
             {
-                SpawnEnvProp (rm, "Shop3_JewelTable", "Story/Childhood/Town/jewel_table",        new Vector2(rx,          1.25f), 1.90f, 0, true, -0.50f);
-                SpawnEnvProp (rm, "Shop3_JewelCase",  "Story/Childhood/Town/jewel_case",         new Vector2(rx - 2.95f,  1.25f), 1.85f, 0, true, -0.50f);
-                SpawnEnvProp (rm, "Shop3_ShelfPot",   "Story/Childhood/Town/pottery_shelf",      new Vector2(rx + 3.05f,  1.35f), 1.90f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop3_StallPot",   "Story/Childhood/Town/stall_pottery",      new Vector2(rx - 4.30f,  2.70f), 1.75f, 0, true, -0.75f);
-                SpawnGlowProp(rm, "Shop3_Fireplace",  "Story/Childhood/Env/lux_fireplace",       new Vector2(rx + 4.40f,  2.85f), 2.25f, new Vector3(0f,-0.22f,0f), new Color(1f, 0.64f, 0.26f, 0.44f));
-                SpawnEnvProp (rm, "Shop3_Clock",      "Story/Childhood/Env/lux_clock",           new Vector2(rx + 1.85f,  2.85f), 2.20f, 0, true, -0.95f);
-                SpawnEnvProp (rm, "Shop3_Pot1",       "Story/Childhood/Env/pot_flower_1",        new Vector2(rx - 4.95f, -0.35f), 1.95f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop3_Pot2",       "Story/Childhood/Env/pot_flower_2",        new Vector2(rx + 4.95f, -0.35f), 1.95f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop3_Bench",      "Story/Childhood/Env/lux_bench_marble",    new Vector2(rx + 3.60f, -1.75f), 2.45f, 0, true, -0.45f);
-                SpawnEnvProp (rm, "Shop3_TeaChairs",  "Story/Childhood/Env/lux_tea_chairs",      new Vector2(rx - 3.65f, -1.75f), 2.35f, 0, true, -0.70f);
+                SpawnEnvProp (rm, "Shop3_CabPotsL",   "Story/Childhood/Town/shop_cabinet_pots",       new Vector2(rx - 4.45f,  2.45f), 1.35f, 0, true, -0.65f);
+                SpawnEnvProp (rm, "Shop3_CabGemsL",   "Story/Childhood/Town/shop_cabinet_gems",       new Vector2(rx - 2.35f,  2.45f), 1.35f, 0, true, -0.65f);
+                SpawnEnvProp (rm, "Shop3_CabGemsR",   "Story/Childhood/Town/shop_cabinet_gems_b",     new Vector2(rx + 2.35f,  2.45f), 1.35f, 0, true, -0.65f);
+                SpawnEnvProp (rm, "Shop3_ShelfOpenR", "Story/Childhood/Town/shop_shelf_open",         new Vector2(rx + 4.45f,  2.45f), 1.32f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop3_MainTable",  "Story/Childhood/Town/shop_table_wood",         new Vector2(rx,          1.25f), 1.35f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop3_TrayGemsB",  "Story/Childhood/Town/shop_tray_gems_b",        new Vector2(rx,          1.40f), 1.20f, 0, true, -0.65f);
+                SpawnEnvProp (rm, "Shop3_SideTableL", "Story/Childhood/Town/shop_table_wood",         new Vector2(rx - 3.90f, -0.35f), 1.22f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop3_TrayGemsA",  "Story/Childhood/Town/shop_tray_gems_a",        new Vector2(rx - 3.90f, -0.22f), 1.15f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop3_CrystalP",   "Story/Childhood/Town/shop_crystal_purple",     new Vector2(rx + 4.35f,  0.25f), 1.45f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop3_CrystalB",   "Story/Childhood/Town/shop_crystal_blue",       new Vector2(rx + 3.05f,  0.25f), 1.45f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop3_PotAmphora", "Story/Childhood/Town/shop_pot_amphora",        new Vector2(rx - 4.75f, -2.35f), 1.30f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop3_PotOlive",   "Story/Childhood/Town/shop_pot_olive",          new Vector2(rx - 3.45f, -2.45f), 1.30f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop3_PotTeal",    "Story/Childhood/Town/shop_pot_teal",           new Vector2(rx + 3.45f, -2.45f), 1.30f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop3_GemCrate",   "Story/Childhood/Town/shop_gem_crate",          new Vector2(rx + 4.75f, -2.35f), 1.25f, 0, true, -0.35f);
+                SpawnEnvProp (rm, "Shop3_Stool",      "Story/Childhood/Town/shop_stool_wood",         new Vector2(rx - 2.25f, -2.45f), 1.20f, 0, true, -0.30f);
             }
             else if (s == 4)
             {
-                SpawnEnvProp (rm, "Shop4_BenchMain",  "Story/Childhood/Town/armory_workbench",   new Vector2(rx,          1.30f), 2.05f, 0, true, -0.50f);
-                SpawnEnvProp (rm, "Shop4_BenchSide",  "Story/Childhood/Town/armory_workbench",   new Vector2(rx - 2.90f,  1.30f), 1.95f, 0, true, -0.50f);
-                SpawnEnvProp (rm, "Shop4_KnightL",    "Story/Childhood/Env/lux_knight_gold",     new Vector2(rx - 4.95f,  2.75f), 2.25f, 0, true, -0.95f);
-                SpawnEnvProp (rm, "Shop4_KnightR",    "Story/Childhood/Env/lux_knight_gold",     new Vector2(rx + 4.95f,  2.75f), 2.25f, 0, true, -0.95f);
-                SpawnEnvProp (rm, "Shop4_RackAxes",   "Story/Childhood/Town/fort_rack_axes",     new Vector2(rx - 2.25f,  2.85f), 2.30f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop4_RackSpears", "Story/Childhood/Town/fort_rack_spears",   new Vector2(rx + 2.25f,  2.85f), 2.30f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop4_SwordRack",  "Story/Childhood/Env/rack_swords",         new Vector2(rx + 4.55f,  0.40f), 2.40f, 0, true, -0.60f);
-                SpawnEnvProp (rm, "Shop4_Dummy1",     "Story/Childhood/Env/dummy_1",             new Vector2(rx - 4.75f, -0.50f), 2.30f, 0, true, -0.60f);
-                SpawnEnvProp (rm, "Shop4_Dummy2",     "Story/Childhood/Env/dummy_2",             new Vector2(rx - 4.75f, -2.05f), 2.30f, 0, true, -0.60f);
-                SpawnGlowProp(rm, "Shop4_BrazierL",   "Story/Childhood/Env/brazier_bowl_1",      new Vector2(rx - 3.60f,  2.75f), 2.15f, new Vector3(0f,0.28f,0f), new Color(1f, 0.56f, 0.18f, 0.46f));
-                SpawnGlowProp(rm, "Shop4_BrazierR",   "Story/Childhood/Env/brazier_bowl_1",      new Vector2(rx + 3.60f,  2.75f), 2.15f, new Vector3(0f,0.28f,0f), new Color(1f, 0.56f, 0.18f, 0.46f));
-                SpawnEnvProp (rm, "Shop4_ChestGold",  "Story/Childhood/Env/chest_gold",          new Vector2(rx + 4.70f, -1.90f), 2.15f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop4_Crates",     "Story/Childhood/Env/crates",              new Vector2(rx + 4.70f, -2.85f), 1.85f, 0, true, -0.55f);
-                SpawnEnvProp (rm, "Shop4_BenchRest",  "Story/Childhood/Env/lux_bench_marble",    new Vector2(rx + 2.95f, -1.65f), 2.45f, 0, true, -0.45f);
+                SpawnGlowProp(rm, "Shop4_Forge",      "Story/Childhood/Town/shop_smith_forge",        new Vector2(rx + 4.10f,  2.50f), 0.68f, new Vector3(0f,-0.10f,0f), new Color(1f, 0.56f, 0.16f, 0.52f));
+                SpawnEnvProp (rm, "Shop4_RackAxes",   "Story/Childhood/Town/fort_rack_axes",          new Vector2(rx - 2.65f,  2.65f), 2.15f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop4_RackSpears", "Story/Childhood/Town/fort_rack_spears",        new Vector2(rx + 1.65f,  2.65f), 2.15f, 0, true, -0.55f);
+                SpawnEnvProp (rm, "Shop4_IngotsIron", "Story/Childhood/Town/shop_smith_ingots_iron",  new Vector2(rx - 4.55f,  2.35f), 0.48f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop4_BenchMain",  "Story/Childhood/Town/armory_workbench",        new Vector2(rx - 0.40f,  1.25f), 1.95f, 0, true, -0.50f);
+                SpawnEnvProp (rm, "Shop4_Hammer",     "Story/Childhood/Town/shop_smith_hammer_lg",    new Vector2(rx - 0.40f,  1.48f), 0.34f, 0, true, -0.80f);
+                SpawnEnvProp (rm, "Shop4_IngotsSilv", "Story/Childhood/Town/shop_smith_ingots_silver",new Vector2(rx - 4.55f,  0.70f), 0.48f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop4_Anvil",      "Story/Childhood/Town/shop_smith_anvil",        new Vector2(rx + 1.85f,  0.45f), 0.46f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop4_Bucket",     "Story/Childhood/Town/shop_smith_bucket",       new Vector2(rx + 3.70f, -0.20f), 0.48f, 0, true, -0.45f);
+                SpawnEnvProp (rm, "Shop4_Tongs",      "Story/Childhood/Town/shop_smith_tongs",        new Vector2(rx + 4.45f, -1.35f), 0.34f, 0, true, -0.30f);
+                SpawnEnvProp (rm, "Shop4_Dummy2",     "Story/Childhood/Env/dummy_2",                  new Vector2(rx - 4.65f, -1.95f), 2.20f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop4_SwordRack",  "Story/Childhood/Env/rack_swords",              new Vector2(rx + 4.55f, -2.45f), 2.20f, 0, true, -0.60f);
+                SpawnEnvProp (rm, "Shop4_Stool",      "Story/Childhood/Town/shop_stool_wood",         new Vector2(rx - 3.10f, -2.30f), 1.20f, 0, true, -0.30f);
             }
             else if (s == 5)
             {
@@ -1995,9 +2099,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
     }
 
-    private void SpawnGlowProp(Transform parent, string name, string path, Vector2 pos, float scale, Vector3 haloLocalOffset, Color haloColor)
+    private void SpawnGlowProp(Transform parent, string name, string path, Vector2 pos, float scale, Vector3 haloLocalOffset, Color haloColor, bool useYSort = true, int fixedOrder = 0)
     {
-        Transform tr = SpawnEnvProp(parent, name, path, pos, scale, 0, true, -0.95f);
+        Transform tr = SpawnEnvProp(parent, name, path, pos, scale, fixedOrder, useYSort, -0.95f);
         if (tr == null) return;
 
         var halo = new GameObject("PropHalo");
@@ -2007,7 +2111,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var hsr = halo.AddComponent<SpriteRenderer>();
         hsr.sprite = GetRadialGlowSprite();
         hsr.color = haloColor;
-        hsr.sortingOrder = -220;
+        hsr.sortingOrder = useYSort ? -220 : (fixedOrder - 1);
         pulseGlows.Add(hsr);
     }
 
@@ -3373,6 +3477,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
                     interactRadius = 2.85f, orderDelta = 28, singleSeat = true, prompt = "[E] Duduk di Meja Belajar"
                 });
             }
+            else if (sprKey == "shop_stool_wood")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-0.02f, 0.24f), eloraOffset = new Vector2(0.88f, -0.05f),
+                    interactRadius = 2.15f, orderDelta = 26, singleSeat = true, prompt = "[E] Duduk di Bangku Kayu"
+                });
+            }
             else if (sprKey == "carriage_royal" || sprKey == "town_carriage_side")
             {
                 RegisterRideableCarriage(go, sr, zoneIdx, sprKey == "town_carriage_side");
@@ -3407,12 +3519,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
             AddInspectable(tr, zoneIdx, "portrait", "[E] Amati Lukisan Ratu", 2.70f);
         else if (sprKey == "dummy_2")
             AddInspectable(tr, zoneIdx, "dummy_spar", "[E] Latihan Pedang Bersama Elora", 2.50f);
-        else if (zoneIdx == 4 && sprKey == "bakery_counter_pie")
+        else if (zoneIdx == 4 && (sprKey == "bakery_counter_pie" || sprKey == "shop_bakery_showcase" || sprKey == "shop_bakery_cabinet" || sprKey == "shop_bakery_cake_stand" || sprKey.StartsWith("shop_bakery_basket") || sprKey == "shop_bakery_rack_trays"))
             AddInspectable(tr, zoneIdx, "bakery_pie", "[E] Cicipi Roti & Pai Hangat", 2.55f);
-        else if (zoneIdx == 4 && sprKey == "bakery_oven")
+        else if (zoneIdx == 4 && (sprKey == "bakery_oven" || sprKey == "shop_bakery_oven_brick"))
             AddInspectable(tr, zoneIdx, "bakery_oven", "[E] Cek Tungku Pemanggang", 2.55f);
-        else if (zoneIdx == 4 && (sprKey == "table_tiara" || sprKey == "table_ribbons"))
+        else if (zoneIdx == 4 && sprKey == "shop_bakery_dough")
+            AddInspectable(tr, zoneIdx, "bakery_dough", "[E] Amati Meja Adonan Roti", 2.45f);
+        else if (zoneIdx == 4 && (sprKey == "table_tiara" || sprKey == "table_ribbons" || sprKey == "shop_ribbon_desk" || sprKey == "shop_craft_desk" || sprKey.StartsWith("shop_ribbon_rack_")))
             AddInspectable(tr, zoneIdx, "boutique_ribbon", "[E] Pilih Pita Untuk Elora", 2.55f);
+        else if (zoneIdx == 4 && (sprKey.StartsWith("shop_flower_tier_") || sprKey == "shop_gift_pile" || sprKey == "shop_pot_lavender" || sprKey == "shop_pot_roses"))
+            AddInspectable(tr, zoneIdx, "boutique_flowers", "[E] Hirup Wangi Bunga Butik", 2.45f);
         else if (sprKey == "lux_vanity")
         {
             if (zoneIdx == 3)
@@ -3422,10 +3538,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
             else if (zoneIdx == 4)
                 AddInspectable(tr, zoneIdx, "vanity_manor", "[E] Cermin Ukiran Bangsawan", 2.45f);
         }
-        else if (zoneIdx == 4 && (sprKey == "jewel_table" || sprKey == "jewel_case"))
+        else if (zoneIdx == 4 && (sprKey == "jewel_table" || sprKey == "jewel_case" || sprKey.StartsWith("shop_cabinet_gems") || sprKey.StartsWith("shop_tray_gems_") || sprKey.StartsWith("shop_crystal_") || sprKey == "shop_gem_crate"))
             AddInspectable(tr, zoneIdx, "jewel", "[E] Amati Koleksi Permata", 2.55f);
-        else if (zoneIdx == 4 && (sprKey == "armory_workbench" || sprKey == "fort_rack_axes" || sprKey == "fort_rack_spears" || sprKey == "rack_swords"))
-            AddInspectable(tr, zoneIdx, "armory", "[E] Periksa Bilah & Zirah", 2.55f);
+        else if (zoneIdx == 4 && (sprKey == "shop_cabinet_pots" || sprKey.StartsWith("shop_pot_")))
+            AddInspectable(tr, zoneIdx, "pottery", "[E] Amati Guci Tembikar Kota", 2.45f);
+        else if (zoneIdx == 4 && sprKey == "shop_smith_anvil")
+            AddInspectable(tr, zoneIdx, "smith_anvil", "[E] Ketuk Paron & Palu Besi", 2.50f);
+        else if (zoneIdx == 4 && sprKey == "shop_smith_forge")
+            AddInspectable(tr, zoneIdx, "smith_forge", "[E] Hangatkan Dekat Tungku Tempa", 2.65f);
+        else if (zoneIdx == 4 && (sprKey == "armory_workbench" || sprKey == "fort_rack_axes" || sprKey == "fort_rack_spears" || sprKey == "rack_swords" || sprKey.StartsWith("shop_smith_ingots_") || sprKey == "shop_smith_bucket"))
+            AddInspectable(tr, zoneIdx, "armory", "[E] Periksa Bilah & Bahan Baja", 2.55f);
         else if (sprKey == "lux_fireplace")
             AddInspectable(tr, zoneIdx, "fireplace", "[E] Hangatkan Tangan di Perapian", 2.55f);
         else if (sprKey == "lux_wardrobe")
@@ -3630,7 +3752,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
             sprKey.StartsWith("wall_shield") || sprKey.StartsWith("fort_banner") || sprKey.StartsWith("chandelier") ||
             sprKey.StartsWith("lux_floor_") || sprKey.StartsWith("lux_carpet_") || sprKey == "lux_parquet" ||
             sprKey == "lux_rug_ornate" || sprKey == "lux_chandelier" || sprKey == "lux_portrait" ||
-            sprKey == "lux_wall_arch_door" || sprKey == "lux_arch_open" || sprKey == "lux_bed_wall_door")
+            sprKey == "lux_wall_arch_door" || sprKey == "lux_arch_open" || sprKey == "lux_bed_wall_door" ||
+            sprKey.StartsWith("shop_floor_") || sprKey.StartsWith("shop_wall_") || sprKey.StartsWith("shop_rug_") ||
+            sprKey.StartsWith("shop_arch_") || sprKey.StartsWith("shop_win_") || sprKey.StartsWith("shop_door_") ||
+            sprKey.StartsWith("shop_lantern_wall_") || sprKey == "shop_wreath" || sprKey == "shop_bakery_jam_shelf" ||
+            sprKey.StartsWith("shop_tray_gems_") || sprKey == "shop_bakery_pretzel" || sprKey == "shop_bakery_cake_stand" ||
+            sprKey.StartsWith("shop_smith_hammer_") || sprKey == "shop_smith_tongs")
             return false;
 
         return true;
@@ -3700,6 +3827,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
         else if (key.StartsWith("fort_wall_")) { off = new Vector2(0f, -0.18f); sz = new Vector2(0.98f, 0.42f); }
         else if (key.StartsWith("stall_"))    { off = new Vector2(0f, -0.26f); sz = new Vector2(1.08f, 0.48f); }
         else if (key == "bakery_oven")        { off = new Vector2(0f, -0.28f); sz = new Vector2(1.18f, 0.62f); }
+        else if (key == "shop_bakery_cabinet" || key == "shop_bakery_showcase") { off = new Vector2(0f, -0.45f); sz = new Vector2(1.85f, 0.85f); }
+        else if (key == "shop_bakery_oven_brick") { off = new Vector2(0f, -0.55f); sz = new Vector2(1.65f, 0.90f); }
+        else if (key == "shop_bakery_dough" || key == "shop_ribbon_desk" || key == "shop_craft_desk" || key == "shop_flower_tier_a" || key == "shop_flower_tier_b")
+        { off = new Vector2(0f, -0.35f); sz = new Vector2(1.65f, 0.75f); }
+        else if (key == "shop_bakery_rack_trays" || key == "shop_ribbon_rack_lg" || key == "shop_ribbon_rack_sm" || key == "shop_gift_pile")
+        { off = new Vector2(0f, -0.35f); sz = new Vector2(1.05f, 0.65f); }
+        else if (key == "shop_smith_forge")   { off = new Vector2(0f, -0.95f); sz = new Vector2(2.35f, 1.35f); }
+        else if (key == "shop_smith_anvil")   { off = new Vector2(0f, -0.70f); sz = new Vector2(2.10f, 1.20f); }
+        else if (key == "shop_smith_bucket" || key.StartsWith("shop_smith_ingots_")) { off = new Vector2(0f, -0.45f); sz = new Vector2(1.50f, 0.90f); }
+        else if (key == "shop_table_wood" || key == "shop_shelf_open" || key.StartsWith("shop_cabinet_")) { off = new Vector2(0f, -0.25f); sz = new Vector2(1.05f, 0.55f); }
+        else if (key.StartsWith("shop_"))     { off = new Vector2(0f, -0.22f); sz = new Vector2(0.75f, 0.45f); }
         else if (key.StartsWith("bakery_") || key.StartsWith("armory_") || key.StartsWith("pottery_") ||
                  key.StartsWith("jewel_") || key.StartsWith("table_") || key == "flower_cart")
         { off = new Vector2(0f, -0.15f); sz = new Vector2(0.92f, 0.42f); }
@@ -5019,6 +5157,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 });
             }
         }
+        else if (k == "smith_anvil")
+        {
+            StartCoroutine(PulsePropHighlightRoutine(prop.root));
+            PlayOneShotClip(sfxHit, 0.52f, 1.32f);
+            SpawnFloatingWorldText(prop.root.position + new Vector3(0f, 0.80f, 0f), "*", new Color(1.0f, 0.85f, 0.35f, 1f), 4.0f, 0.80f, 0.55f, null);
+            yield return new WaitForSeconds(0.18f);
+            PlayOneShotClip(sfxHit, 0.42f, 1.44f);
+            SpawnFloatingWorldText(prop.root.position + new Vector3(0.18f, 0.92f, 0f), "+", new Color(1.0f, 0.94f, 0.62f, 1f), 3.6f, 0.75f, 0.50f, null);
+            yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(BuildInspectDialogue(k, loc));
+        }
         else
         {
             StartCoroutine(PulsePropHighlightRoutine(prop.root));
@@ -5043,6 +5191,27 @@ public class ChildhoodFlashbackController : MonoBehaviour
             case "bakery_oven":
                 return new[] {
                     new StoryDialogueUI.DialogueLine("Pangeran Aether", "Bara tungku batunya dijaga stabil sejak fajar agar roti bangsawan dan warga tetap renyah.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+                };
+            case "bakery_dough":
+                return new[] {
+                    new StoryDialogueUI.DialogueLine("Putri Elora", "Adonan rotinya ditaburi tepung putih halus... lucu banget lihat penggiling kayunya!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f)
+                };
+            case "boutique_flowers":
+                return new[] {
+                    new StoryDialogueUI.DialogueLine("Putri Elora", "Bunga lavender, mawar merah muda, sampai aster putihnya segar semua! Wangi banget seluruh toko ini!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f)
+                };
+            case "pottery":
+                return new[] {
+                    new StoryDialogueUI.DialogueLine("Pangeran Aether", "Guci tanah liat, vas hijau zaitun, dan tembikar biru buatan tangan tersusun rapi di rak kayu.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+                };
+            case "smith_anvil":
+                return new[] {
+                    new StoryDialogueUI.DialogueLine("Pangeran Aether", "Bunyi denting paron besi ini keras banget... Garrick tertawa melihatku mencoba mengangkat palu bengkelnya.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f),
+                    new StoryDialogueUI.DialogueLine("Putri Elora", "Hati-hati keberatan palu lho, Kak Aether!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f)
+                };
+            case "smith_forge":
+                return new[] {
+                    new StoryDialogueUI.DialogueLine("Pangeran Aether", "Bara tungku tempa memerah terang... hawa panasnya membuat logam batangan lunak sebelum ditempa.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
                 };
             case "jewel":
                 return new[] {
