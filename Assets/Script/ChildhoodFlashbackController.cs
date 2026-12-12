@@ -197,8 +197,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public SpriteRenderer sr;
         public int zone;
         public AmbientAnimKind kind;
-        public Vector3 baseScale;
-        public float baseRotZ;
         public Sprite[] frames;
         public float phase;
         public float nextSplashTime;
@@ -232,7 +230,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private bool hadBreadPicnic = false;
     private bool hadBanquetMoment = false;
     private Sprite sprDuoHeadpat, sprDuoSparring, sprDuoSitting;
-    private Sprite[] ambBrazierPurpleFrames, ambFirePurpleFrames, ambFlagRoyalFrames, ambFortBrazierFrames;
+    private Sprite[] ambFlagRoyalFrames, ambFortBrazierFrames;
     private Vector3? cutsceneCamFocus;
     private bool isCutsceneChoreoMoving = false;
 
@@ -3401,8 +3399,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
         rideableCarriages.Clear();
         ambientProps.Clear();
 
-        ambBrazierPurpleFrames = LoadSpritePair("Story/Childhood/Env/brazier_purple_1", "Story/Childhood/Env/brazier_purple_2");
-        ambFirePurpleFrames    = LoadSpritePair("Story/Childhood/Env/fire_purple_1",    "Story/Childhood/Env/fire_purple_2");
         ambFlagRoyalFrames     = LoadSpritePair("Story/Childhood/Env/flag_royal_1",     "Story/Childhood/Env/flag_royal_2");
         ambFortBrazierFrames   = LoadSpritePair("Story/Childhood/Town/fort_brazier_1",  "Story/Childhood/Town/fort_brazier_2");
 
@@ -3442,28 +3438,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
             kind = AmbientAnimKind.FlagWind;
             pair = ambFlagRoyalFrames;
         }
-        else if (sprKey.StartsWith("banner_") || sprKey.StartsWith("fort_banner_") || sprKey == "lux_wall_banner")
-        {
-            kind = AmbientAnimKind.FlagWind;
-        }
-        else if (sprKey == "brazier_purple_1" || sprKey == "brazier_purple_2")
-        {
-            kind = AmbientAnimKind.FlameFlicker;
-            pair = ambBrazierPurpleFrames;
-        }
-        else if (sprKey == "fire_purple_1" || sprKey == "fire_purple_2")
-        {
-            kind = AmbientAnimKind.FlameFlicker;
-            pair = ambFirePurpleFrames;
-        }
         else if (sprKey == "fort_brazier_1" || sprKey == "fort_brazier_2")
         {
             kind = AmbientAnimKind.FlameFlicker;
             pair = ambFortBrazierFrames;
         }
-        else if (sprKey == "brazier_bowl_1" || sprKey == "lux_brazier" || sprKey == "lux_fireplace" ||
-                 sprKey == "lux_wall_torch" || sprKey == "bakery_oven" ||
-                 sprKey == "shop_bakery_oven_brick" || sprKey == "shop_smith_forge")
+        else if (sprKey == "brazier_purple_1" || sprKey == "brazier_purple_2" ||
+                 sprKey == "fire_purple_1" || sprKey == "fire_purple_2" ||
+                 sprKey == "brazier_bowl_1" || sprKey == "lux_brazier" || sprKey == "lux_fireplace" ||
+                 sprKey == "bakery_oven" || sprKey == "shop_bakery_oven_brick" || sprKey == "shop_smith_forge")
         {
             kind = AmbientAnimKind.FlameFlicker;
         }
@@ -3476,17 +3459,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
             return;
         }
 
-        float ph = (sr.transform.position.x * 0.73f + sr.transform.position.y * 0.41f) + ambientProps.Count * 0.57f;
+        float ph = Mathf.Repeat(Mathf.Abs(sr.transform.position.x * 0.73f + sr.transform.position.y * 0.41f) + ambientProps.Count * 0.57f, 100f);
         ambientProps.Add(new AmbientPropAnim {
             tr = sr.transform,
             sr = sr,
             zone = zoneIdx,
             kind = kind,
-            baseScale = sr.transform.localScale,
-            baseRotZ = sr.transform.localEulerAngles.z,
             frames = pair,
             phase = ph,
-            nextSplashTime = Time.time + 0.45f + (ambientProps.Count % 4) * 0.28f
+            nextSplashTime = Time.time + 0.65f + (ambientProps.Count % 4) * 0.35f
         });
     }
 
@@ -3498,36 +3479,38 @@ public class ChildhoodFlashbackController : MonoBehaviour
             var a = ambientProps[i];
             if (a.zone != activeZone || a.tr == null || a.sr == null || !a.tr.gameObject.activeInHierarchy) continue;
 
-            float p = t + a.phase;
+            float p = Mathf.Max(0f, t + a.phase);
             if (a.kind == AmbientAnimKind.FlagWind)
             {
-                if (a.frames != null && a.frames.Length == 2)
-                    a.sr.sprite = a.frames[Mathf.FloorToInt(p * 3.4f) % 2];
-                float sway = Mathf.Sin(p * 2.15f) * 1.35f;
-                float flutter = Mathf.Sin(p * 3.6f) * 0.020f;
-                a.tr.localScale = new Vector3(a.baseScale.x * (1f + flutter), a.baseScale.y * (1f - flutter * 0.35f), a.baseScale.z);
-                a.tr.localEulerAngles = new Vector3(0f, 0f, a.baseRotZ + sway);
+                if (a.frames != null && a.frames.Length >= 2)
+                    a.sr.sprite = a.frames[Mathf.FloorToInt(p * 3.4f) & 1];
             }
             else if (a.kind == AmbientAnimKind.FlameFlicker)
             {
-                if (a.frames != null && a.frames.Length == 2)
-                    a.sr.sprite = a.frames[Mathf.FloorToInt(p * 5.2f) % 2];
-                float lick = Mathf.Sin(p * 7.2f) * 0.022f + Mathf.Cos(p * 11.4f) * 0.012f;
-                a.tr.localScale = new Vector3(a.baseScale.x * (1f - lick * 0.45f), a.baseScale.y * (1f + lick), a.baseScale.z);
+                if (a.frames != null && a.frames.Length >= 2)
+                    a.sr.sprite = a.frames[Mathf.FloorToInt(p * 4.8f) & 1];
+                if (t >= a.nextSplashTime)
+                {
+                    a.nextSplashTime = t + 1.85f;
+                    float ox = Mathf.Sin(t * 1.9f + a.phase) * 0.14f;
+                    SpawnFloatingWorldText(
+                        a.tr.position + new Vector3(ox, 0.28f, 0f),
+                        "+",
+                        new Color(1.0f, 0.78f, 0.36f, 0.78f),
+                        2.3f, 0.68f, 0.36f, null);
+                }
             }
             else if (a.kind == AmbientAnimKind.FountainWater)
             {
-                float ripple = Mathf.Sin(p * 3.1f) * 0.012f;
-                a.tr.localScale = new Vector3(a.baseScale.x * (1f + ripple), a.baseScale.y * (1f - ripple * 0.6f), a.baseScale.z);
                 if (t >= a.nextSplashTime)
                 {
-                    a.nextSplashTime = t + 0.95f;
-                    float ox = Mathf.Sin(t * 2.3f + a.phase) * 0.48f;
+                    a.nextSplashTime = t + 1.05f;
+                    float ox = Mathf.Sin(t * 2.3f + a.phase) * 0.45f;
                     SpawnFloatingWorldText(
-                        a.tr.position + new Vector3(ox, 0.42f, 0f),
+                        a.tr.position + new Vector3(ox, 0.44f, 0f),
                         "+",
                         new Color(0.74f, 0.92f, 1.0f, 0.85f),
-                        2.6f, 0.72f, 0.48f, null);
+                        2.6f, 0.72f, 0.46f, null);
                 }
             }
         }
@@ -3711,7 +3694,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.02f, 0.24f), eloraOffset = new Vector2(0.88f, -0.05f),
+                    aetherOffset = new Vector2(-0.02f, 0.24f), eloraOffset = new Vector2(-0.10f, -0.82f),
                     interactRadius = 2.15f, orderDelta = 26, singleSeat = true, prompt = "[E] Duduk di Bangku Kayu"
                 });
             }
@@ -4244,7 +4227,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (actionPromptMarker != null && !isCutscene)
         {
             actionPromptMarker.SetActive(true);
-            actionPromptMarker.transform.position = playerTr.position + new Vector3(0.45f, 1.15f + Mathf.Sin(Time.time * 3.5f) * 0.04f, 0f);
+            actionPromptMarker.transform.position = playerTr.position + new Vector3(0.0f, 1.12f + Mathf.Sin(Time.time * 3.5f) * 0.04f, 0f);
             if (actionPromptTmp != null) actionPromptTmp.text = "[E / Gerak] Berdiri";
         }
         else if (actionPromptMarker != null && isCutscene)
