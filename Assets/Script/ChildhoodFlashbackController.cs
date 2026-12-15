@@ -9461,9 +9461,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private void LoadNextStage()
     {
-        string target = PlayerPrefs.GetString("TargetSceneName", "Stage1_Prologue");
+        string target = PlayerPrefs.GetString("TargetSceneName", "Hub_Island");
         if (string.IsNullOrEmpty(target) || target == "Next" || target == "CharacterSelect")
-            target = "Stage1_Prologue";
+            target = "Hub_Island";
 
         PlayerPrefs.SetString("SelectedCharacterName", "Aether");
         PlayerPrefs.Save();
