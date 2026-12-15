@@ -20,6 +20,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     [SerializeField] private GameObject interiorRoot;
     [SerializeField] private GameObject upperFloorRoot;
     [SerializeField] private GameObject shopsRoot;
+    [SerializeField] private GameObject diningRoomRoot;
     [SerializeField] private Transform playerTr;
     [SerializeField] private Transform eloraTr;
     [SerializeField] private GameObject townGateBeaconMarker;
@@ -59,6 +60,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public Sprite[][] dirFrames; // 0=Down, 1=Left, 2=Right, 3=Up
         public Sprite saluteSprite;
         public Sprite[] workFrames;
+        public Sprite[] actionIdleFrames;
         public float saluteTimer;
         // Kegiatan otonom NPC di kota (patroli, berkeliling, melayani kios)
         public Vector2[] route;
@@ -87,11 +89,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private Sprite sprAetherFront, sprEloraFront;
     private Sprite[][] aetherDirs; // 0=Down, 1=Left, 2=Right, 3=Up (masing-masing 4 frame)
     private Sprite[][] eloraDirs;
+    private Sprite[][] aetherSitDirs;
+    private Sprite[][] eloraSitDirs;
     private Sprite[] aetherSitFrames;
     private Sprite[] eloraSitFrames;
+    private Sprite[] aetherTeaRightFrames, eloraTeaLeftFrames;
+    private Sprite[] aetherBreadRightFrames, eloraBreadLeftFrames;
+    private Sprite[] activeSeatAetherOverride, activeSeatEloraOverride;
     private Sprite[][] kusirWalkDirs;
     private Sprite[][] kusirDriveDirs;
-    private Sprite kusirSaluteSpr, kusirWaveSpr, kusirWaitSpr;
+    private Sprite[] kusirDriveActionFrames;
+    private Sprite kusirSaluteSpr, kusirWaveSpr, kusirWaitSpr, kusirWhipSpr;
     private Sprite[] royalCarriageSide, royalCarriageDown, royalCarriageUp;
     private Sprite[] townCarriageSide, townCarriageDown, townCarriageUp;
     private Sprite royalWheelFrontSpr, royalWheelRearSpr;
@@ -99,6 +107,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private Sprite[] rajaSitFrames, ratuSitFrames;
     private Sprite rajaSitIdleSpr, ratuSitIdleSpr;
     private Sprite rajaActionStandSpr, rajaActionWaveSpr, ratuActionSceptSpr, ratuActionWaveSpr;
+    private Sprite[] rajaActionAllFrames, ratuActionAllFrames;
+    private Sprite[][] rajaWalkDirs, ratuWalkDirs;
     private Transform kingNpcTr, queenNpcTr;
     private SpriteRenderer kingNpcSr, queenNpcSr;
     private YSortSprite kingNpcYs, queenNpcYs;
@@ -124,6 +134,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public float interactRadius;
         public int orderDelta;
         public bool singleSeat;
+        public int aetherSitDir;
+        public int eloraSitDir;
         public string prompt;
         public string seatKind;
     }
@@ -163,14 +175,20 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public float wheelAngle;
         public float dustTimer;
         public float hoofAudioTimer;
+        public float whipTimer;
+        public bool wasMoving;
     }
 
     private AudioSource bgmSource;
     private AudioSource sfxSource;
+    private AudioSource ambienceSource;
     private AudioClip bgmPalace;
+    private AudioClip bgmTownMarket;
     private AudioClip bgmDarkCollapse;
+    private AudioClip ambFountainWater;
+    private AudioClip ambHearthFire;
     private AudioClip sfxStep1, sfxStep2, sfxStep3;
-    private AudioClip sfxDoor, sfxChime, sfxHop, sfxLand, sfxSpar, sfxHit;
+    private AudioClip sfxDoor, sfxChime, sfxHop, sfxLand, sfxSpar, sfxHit, sfxAnvil, sfxMagicRift;
     private float nextFootstepTime = 0f;
     private int footstepIndex = 0;
 
@@ -178,10 +196,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private TMP_Text txtZoneBadge;
     private TMP_Text txtObjective;
     private TMP_Text txtHint;
+    private TMP_Text txtMemories;
     private Image fadeOverlay;
     private GameObject titleCardRoot;
     private TMP_Text txtTitleMain;
     private TMP_Text txtTitleSub;
+    private SpriteRenderer throneCollapseVeilSr;
 
     private sealed class InspectableProp
     {
@@ -192,7 +212,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         public string inspectKind;
     }
 
-    private enum AmbientAnimKind { FlagWind, FlameFlicker, FountainWater }
+    private enum AmbientAnimKind { FlagWind, FlameFlicker, FountainWater, WaterShimmer, PetalFloat }
     private sealed class AmbientPropAnim
     {
         public Transform tr;
@@ -233,26 +253,84 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private bool hasGiftRibbon = false;
     private bool hadBreadPicnic = false;
     private bool hadBanquetMoment = false;
-    private Sprite sprDuoHeadpat, sprDuoSparring, sprDuoSitting;
+    private bool hadTeaMoment = false;
+    private bool hadStudyMoment = false;
+    private bool hadSofaMoment = false;
+    private bool hadSparringMoment = false;
+    private bool hadCarriageChat = false;
+    private int lastBlacksmithStrikeIdx = -1;
+    private Sprite sprDuoHeadpat, sprDuoSparring, sprDuoSitting, sprDuoRunning;
     private Sprite[] duoSparringFrames, duoHeadpatFrames, duoSleepBedFrames, duoEatBreadFrames, duoShieldEloraFrames;
+    private Sprite[] duoTeaPartyFrames, duoStudyDeskFrames, duoMirrorRibbonFrames;
     private Sprite[] eloraVortexFrames, aetherReachFrames, rajaDefendFrames, ratuDefendFrames;
     private Sprite sprEloraOverHappy, sprEloraOverPoint, sprEloraOverSad, sprEloraOverSky;
     private Sprite sprAetherOverSmile, sprAetherOverPoint, sprAetherOverComfort, sprAetherOverSword;
     private bool aetherEmoteActive = false;
     private bool eloraEmoteActive = false;
     private Sprite[] ambFlagRoyalFrames, ambFortBrazierFrames, vfxFireOrangeFrames, vfxFirePurpleFrames, vfxWaterSplashFrames;
+    private Sprite[] vfxWaterRippleFrames, vfxWallTorchFrames, vfxButterflyPetalFrames;
     private Vector3? cutsceneCamFocus;
+    private float? cutsceneCamOrthoTarget;
     private bool isCutsceneChoreoMoving = false;
 
+    // New Climax, Meal & Order Sprites
+    private Sprite[] demonKingIdleFrames, demonKingGlideFrames, demonKingOrbFrames, demonKingCastFrames, demonKingKidnapFrames;
+    private Sprite giantHalberdIdle, giantHalberdMarch, giantHalberdWindup, giantHalberdCleave, giantHalberdSlam;
+    private Sprite giantSwordIdle, giantSwordReady, giantSwordCharge, giantSwordSlash, giantSwordParry;
+    private Sprite captainDown, captainUp, captainLunge, captainGuardRight, captainBraceGravity, captainCarryAether;
+    private Sprite viceCaptainStand, viceCaptainCharge, viceCaptainFallen;
+    private Sprite knightSpearFallen, knightShieldFallen, knightWoundedKneel;
+    private Sprite[] floorCrackFrames, queenBarrierFrames;
+    private Sprite sprTableBreakfast, sprTableDinner, sprGiftRibbonBox, sprGiftBreadBasket;
+    private Sprite sprGravityRing, sprGravityVortex, sprGravityMist;
+    private Sprite sprRoyalFinalCharge, sprRoyalFinalBurst, sprRoyalFinalEmbers;
+    private Sprite sprRajaKneelOpt, sprRatuKneelOpt, sprRajaFinalOpt, sprRatuFinalOpt;
+    private Sprite sprRajaFallenOpt, sprRatuFallenOpt, sprRoyalPairFallenOpt;
+
+    // Runtime Banquet Meals, Courtyard Exit, Dining Room & Souvenir Props
+    private GameObject courtyardSouthMarker;
+    private GameObject diningEnterMarker;
+    private GameObject diningExitMarker;
+    private GameObject banquetBreakfastProp;
+    private GameObject banquetDinnerProp;
+    private GameObject diningTableProp;
+    private GameObject diningChairNW, diningChairNE, diningChairSW, diningChairSE;
+    private GameObject palaceGiftBreadProp;
+    private GameObject palaceGiftRibbonProp;
+    private Transform diningKingTr, diningQueenTr;
+    private SpriteRenderer diningKingSr, diningQueenSr;
+    private YSortSprite diningKingYs, diningQueenYs;
+    private bool isParentsWalkingOut = false;
+    private bool isThroneMonarchsWalking = false;
+    private bool kingQueenMealMode = false;
+    private bool isEveningDinner = false;
+    private bool hasOpenedMarketInTown = false;
+
     // Story & Zone State
-    // activeZone: 0 = Area0_KotaAsteria, 1 = Area1_HalamanIstana, 2 = Area2_DalamIstana
-    // storyStep:  0 = Pasar Kota (Siang), 1 = Plaza Bangsawan (Transisi Sore),
-    //             2 = Gerbang Timur Kota (Pulang), 3 = Taman Latihan (Halaman Istana),
-    //             4 = Alun-Alun Air Mancur (Halaman), 5 = Masuk Istana,
-    //             6 = Kediaman: Temui Raja & Ratu (Portal belum terbuka),
-    //             7 = Kediaman: Santai & Jelajah Istana (Portal belum terbuka), 8 = Puncak Portal & Selesai
-    private int activeZone = 0;
+    // activeZone: 0 = Area0_KotaAsteria, 1 = Area1_HalamanIstana, 2 = Area2_DalamIstana,
+    //             3 = Area3_LorongDanKamar, 4 = Area4_TokoKota, 5 = Area5_RuangMakan
+    // storyStep:  0 = Pagi di Kamar Masing-masing (Jemput Elora),
+    //             1 = Turun ke Ruang Makan Keluarga (Izin Keluar Kota),
+    //             2 = Keluar Istana Menuju Kota,
+    //             3 = Kota Asteria Siang (Jajan, Makan, Minum, Oleh-oleh),
+    //             4 = Sore Pulang ke Istana -> Ruang Tahta Bersama Ayah & Ibu,
+    //             5 = Naik ke Atas Istirahat Menunggu Jam Makan Malam,
+    //             6 = Turun Makan Malam Bersama Keluarga,
+    //             7 = Usai Ngobrol & Interaksi -> Jalan Menuju Tangga Naik,
+    //             8 = Klimaks Gate Retak, 2 Raksasa, Demon King, Pengorbanan Raja-Ratu & Penculikan Elora
+    private int activeZone = 3;
     private int storyStep = 0;
+    private Vector2 aetherBedroomStartPos = new Vector2(-7.6f, 6.2f);
+    private Vector2 eloraBedroomWaitPos   = new Vector2(10.4f, 5.15f);
+    private Vector2 banquetCenterPos      = new Vector2(0.0f, 0.30f);
+    private Vector2 diningEntranceDoorPos = new Vector2(-14.6f, 4.25f);
+    private Vector2 diningReturnHallPos   = new Vector2(-14.6f, 2.55f);
+    private Vector2 diningRoomSpawnPos    = new Vector2(6.85f, -0.20f);
+    private Vector2 diningExitDoorPos     = new Vector2(8.15f, -0.20f);
+    private float dinMinX = -8.9f;
+    private float dinMaxX =  8.7f;
+    private float dinMinY = -4.25f;
+    private float dinMaxY =  3.10f;
     private bool townIsSunset = false;
     private float townSunsetRatio = 0f;
     private bool isCutscene = false;
@@ -263,6 +341,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private bool isPlayerMoving = false;
     private bool eloraIsMoving = false;
     private bool eloraFollowingPlayer = true;
+    private bool eloraSeatedWithPlayer = false;
     private float walkAnimPhase = 0f;
     private float eloraWalkPhase = 0f;
     private float idleAnimPhase = 0f;
@@ -369,6 +448,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             BuildInteriorPalace();
             BuildUpperFloorArea();
             BuildShopInteriorsArea();
+            BuildDiningRoomArea();
             BuildYoungAether();
             BuildYoungElora();
         }
@@ -382,25 +462,42 @@ public class ChildhoodFlashbackController : MonoBehaviour
         storyStep = 0;
         townIsSunset = false;
         townSunsetRatio = 0f;
+        isEveningDinner = false;
+        kingQueenMealMode = false;
+        hasOpenedMarketInTown = false;
 
         if (playerTr != null)
-            playerTr.position = new Vector3(townSpawnPos.x, townSpawnPos.y, 0f);
+            playerTr.position = new Vector3(aetherBedroomStartPos.x, aetherBedroomStartPos.y, 0f);
+        lastFacing = Vector2.down;
+        playerDir = 0;
+        UpdateKidSpriteDirection(lastFacing);
+
         if (eloraTr != null)
-            eloraTr.position = new Vector3(townSpawnPos.x + 0.95f, townSpawnPos.y, 0f);
-        eloraFollowingPlayer = true;
+            eloraTr.position = new Vector3(eloraBedroomWaitPos.x, eloraBedroomWaitPos.y, 0f);
+        eloraFollowingPlayer = false;
         eloraFlankOffset = new Vector2(0.95f, 0.0f);
+        eloraDir = 0;
+        if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[0][0]; eloraSr.flipX = false; }
+
         if (eloraPromptMarker != null)
-            eloraPromptMarker.SetActive(false);
+        {
+            eloraPromptMarker = EnsureWorldMarkerText(eloraPromptMarker, "[ ! JEMPUT ELORA ]", 3.0f, 200);
+            eloraPromptMarker.SetActive(true);
+        }
         if (townGateBeaconMarker != null)
             townGateBeaconMarker.SetActive(false);
         if (gateBeaconMarker != null)
             gateBeaconMarker.SetActive(false);
+        if (courtyardSouthMarker != null)
+            courtyardSouthMarker.SetActive(false);
         if (riftVortexRoot != null)
             riftVortexRoot.SetActive(false);
 
-        SetZoneActive(0, instant: true);
+        EnsureBanquetProps();
+        SyncInteriorForCurrentStep();
+        SetZoneActive(3, instant: true);
         if (mainCam != null && playerTr != null)
-            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 0);
+            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 3);
 
         StartCoroutine(OpeningSequenceRoutine());
     }
@@ -412,6 +509,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var a2 = interiorRoot   != null ? interiorRoot   : GameObject.Find("Area2_DalamIstana");
         var a3 = upperFloorRoot != null ? upperFloorRoot : GameObject.Find("Area3_LorongDanKamar");
         var a4 = shopsRoot      != null ? shopsRoot      : GameObject.Find("Area4_TokoKota");
+        var a5 = diningRoomRoot != null ? diningRoomRoot : GameObject.Find("Area5_RuangMakan");
         var p  = playerTr      != null ? playerTr.gameObject : GameObject.Find("YoungAether");
         var e  = eloraTr       != null ? eloraTr.gameObject  : GameObject.Find("YoungElora");
         var m  = GameObject.Find("Palace_AmbientMotes");
@@ -420,6 +518,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (a2 != null) a2.SetActive(false);
         if (a3 != null) a3.SetActive(false);
         if (a4 != null) a4.SetActive(false);
+        if (a5 != null) a5.SetActive(false);
         if (p != null) p.SetActive(false);
         if (e != null) e.SetActive(false);
         if (m != null) m.SetActive(false);
@@ -451,14 +550,18 @@ public class ChildhoodFlashbackController : MonoBehaviour
         sprDuoHeadpat  = Resources.Load<Sprite>("Story/Childhood/Chars/duo_headpat");
         sprDuoSparring = Resources.Load<Sprite>("Story/Childhood/Chars/duo_sparring");
         sprDuoSitting  = Resources.Load<Sprite>("Story/Childhood/Chars/duo_sitting");
+        sprDuoRunning  = Resources.Load<Sprite>("Story/Childhood/Chars/duo_running");
 
-        duoSparringFrames    = LoadSpriteSeries("Chars", "duo_sparring",      3, sprDuoSparring);
-        duoHeadpatFrames     = LoadSpriteSeries("Chars", "duo_headpat",       2, sprDuoHeadpat);
-        duoSleepBedFrames    = LoadSpriteSeries("Chars", "duo_sleep_bed",     2, sprDuoSitting);
-        duoEatBreadFrames    = LoadSpriteSeries("Chars", "duo_eat_bread",     2, sprDuoSitting);
-        duoShieldEloraFrames = LoadSpriteSeries("Chars", "duo_shield_elora",  2, null);
-        eloraVortexFrames    = LoadSpriteSeries("Chars", "elora_vortex_pull", 3, sprEloraFront);
-        aetherReachFrames    = LoadSpriteSeries("Chars", "aether_reach",      2, sprAetherFront);
+        duoSparringFrames     = LoadSpriteSeries("Chars", "duo_sparring",      3, sprDuoSparring);
+        duoHeadpatFrames      = LoadSpriteSeries("Chars", "duo_headpat",       2, sprDuoHeadpat);
+        duoSleepBedFrames     = LoadSpriteSeries("Chars", "duo_sleep_bed",     2, sprDuoSitting);
+        duoEatBreadFrames     = LoadSpriteSeries("Chars", "duo_eat_bread",     2, sprDuoSitting);
+        duoTeaPartyFrames     = LoadSpriteSeries("Chars", "duo_tea_party",     2, sprDuoSitting);
+        duoStudyDeskFrames    = LoadSpriteSeries("Chars", "duo_study_desk",    2, sprDuoSitting);
+        duoMirrorRibbonFrames = LoadSpriteSeries("Chars", "duo_mirror_ribbon", 2, duoHeadpatFrames != null && duoHeadpatFrames.Length > 0 ? duoHeadpatFrames[0] : sprDuoHeadpat);
+        duoShieldEloraFrames  = LoadSpriteSeries("Chars", "duo_shield_elora",  2, null);
+        eloraVortexFrames     = LoadSpriteSeries("Chars", "elora_vortex_pull", 3, sprEloraFront);
+        aetherReachFrames     = LoadSpriteSeries("Chars", "aether_reach",      2, sprAetherFront);
 
         sprEloraOverHappy    = Resources.Load<Sprite>("Story/Childhood/Chars/elora_over_happy");
         sprEloraOverPoint    = Resources.Load<Sprite>("Story/Childhood/Chars/elora_over_point");
@@ -469,22 +572,23 @@ public class ChildhoodFlashbackController : MonoBehaviour
         sprAetherOverComfort = Resources.Load<Sprite>("Story/Childhood/Chars/aether_over_comfort");
         sprAetherOverSword   = Resources.Load<Sprite>("Story/Childhood/Chars/aether_over_sword");
 
-        aetherSitFrames = new Sprite[]
-        {
-            Resources.Load<Sprite>("Story/Childhood/Chars/aether_chibi_sit_down_0") ?? sprAetherFront,
-            Resources.Load<Sprite>("Story/Childhood/Chars/aether_chibi_sit_down_1") ?? sprAetherFront
-        };
-        eloraSitFrames = new Sprite[]
-        {
-            Resources.Load<Sprite>("Story/Childhood/Chars/elora_chibi_sit_down_0") ?? sprEloraFront,
-            Resources.Load<Sprite>("Story/Childhood/Chars/elora_chibi_sit_down_1") ?? sprEloraFront
-        };
+        aetherSitDirs = LoadSit4DirFrames("aether_chibi_sit", sprAetherFront);
+        eloraSitDirs  = LoadSit4DirFrames("elora_chibi_sit",  sprEloraFront);
+        aetherSitFrames = aetherSitDirs[0];
+        eloraSitFrames  = eloraSitDirs[0];
+
+        aetherTeaRightFrames   = LoadSpriteSeries("Chars", "aether_tea_right",   2, aetherSitDirs[2][0]);
+        eloraTeaLeftFrames     = LoadSpriteSeries("Chars", "elora_tea_left",     2, eloraSitDirs[1][0]);
+        aetherBreadRightFrames = LoadSpriteSeries("Chars", "aether_bread_right", 2, aetherSitDirs[2][0]);
+        eloraBreadLeftFrames   = LoadSpriteSeries("Chars", "elora_bread_left",   2, eloraSitDirs[1][0]);
 
         kusirWalkDirs  = Load4DirFrames("kusir_walk",  "Story/Childhood/Chars/kusir_wait");
         kusirDriveDirs = Load4DirFrames("kusir_drive", "Story/Childhood/Chars/kusir_wait");
+        kusirDriveActionFrames = LoadSpriteSeries("Chars", "kusir_drive_action", 4, null);
         kusirSaluteSpr = Resources.Load<Sprite>("Story/Childhood/Chars/kusir_salute") ?? kusirWalkDirs[0][0];
         kusirWaveSpr   = Resources.Load<Sprite>("Story/Childhood/Chars/kusir_wave")   ?? kusirSaluteSpr;
         kusirWaitSpr   = Resources.Load<Sprite>("Story/Childhood/Chars/kusir_wait")   ?? kusirWalkDirs[0][0];
+        kusirWhipSpr   = Resources.Load<Sprite>("Story/Childhood/Chars/kusir_whip")   ?? kusirWaveSpr;
 
         Sprite baseRoyal = Resources.Load<Sprite>("Story/Childhood/Env/carriage_royal");
         Sprite baseTown  = Resources.Load<Sprite>("Story/Childhood/Town/town_carriage_side");
@@ -509,8 +613,90 @@ public class ChildhoodFlashbackController : MonoBehaviour
         rajaActionWaveSpr  = Resources.Load<Sprite>("Story/Childhood/Chars/raja_action_1") ?? rDef;
         ratuActionSceptSpr = Resources.Load<Sprite>("Story/Childhood/Chars/ratu_action_0") ?? qDef;
         ratuActionWaveSpr  = Resources.Load<Sprite>("Story/Childhood/Chars/ratu_action_1") ?? qDef;
+        rajaActionAllFrames = LoadSpriteSeries("Chars", "raja_action", 4, rajaActionStandSpr);
+        ratuActionAllFrames = LoadSpriteSeries("Chars", "ratu_action", 4, ratuActionSceptSpr);
         rajaDefendFrames   = LoadSpriteSeries("Chars", "raja_defend", 2, rajaActionStandSpr);
         ratuDefendFrames   = LoadSpriteSeries("Chars", "ratu_defend", 2, ratuActionSceptSpr);
+        rajaWalkDirs       = Load4DirFrames("raja", "Story/Childhood/Chars/raja_down_0");
+        ratuWalkDirs       = Load4DirFrames("ratu", "Story/Childhood/Chars/ratu_down_0");
+
+        LoadClimaxAndMealSprites();
+    }
+
+    private Sprite LoadOptionalCharSprite(string spriteName)
+    {
+        return Resources.Load<Sprite>("Story/Childhood/" + "Chars/" + spriteName);
+    }
+
+    private void LoadClimaxAndMealSprites()
+    {
+        demonKingIdleFrames   = LoadSpriteSeries("Chars", "demon_king_idle",   4, null);
+        demonKingGlideFrames  = LoadSpriteSeries("Chars", "demon_king_glide",  4, null);
+        demonKingOrbFrames    = LoadSpriteSeries("Chars", "demon_king_orb",    4, null);
+        demonKingCastFrames   = LoadSpriteSeries("Chars", "demon_king_cast",   4, null);
+        demonKingKidnapFrames = LoadSpriteSeries("Chars", "demon_king_kidnap", 2, null);
+
+        giantHalberdIdle   = Resources.Load<Sprite>("Story/Childhood/Chars/giant_halberd_idle");
+        giantHalberdMarch  = Resources.Load<Sprite>("Story/Childhood/Chars/giant_halberd_march")  ?? giantHalberdIdle;
+        giantHalberdWindup = Resources.Load<Sprite>("Story/Childhood/Chars/giant_halberd_windup") ?? giantHalberdIdle;
+        giantHalberdCleave = Resources.Load<Sprite>("Story/Childhood/Chars/giant_halberd_cleave") ?? giantHalberdIdle;
+        giantHalberdSlam   = Resources.Load<Sprite>("Story/Childhood/Chars/giant_halberd_slam")   ?? giantHalberdIdle;
+
+        giantSwordIdle   = Resources.Load<Sprite>("Story/Childhood/Chars/giant_sword_idle");
+        giantSwordReady  = Resources.Load<Sprite>("Story/Childhood/Chars/giant_sword_ready")  ?? giantSwordIdle;
+        giantSwordCharge = Resources.Load<Sprite>("Story/Childhood/Chars/giant_sword_charge") ?? giantSwordIdle;
+        giantSwordSlash  = Resources.Load<Sprite>("Story/Childhood/Chars/giant_sword_slash")  ?? giantSwordIdle;
+        giantSwordParry  = Resources.Load<Sprite>("Story/Childhood/Chars/giant_sword_parry")  ?? giantSwordIdle;
+
+        captainDown         = Resources.Load<Sprite>("Story/Childhood/Chars/captain_down_0");
+        captainUp           = Resources.Load<Sprite>("Story/Childhood/Chars/captain_up_0")          ?? captainDown;
+        captainLunge        = Resources.Load<Sprite>("Story/Childhood/Chars/captain_lunge")         ?? captainDown;
+        captainGuardRight   = Resources.Load<Sprite>("Story/Childhood/Chars/captain_guard_right")   ?? captainDown;
+        captainBraceGravity = Resources.Load<Sprite>("Story/Childhood/Chars/captain_brace_gravity") ?? captainDown;
+        captainCarryAether  = Resources.Load<Sprite>("Story/Childhood/Chars/captain_carry_aether_0") ?? captainLunge;
+
+        viceCaptainStand   = Resources.Load<Sprite>("Story/Childhood/Chars/vice_captain_stand");
+        viceCaptainCharge  = Resources.Load<Sprite>("Story/Childhood/Chars/vice_captain_charge") ?? viceCaptainStand;
+        viceCaptainFallen  = Resources.Load<Sprite>("Story/Childhood/Chars/vice_captain_fallen") ?? viceCaptainStand;
+        knightSpearFallen  = Resources.Load<Sprite>("Story/Childhood/Chars/knight_spear_fallen");
+        knightShieldFallen = Resources.Load<Sprite>("Story/Childhood/Chars/knight_shield_fallen");
+        knightWoundedKneel = Resources.Load<Sprite>("Story/Childhood/Chars/knight_wounded_kneel");
+
+        floorCrackFrames    = LoadSpriteSeries("Env", "floor_crack",       3, null);
+        queenBarrierFrames  = LoadSpriteSeries("Env", "vfx_queen_barrier", 3, null);
+        sprTableBreakfast   = Resources.Load<Sprite>("Story/Childhood/Env/table_spread_breakfast");
+        sprTableDinner      = Resources.Load<Sprite>("Story/Childhood/Env/table_spread_dinner");
+        sprGiftRibbonBox    = Resources.Load<Sprite>("Story/Childhood/Env/prop_gift_ribbon_box");
+        sprGiftBreadBasket  = Resources.Load<Sprite>("Story/Childhood/Env/prop_gift_bread_basket");
+        sprGravityRing      = Resources.Load<Sprite>("Story/Childhood/Env/vfx_gravity_ring");
+        sprGravityVortex    = Resources.Load<Sprite>("Story/Childhood/Env/vfx_gravity_vortex");
+        sprGravityMist      = Resources.Load<Sprite>("Story/Childhood/Env/vfx_gravity_mist");
+        sprRoyalFinalCharge = Resources.Load<Sprite>("Story/Childhood/Env/vfx_royal_final_charge");
+        sprRoyalFinalBurst  = Resources.Load<Sprite>("Story/Childhood/Env/vfx_royal_final_burst");
+        sprRoyalFinalEmbers = Resources.Load<Sprite>("Story/Childhood/Env/vfx_royal_final_embers");
+
+        // Opsional drop-in sprite klimaks Raja & Ratu bila sheet 2x3 ditambahkan ke Chars/
+        sprRajaKneelOpt       = LoadOptionalCharSprite("raja_kneel");
+        sprRatuKneelOpt       = LoadOptionalCharSprite("ratu_kneel");
+        sprRajaFinalOpt       = LoadOptionalCharSprite("raja_final_cast");
+        sprRatuFinalOpt       = LoadOptionalCharSprite("ratu_final_cast");
+        sprRajaFallenOpt      = LoadOptionalCharSprite("raja_fallen");
+        sprRatuFallenOpt      = LoadOptionalCharSprite("ratu_fallen");
+        sprRoyalPairFallenOpt = LoadOptionalCharSprite("royal_pair_fallen");
+    }
+
+    private Sprite[][] LoadSit4DirFrames(string basePrefix, Sprite fallback)
+    {
+        string[] dirKeys = { "down", "left", "right", "up" };
+        var res = new Sprite[4][];
+        Sprite d0 = Resources.Load<Sprite>($"Story/Childhood/Chars/{basePrefix}_down_0") ?? fallback;
+        for (int d = 0; d < 4; d++)
+        {
+            Sprite s0 = Resources.Load<Sprite>($"Story/Childhood/Chars/{basePrefix}_{dirKeys[d]}_0") ?? d0;
+            Sprite s1 = Resources.Load<Sprite>($"Story/Childhood/Chars/{basePrefix}_{dirKeys[d]}_1") ?? s0;
+            res[d] = new[] { s0, s1 };
+        }
+        return res;
     }
 
     private Sprite[] LoadSpriteSeries(string subFolder, string baseName, int count, Sprite fallback)
@@ -552,21 +738,42 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (interiorRoot == null)   interiorRoot   = GameObject.Find("Area2_DalamIstana");
         if (upperFloorRoot == null) upperFloorRoot = GameObject.Find("Area3_LorongDanKamar");
         if (shopsRoot == null)      shopsRoot      = GameObject.Find("Area4_TokoKota");
+        if (diningRoomRoot == null) diningRoomRoot = GameObject.Find("Area5_RuangMakan");
         if (courtyardRoot == null || interiorRoot == null) return false;
         if (townRoot == null) BuildTownArea();
         if (upperFloorRoot == null) BuildUpperFloorArea();
         if (shopsRoot == null) BuildShopInteriorsArea();
+        if (diningRoomRoot == null) BuildDiningRoomArea();
+        EnsureInteriorDiningArchUpgrade();
 
         Transform tSky = townRoot.transform.Find("TownSky");
         if (tSky != null) townSkyTintSr = tSky.GetComponent<SpriteRenderer>();
         Transform tVeil = townRoot.transform.Find("TownSunsetVeil");
-        if (tVeil != null) townSunsetVeilSr = tVeil.GetComponent<SpriteRenderer>();
+        if (tVeil != null)
+        {
+            townSunsetVeilSr = tVeil.GetComponent<SpriteRenderer>();
+            if (townSunsetVeilSr != null) townSunsetVeilSr.sortingOrder = -405;
+        }
 
         Transform extSky = courtyardRoot.transform.Find("ExteriorSky");
         if (extSky != null) exteriorSkyTintSr = extSky.GetComponent<SpriteRenderer>();
 
         Transform intBg = interiorRoot.transform.Find("InteriorDarkBackdrop");
         if (intBg != null) interiorBackdropSr = intBg.GetComponent<SpriteRenderer>();
+
+        Transform intVeil = interiorRoot.transform.Find("ThroneCollapseVeil");
+        if (intVeil != null) throneCollapseVeilSr = intVeil.GetComponent<SpriteRenderer>();
+        if (throneCollapseVeilSr == null)
+        {
+            var tv = new GameObject("ThroneCollapseVeil");
+            tv.transform.SetParent(interiorRoot.transform, false);
+            tv.transform.position = new Vector3(0f, -1f, -1f);
+            tv.transform.localScale = new Vector3(78f, 48f, 1f);
+            throneCollapseVeilSr = tv.AddComponent<SpriteRenderer>();
+            throneCollapseVeilSr.sprite = CreateSolidSprite();
+            throneCollapseVeilSr.color = new Color(0.10f, 0.02f, 0.18f, 0f);
+            throneCollapseVeilSr.sortingOrder = 175;
+        }
 
         if (playerTr == null)
         {
@@ -641,6 +848,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
         else
             gateBeaconMarker = CreateWorldMarker(courtyardRoot.transform, "KeepGate_EnterMarker", "Masuk ke Dalam Istana", new Vector3(0f, 5.4f, 0f), 3.6f, 220);
 
+        Transform csMk = courtyardRoot.transform.Find("CourtyardSouth_ExitMarker");
+        courtyardSouthMarker = csMk != null
+            ? EnsureWorldMarkerText(csMk.gameObject, "[ KELUAR KE KOTA ASTERIA ]", 3.3f, 220)
+            : CreateWorldMarker(courtyardRoot.transform, "CourtyardSouth_ExitMarker", "[ KELUAR KE KOTA ASTERIA ]", new Vector3(0f, -6.45f, 0f), 3.3f, 220);
+        if (courtyardSouthMarker != null) courtyardSouthMarker.SetActive(false);
+
         if (riftVortexRoot == null)
         {
             Transform rv = interiorRoot.transform.Find("Throne_CataclysmRift");
@@ -658,11 +871,26 @@ public class ChildhoodFlashbackController : MonoBehaviour
         CollectPulseGlows(interiorRoot.transform);
         if (upperFloorRoot != null) CollectPulseGlows(upperFloorRoot.transform);
         if (shopsRoot != null)      CollectPulseGlows(shopsRoot.transform);
+        if (diningRoomRoot != null) CollectPulseGlows(diningRoomRoot.transform);
 
         Transform sUpMk = interiorRoot.transform.Find("EastWing_GrandStair/StairUp_EnterMarker");
         stairUpMarker = sUpMk != null
             ? EnsureWorldMarkerText(sUpMk.gameObject, "[ NAIK KE LORONG & KAMAR ]", 3.1f, 220)
             : CreateWorldMarker(interiorRoot.transform, "StairUp_EnterMarker", "[ NAIK KE LORONG & KAMAR ]", new Vector3(14.9f, 6.05f, 0f), 3.1f, 220);
+
+        Transform dinMk = interiorRoot.transform.Find("WestWing_BanquetAndLibrary/Dining_EnterMarker")
+                       ?? interiorRoot.transform.Find("Dining_EnterMarker");
+        diningEnterMarker = dinMk != null
+            ? EnsureWorldMarkerText(dinMk.gameObject, "[ RUANG MAKAN KELUARGA ]", 3.0f, 220)
+            : CreateWorldMarker(interiorRoot.transform, "Dining_EnterMarker", "[ RUANG MAKAN KELUARGA ]", new Vector3(-14.6f, 6.10f, 0f), 3.0f, 220);
+
+        if (diningRoomRoot != null)
+        {
+            Transform deMk = diningRoomRoot.transform.Find("DiningExit_Marker");
+            diningExitMarker = deMk != null
+                ? EnsureWorldMarkerText(deMk.gameObject, "[ KE RUANG TAHTA ]", 2.9f, 220)
+                : CreateWorldMarker(diningRoomRoot.transform, "DiningExit_Marker", "[ KE RUANG TAHTA ]", new Vector3(8.55f, 1.35f, 0f), 2.9f, 220);
+        }
 
         Transform sFoyMk = interiorRoot.transform.Find("Luxury_Entry_Foyer/EntrySouth_ExitMarker");
         if (sFoyMk != null) EnsureWorldMarkerText(sFoyMk.gameObject, "[ KELUAR KE HALAMAN ]", 2.9f, 220);
@@ -824,26 +1052,37 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         bgmSource = gameObject.AddComponent<AudioSource>();
         bgmSource.loop = true;
-        bgmSource.volume = 0.42f;
+        bgmSource.volume = 0.40f;
 
         sfxSource = gameObject.AddComponent<AudioSource>();
         sfxSource.playOnAwake = false;
 
-        bgmPalace = Resources.Load<AudioClip>("Audio/bgm_childhood_palace");
-        bgmDarkCollapse = Resources.Load<AudioClip>("PlayerAudio/bgm_dark_ambient_loop");
-        sfxStep1 = Resources.Load<AudioClip>("PlayerAudio/walk_step_1");
-        sfxStep2 = Resources.Load<AudioClip>("PlayerAudio/walk_step_2");
-        sfxStep3 = Resources.Load<AudioClip>("PlayerAudio/walk_step_3");
-        sfxDoor  = Resources.Load<AudioClip>("Audio/ui_click");
-        sfxChime = Resources.Load<AudioClip>("Audio/star_2");
-        sfxHop   = Resources.Load<AudioClip>("PlayerAudio/jump");
-        sfxLand  = Resources.Load<AudioClip>("PlayerAudio/land");
-        sfxSpar  = Resources.Load<AudioClip>("PlayerAudio/attack_1");
-        sfxHit   = Resources.Load<AudioClip>("PlayerAudio/attack_hit");
+        ambienceSource = gameObject.AddComponent<AudioSource>();
+        ambienceSource.loop = true;
+        ambienceSource.playOnAwake = false;
+        ambienceSource.volume = 0f;
 
-        if (bgmPalace != null)
+        bgmPalace        = Resources.Load<AudioClip>("Audio/bgm_childhood_palace");
+        bgmTownMarket    = Resources.Load<AudioClip>("Audio/bgm_town_market") ?? bgmPalace;
+        bgmDarkCollapse  = Resources.Load<AudioClip>("PlayerAudio/bgm_dark_ambient_loop");
+        ambFountainWater = Resources.Load<AudioClip>("Audio/amb_fountain_water");
+        ambHearthFire    = Resources.Load<AudioClip>("Audio/amb_hearth_fire");
+        sfxStep1         = Resources.Load<AudioClip>("PlayerAudio/walk_step_1");
+        sfxStep2         = Resources.Load<AudioClip>("PlayerAudio/walk_step_2");
+        sfxStep3         = Resources.Load<AudioClip>("PlayerAudio/walk_step_3");
+        sfxDoor          = Resources.Load<AudioClip>("Audio/sfx_door_chime") ?? Resources.Load<AudioClip>("Audio/ui_click");
+        sfxChime         = Resources.Load<AudioClip>("Audio/star_2");
+        sfxHop           = Resources.Load<AudioClip>("PlayerAudio/jump");
+        sfxLand          = Resources.Load<AudioClip>("PlayerAudio/land");
+        sfxSpar          = Resources.Load<AudioClip>("PlayerAudio/attack_1");
+        sfxHit           = Resources.Load<AudioClip>("PlayerAudio/attack_hit");
+        sfxAnvil         = Resources.Load<AudioClip>("Audio/sfx_anvil_clang") ?? sfxHit;
+        sfxMagicRift     = Resources.Load<AudioClip>("Audio/sfx_magic_rift") ?? Resources.Load<AudioClip>("Audio/star_3");
+
+        AudioClip startClip = bgmTownMarket ?? bgmPalace;
+        if (startClip != null)
         {
-            bgmSource.clip = bgmPalace;
+            bgmSource.clip = startClip;
             bgmSource.Play();
         }
     }
@@ -1053,7 +1292,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_3", displayName="Tuan Dorian - Kolektor Permata", portrait="Story/Childhood/Town/portrait_town_man",
-                    prefix="npc_town_man", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(72.0f, 2.38f), scale=1.65f, badge=cBaker,
+                    prefix="npc_collector", hasSideOnly=false, isGuard=false, zone=4, interactRadius=3.05f, pos=new Vector2(72.0f, 2.38f), scale=1.65f, badge=cBaker,
                     route=new[]{ new Vector2(72.0f, 2.38f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
                     dayLines=new[]{
                         "Hormat saya, Pangeran Aether! Galeri ini menyimpan keramik biru istana dan permata safir bintang dari tambang utara.",
@@ -1077,7 +1316,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_5", displayName="Lord Valen - Tuan Rumah Barat", portrait="Story/Childhood/Town/portrait_town_man",
-                    prefix="npc_town_man", hasSideOnly=false, isGuard=false, zone=4, interactRadius=2.65f, pos=new Vector2(121.85f, 1.25f), scale=1.65f, badge=cCitizen,
+                    prefix="npc_noble_man", hasSideOnly=false, isGuard=false, zone=4, interactRadius=2.65f, pos=new Vector2(121.85f, 1.25f), scale=1.65f, badge=cCitizen,
                     route=new[]{ new Vector2(121.85f, 1.25f), new Vector2(121.85f, -0.35f) }, moveSpeed=0.95f, pauseDuration=2.8f, pauseDir=0,
                     dayLines=new[]{
                         "Selamat datang di Kediaman Keluarga Barat, Pangeran Aether dan Putri Elora! Rumah kami selalu hangat terbuka untuk keluarga kerajaan.",
@@ -1089,7 +1328,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_5b", displayName="Nyonya Mira", portrait="Story/Childhood/Town/portrait_town_woman",
-                    prefix="npc_town_woman", hasSideOnly=false, isGuard=false, zone=4, interactRadius=2.65f, pos=new Vector2(118.35f, 1.05f), scale=1.60f, badge=cFlorist,
+                    prefix="npc_noble_woman", hasSideOnly=false, isGuard=false, zone=4, interactRadius=2.65f, pos=new Vector2(118.35f, 1.05f), scale=1.60f, badge=cFlorist,
                     route=new[]{ new Vector2(118.35f, 1.05f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
                     dayLines=new[]{
                         "Meja makan baru saja kami rapikan! Putri Elora terlihat makin tinggi dan anggun hari ini."
@@ -1100,7 +1339,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_6", displayName="Cendekiawan Cedric", portrait="Story/Childhood/Town/portrait_town_man",
-                    prefix="npc_town_man", hasSideOnly=false, isGuard=false, zone=4, interactRadius=2.65f, pos=new Vector2(144.90f, 1.05f), scale=1.65f, badge=cCitizen,
+                    prefix="npc_scholar", hasSideOnly=false, isGuard=false, zone=4, interactRadius=2.65f, pos=new Vector2(144.90f, 1.05f), scale=1.65f, badge=cCitizen,
                     route=new[]{ new Vector2(143.6f, 1.05f), new Vector2(145.6f, 1.05f) }, moveSpeed=0.95f, pauseDuration=2.5f, pauseDir=3,
                     dayLines=new[]{
                         "Di Paviliun Menara Barat ini aku mencatat sejarah kuno Asteria. Banyak kitab menyebut langit utara pernah retak ratusan tahun silam...",
@@ -1112,7 +1351,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 },
                 new TownNpcSpec {
                     objName="ShopNPC_7", displayName="Bibi Helena - Penjaga Katedral", portrait="Story/Childhood/Town/portrait_town_woman",
-                    prefix="npc_town_woman", hasSideOnly=false, isGuard=false, zone=4, interactRadius=2.65f, pos=new Vector2(168.0f, 1.35f), scale=1.60f, badge=cFlorist,
+                    prefix="npc_cleric", hasSideOnly=false, isGuard=false, zone=4, interactRadius=2.65f, pos=new Vector2(168.0f, 1.35f), scale=1.60f, badge=cFlorist,
                     route=new[]{ new Vector2(168.0f, 1.35f) }, moveSpeed=0.8f, pauseDuration=3.0f, pauseDir=0,
                     dayLines=new[]{
                         "Damai menyertai langkah kalian berdua di Paviliun Timur. Setiap lilin di sini dinyalakan untuk keselamatan seluruh warga Asteria."
@@ -1177,15 +1416,18 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 objName="NPC_Palace_Chamberlain", displayName="Kepala Pengurus Istana", portrait="Story/Childhood/Town/portrait_town_man",
                 prefix="npc_town_man", hasSideOnly=false, isGuard=false, zone=2, interactRadius=2.35f, pos=new Vector2(5.4f, -3.5f), scale=1.65f, badge=cBaker,
                 route=new[]{ new Vector2(5.4f, -3.5f), new Vector2(10.8f, -3.5f) }, moveSpeed=1.05f, pauseDuration=2.6f, pauseDir=0,
-                dayLines=new[]{ "Tangga menuju Lorong & Kamar Lantai Dua ada di sayap timur laut, Pangeran. Sedangkan Ruang Perjamuan di sayap kiri selalu siap!" },
+                dayLines=new[]{ "Tangga menuju Lorong & Kamar Lantai Dua ada di sayap timur laut, Pangeran. Sedangkan pintu Ruang Makan Keluarga di sayap barat laut selalu siap!" },
                 sunsetLines=new[]{ "Seluruh kamar di lantai atas sudah rapi wangi untuk peristirahatan malam ini." }
-            },
+            }
+        });
+
+        BindZoneNpcGroup(diningRoomRoot, "Dining_NPCs", new[] {
             new TownNpcSpec {
-                objName="NPC_Palace_Maid", displayName="Pelayan Ruang Perjamuan", portrait="Story/Childhood/Town/portrait_town_woman",
-                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, zone=2, interactRadius=2.35f, pos=new Vector2(-9.4f, -2.0f), scale=1.60f, badge=cFlorist,
-                route=new[]{ new Vector2(-11.2f, -2.0f), new Vector2(-8.0f, -2.0f) }, moveSpeed=1.05f, pauseDuration=2.4f, pauseDir=3,
-                dayLines=new[]{ "Jamuan sore akan segera disajikan di meja panjang sebelah sini! Pangeran & Putri boleh duduk kapan saja." },
-                sunsetLines=new[]{ "Roti hangat dan teh lavender telah disiapkan di ruang perjamuan!" }
+                objName="NPC_Dining_Steward", displayName="Pelayan Ruang Makan", portrait="Story/Childhood/Town/portrait_town_woman",
+                prefix="npc_town_woman", hasSideOnly=false, isGuard=false, zone=5, interactRadius=2.35f, pos=new Vector2(4.95f, 1.90f), scale=1.60f, badge=cFlorist,
+                route=new[]{ new Vector2(3.85f, 1.90f), new Vector2(6.05f, 1.90f) }, moveSpeed=1.00f, pauseDuration=2.4f, pauseDir=0,
+                dayLines=new[]{ "Keempat kursi keluarga di meja makan telah disiapkan khusus untuk Baginda, Ratu, Pangeran, dan Putri Elora!" },
+                sunsetLines=new[]{ "Roti hangat, buah segar, dan hidangan istana sudah harum disajikan di Ruang Makan!" }
             }
         });
 
@@ -1262,7 +1504,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 dirs[d][f] = loaded != null ? loaded : (f > 0 && dirs[d][0] != null ? dirs[d][0] : fallback);
             }
         }
-        if (sr.sprite == null && fallback != null) sr.sprite = fallback;
+        if (fallback != null) sr.sprite = fallback;
 
         Sprite saluteSpr = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_salute");
         if (saluteSpr == null)
@@ -1270,6 +1512,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Sprite work0 = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_work_0");
         Sprite work1 = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_work_1");
         Sprite[] workArr = (work0 != null && work1 != null) ? new[] { work0, work1 } : null;
+
+        Sprite act0 = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_action_0");
+        Sprite act1 = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_action_1");
+        Sprite act3 = Resources.Load<Sprite>($"Story/Childhood/Town/{spec.prefix}_action_3");
+        var actList = new List<Sprite>();
+        if (act0 != null) actList.Add(act0);
+        if (act1 != null) actList.Add(act1);
+        if (act3 != null) actList.Add(act3);
+        Sprite[] actionArr = actList.Count >= 2 ? actList.ToArray() : null;
 
         townNpcs.Add(new TownNpcEntry
         {
@@ -1291,6 +1542,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             dirFrames = dirs,
             saluteSprite = saluteSpr,
             workFrames = workArr,
+            actionIdleFrames = actionArr,
             saluteTimer = 0f,
             route = spec.route,
             moveSpeed = spec.moveSpeed > 0f ? spec.moveSpeed : 1.1f,
@@ -1325,7 +1577,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         townSunsetVeilSr = veilGo.AddComponent<SpriteRenderer>();
         townSunsetVeilSr.sprite = CreateSolidSprite();
         townSunsetVeilSr.color = new Color(1f, 0.46f, 0.12f, 0f);
-        townSunsetVeilSr.sortingOrder = 175;
+        townSunsetVeilSr.sortingOrder = -405;
 
         Sprite tileCobble = Resources.Load<Sprite>("Story/Childhood/Env/tile_cobble_path");
         Sprite tileCross  = Resources.Load<Sprite>("Story/Childhood/Env/tile_crossroad");
@@ -1375,6 +1627,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnGlowProp(root, "Town_Lamp_W", "Story/Childhood/Town/town_lamp_double", new Vector2(-18.5f, 1.4f), 2.25f, new Vector3(0f, 0.35f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
         SpawnGlowProp(root, "Town_Lamp_C", "Story/Childhood/Town/town_lamp_double", new Vector2(  2.8f, -3.5f), 2.25f, new Vector3(0f, 0.35f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
         SpawnGlowProp(root, "Town_Lamp_E", "Story/Childhood/Town/town_lamp_double", new Vector2( 15.2f, 1.4f), 2.25f, new Vector3(0f, 0.35f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
+        Vector2[] extraLamps = {
+            new Vector2(-15.5f, -14.3f), new Vector2(15.5f, -14.3f),
+            new Vector2(-20.6f, -14.3f), new Vector2(20.6f, -14.3f),
+            new Vector2(-15.5f,  -3.5f), new Vector2(15.5f,  -3.5f),
+            new Vector2(-15.5f,  11.6f), new Vector2(15.5f,  11.6f)
+        };
+        for (int li = 0; li < extraLamps.Length; li++)
+            SpawnGlowProp(root, "AvenueLamp_Fb_" + li, "Story/Childhood/Town/town_lamp_double", extraLamps[li], 2.20f, new Vector3(0f, 0.32f, 0f), new Color(1f, 0.72f, 0.32f, 0.14f));
 
         // Kanal Sungai & Jembatan Batu Timur + Gerbang Kota -> Istana
         SpawnEnvProp(root, "Town_Moat_N",       "Story/Childhood/Env/water_moat",         new Vector2(18.2f,  2.5f), 3.8f, -430, false);
@@ -1506,6 +1766,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnGlowProp(root, "Lamp_KeepR", "Story/Childhood/Env/lamp_single", new Vector2( 3.1f, 0.8f), 3.0f, Vector3.zero, new Color(0.75f, 0.38f, 1.0f, 0.40f));
         gateBeaconMarker = CreateWorldMarker(root, "KeepGate_EnterMarker", ">> MASUK KE DALAM ISTANA <<", new Vector3(0.0f, 5.4f, 0f), 3.4f, 220);
         gateBeaconMarker.SetActive(false);
+        courtyardSouthMarker = CreateWorldMarker(root, "CourtyardSouth_ExitMarker", "[ KELUAR KE KOTA ASTERIA ]", new Vector3(0.0f, -6.45f, 0f), 3.3f, 220);
+        courtyardSouthMarker.SetActive(false);
 
         // Sayap Kiri - Zona Kedatangan Kereta, Taman Istana, & Lapangan Latih (jalur y=-2.5 lapang)
         SpawnEnvProp(root, "RoyalCarriage", "Story/Childhood/Env/carriage_royal", new Vector2(-21.0f, 2.2f), 3.3f, 0, true, -0.85f);
@@ -1568,6 +1830,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         interiorBackdropSr.sprite = CreateSolidSprite();
         interiorBackdropSr.color = new Color(0.03f, 0.015f, 0.06f, 1f);
         interiorBackdropSr.sortingOrder = -500;
+
+        var veilGo = new GameObject("ThroneCollapseVeil");
+        veilGo.transform.SetParent(root, false);
+        veilGo.transform.position = new Vector3(0f, -1f, -1f);
+        veilGo.transform.localScale = new Vector3(78f, 48f, 1f);
+        throneCollapseVeilSr = veilGo.AddComponent<SpriteRenderer>();
+        throneCollapseVeilSr.sprite = CreateSolidSprite();
+        throneCollapseVeilSr.color = new Color(0.10f, 0.02f, 0.18f, 0f);
+        throneCollapseVeilSr.sortingOrder = 175;
 
         Sprite frameSpr = CreateSolidSprite();
         var frameGo = new GameObject("HallStoneFrame_Border");
@@ -1655,8 +1926,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "Banner_ThroneR", "Story/Childhood/Env/banner_fleur_1", new Vector2( 3.25f, 6.00f), 2.8f, -230, false);
         SpawnGlowProp(root, "StainedGlass_L1", "Story/Childhood/Env/stained_glass_1", new Vector2(-7.8f, 5.98f), 2.65f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
         SpawnGlowProp(root, "StainedGlass_R1", "Story/Childhood/Env/stained_glass_1", new Vector2( 7.8f, 5.98f), 2.65f, Vector3.zero, new Color(0.68f, 0.35f, 1f, 0.45f));
-        SpawnEnvProp(root, "Curtain_L1", "Story/Childhood/Env/curtain_crimson", new Vector2(-14.6f, 6.20f), 3.5f, -225, false);
-        SpawnEnvProp(root, "Banner_WestCenter", "Story/Childhood/Env/banner_royal_crest", new Vector2(-14.6f, 5.80f), 2.4f, -230, false);
         SpawnEnvProp(root, "WallShield_L", "Story/Childhood/Env/wall_shield_purple", new Vector2(-17.4f, 6.05f), 2.5f, -230, false);
         SpawnEnvProp(root, "WallShield_R", "Story/Childhood/Env/wall_shield_purple", new Vector2(-10.4f, 6.10f), 2.5f, -230, false);
         SpawnEnvProp(root, "Pillar_In_NL1", "Story/Childhood/Env/pillar_gold_3", new Vector2( -4.8f,  4.85f), 5.0f, 0, true, -2.1f);
@@ -1678,7 +1947,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpawnEnvProp(root, "HallArmor_L2", "Story/Childhood/Env/armor_guard_3", new Vector2(-3.5f, -4.6f), 2.6f, 0, true, -0.8f);
         SpawnEnvProp(root, "HallArmor_R2", "Story/Childhood/Env/armor_guard_1", new Vector2( 3.5f, -4.6f), 2.6f, 0, true, -0.8f);
 
-        SpawnEnvProp(root, "BanquetTable_N", "Story/Childhood/Env/table_banquet_chairs", new Vector2(-12.6f, 1.05f), 4.45f, 0, true, -1.15f);
+        SpawnEnvProp(root, "WestWing_OrnateRug", "Story/Childhood/Env/lux_rug_ornate", new Vector2(-12.6f, 0.35f), 3.9f, -355, false);
+        SpawnEnvProp(root, "Dining_ApproachCarpet", "Story/Childhood/Env/lux_carpet_v", new Vector2(-14.6f, 3.65f), 2.75f, -355, false);
+        SpawnEnvProp(root, "Dining_UpperArchDoor", "Story/Childhood/Env/lux_wall_arch_door", new Vector2(-14.6f, 5.20f), 3.85f, -215, false);
+        diningEnterMarker = CreateWorldMarker(root, "Dining_EnterMarker", "[ RUANG MAKAN KELUARGA ]", new Vector3(-14.6f, 6.10f, 0f), 3.0f, 220);
         SpawnEnvProp(root, "Table_Purple_S", "Story/Childhood/Env/table_purple_cloth", new Vector2(-12.6f, -4.0f), 3.3f, 0, true, -0.75f);
         SpawnEnvProp(root, "BookPedestal_1", "Story/Childhood/Env/book_pedestal_1", new Vector2(-17.0f,  2.0f), 2.7f, 0, true, -0.6f);
         SpawnEnvProp(root, "BookPedestal_2", "Story/Childhood/Env/book_pedestal_2", new Vector2(-17.0f, -1.4f), 2.7f, 0, true, -0.6f);
@@ -2145,6 +2417,181 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
     }
 
+    private void CreateDiningRoomBgPanel(Transform parent, string name, Vector2 pos, Vector2 scale, int sortingOrder, Color color)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = new Vector3(pos.x, pos.y, 0f);
+        go.transform.localScale = new Vector3(scale.x, scale.y, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = CreateSolidSprite();
+        sr.color = color;
+        sr.sortingOrder = sortingOrder;
+    }
+
+    private void EnsureInteriorDiningArchUpgrade()
+    {
+        if (interiorRoot == null) return;
+        Transform tRoot = interiorRoot.transform;
+
+        // Pindahkan / sembunyikan pelayan lama dari Area2 (kini berada di Area5_RuangMakan)
+        Transform oldMaid = tRoot.Find("Palace_NPCs/NPC_Palace_Maid");
+        if (oldMaid != null) oldMaid.gameObject.SetActive(false);
+
+        // Bersihkan meja perjamuan lama di Sayap Barat Area2 jika berasal dari scene pra-bangun
+        Transform westWing = tRoot.Find("WestWing_BanquetAndLibrary") ?? tRoot;
+        Transform oldBanq = westWing.Find("BanquetTable_N") ?? tRoot.Find("BanquetTable_N");
+        if (oldBanq != null)
+        {
+            foreach (var col in oldBanq.GetComponentsInChildren<Collider2D>(true)) col.enabled = false;
+            oldBanq.gameObject.SetActive(false);
+        }
+
+        // Sembunyikan tirai & panji tepat di x = -14.6 agar lengkungan pintu ruang makan bersih
+        Transform hallWalls = tRoot.Find("Walls_ThroneAndArches") ?? tRoot;
+        Transform c1 = hallWalls.Find("Curtain_L1");
+        if (c1 != null) c1.gameObject.SetActive(false);
+        Transform bW = hallWalls.Find("Banner_WestCenter");
+        if (bW != null) bW.gameObject.SetActive(false);
+
+        if (westWing.Find("WestWing_OrnateRug") == null)
+            SpawnEnvProp(westWing, "WestWing_OrnateRug", "Story/Childhood/Env/lux_rug_ornate", new Vector2(-12.6f, 0.35f), 3.9f, -355, false);
+
+        if (westWing.Find("Dining_UpperArchDoor") == null && tRoot.Find("Dining_UpperArchDoor") == null)
+        {
+            CreateDiningRoomBgPanel(westWing, "Dining_ArchDepth", new Vector2(-14.6f, 4.95f), new Vector2(2.3f, 2.5f), -220, new Color(0.05f, 0.025f, 0.10f, 1f));
+            SpawnEnvProp(westWing, "Dining_ApproachCarpet", "Story/Childhood/Env/lux_carpet_v", new Vector2(-14.6f, 3.65f), 2.75f, -355, false);
+            SpawnEnvProp(westWing, "Dining_UpperArchDoor", "Story/Childhood/Env/lux_wall_arch_door", new Vector2(-14.6f, 5.20f), 3.85f, -215, false);
+        }
+
+        // Buka celah dinding utara di x = -16.4..-13.0 agar pemain dapat berjalan masuk ke Ruang Makan
+        Transform cols = tRoot.Find("Interior_Colliders");
+        if (cols != null)
+        {
+            Transform nwMain = cols.Find("Col_NorthWall_Main");
+            if (nwMain != null && cols.Find("Col_NorthWall_WestEdge") == null)
+            {
+                var bc = nwMain.GetComponent<BoxCollider2D>();
+                if (bc != null)
+                {
+                    nwMain.position = new Vector3(0.3f, 4.4f, 0f);
+                    bc.size = new Vector2(26.6f, 2.2f);
+                }
+                var wEdge = new GameObject("Col_NorthWall_WestEdge");
+                wEdge.transform.SetParent(cols, false);
+                wEdge.transform.position = new Vector3(-19.2f, 4.4f, 0f);
+                var wbc = wEdge.AddComponent<BoxCollider2D>();
+                wbc.size = new Vector2(5.6f, 2.2f);
+            }
+        }
+    }
+
+    private void BuildDiningRoomArea()
+    {
+        diningRoomRoot = new GameObject("Area5_RuangMakan");
+        Transform root = diningRoomRoot.transform;
+
+        CreateDiningRoomBgPanel(root, "DiningDarkBackdrop", new Vector2(0f, 0.5f), new Vector2(68f, 38f), -500, new Color(0.035f, 0.018f, 0.06f, 1f));
+        CreateDiningRoomBgPanel(root, "DiningWallFrame",    new Vector2(0f, 0.45f), new Vector2(19.6f, 10.8f), -450, new Color(0.14f, 0.10f, 0.16f, 1f));
+
+        float[] dinFloorYs = { -3.65f, -1.25f, 1.15f, 3.55f };
+        for (int ix = 0; ix < 8; ix++)
+        {
+            float fx = -8.35f + ix * 2.35f;
+            for (int iy = 0; iy < dinFloorYs.Length; iy++)
+            {
+                SpawnEnvProp(root, $"DiningFloor_{ix}_{iy}", "Story/Childhood/Env/lux_parquet", new Vector2(fx, dinFloorYs[iy]), 3.20f, -420, false);
+            }
+        }
+
+        // Karpet agung tepat di bawah meja makan & 4 kursi mewah + jalur karpet menuju Pintu Timur ke Ruang Tahta
+        SpawnEnvProp(root, "Dining_OrnateRug", "Story/Childhood/Env/lux_rug_ornate", new Vector2(0.0f, 0.05f), 6.80f, -355, false);
+        float[] runnerXs = { 3.50f, 5.65f, 7.35f };
+        for (int rx = 0; rx < runnerXs.Length; rx++)
+            SpawnEnvProp(root, "Dining_EastRunner_" + rx, "Story/Childhood/Env/lux_carpet_h", new Vector2(runnerXs[rx], -0.25f), 3.15f, -365, false);
+
+        // Dinding mewah sayap utara, tepi samping & langkan selatan agar ruangan tertutup rapi tanpa celah lantai luar
+        for (int wx = -3; wx <= 3; wx++)
+        {
+            float px = wx * 2.65f;
+            string wk = (wx == -1 || wx == 1) ? "lux_wall_win_curtain"
+                      : ((wx == -3 || wx == 3) ? "lux_wall_sconce" : "lux_wall_plain");
+            SpawnEnvProp(root, "DiningWall_N_" + wx, "Story/Childhood/Env/" + wk, new Vector2(px, 4.95f), 3.30f, -310, false);
+        }
+        float[] sideWallYs = { -3.55f, -1.75f, 1.45f, 3.05f };
+        for (int wi = 0; wi < sideWallYs.Length; wi++)
+        {
+            SpawnEnvProp(root, "DiningSideWall_W_" + wi, "Story/Childhood/Env/lux_divider_wall_v", new Vector2(-9.65f, sideWallYs[wi]), 3.25f, -245, false);
+            SpawnEnvProp(root, "DiningSideWall_E_" + wi, "Story/Childhood/Env/lux_divider_wall_v", new Vector2( 9.45f, sideWallYs[wi]), 3.25f, -245, false);
+        }
+        SpawnEnvProp(root, "DiningSideWall_W_Mid", "Story/Childhood/Env/lux_divider_wall_v", new Vector2(-9.65f, -0.15f), 3.25f, -245, false);
+        for (int sx = -3; sx <= 3; sx++)
+            SpawnEnvProp(root, "DiningSouthRail_" + sx, "Story/Childhood/Env/lux_balustrade", new Vector2(sx * 2.75f, -4.75f), 3.15f, 190, false);
+
+        SpawnGlowProp(root, "Dining_Fireplace", "Story/Childhood/Env/lux_fireplace", new Vector2(-5.45f, 4.35f), 2.85f, new Vector3(0f, -0.25f, 0f), new Color(1.0f, 0.62f, 0.25f, 0.55f), false, -260);
+        SpawnEnvProp(root,  "Dining_FamilyPortrait", "Story/Childhood/Env/lux_portrait", new Vector2(0.0f, 5.15f), 1.18f, -245, false);
+        SpawnEnvProp(root,  "Dining_Sideboard", "Story/Childhood/Env/table_purple_cloth", new Vector2(5.15f, 3.05f), 3.10f, 0, true, -0.75f);
+        SpawnEnvProp(root,  "Dining_Wardrobe",  "Story/Childhood/Env/lux_wardrobe", new Vector2(8.05f, 3.85f), 2.55f, 0, true, -1.05f);
+        SpawnEnvProp(root,  "Dining_Bench_SW",  "Story/Childhood/Env/lux_bench_marble", new Vector2(-6.15f, -3.15f), 2.65f, 0, true, -0.45f);
+        SpawnEnvProp(root,  "Dining_Plant_NW",  "Story/Childhood/Env/lux_plant_2", new Vector2(-8.25f, 3.15f), 2.40f, 0, true, -0.70f);
+        SpawnEnvProp(root,  "Dining_Plant_SE",  "Story/Childhood/Env/lux_plant_1", new Vector2( 7.85f, -3.25f), 2.35f, 0, true, -0.70f);
+        SpawnGlowProp(root, "Dining_Candelabra_W", "Story/Childhood/Env/candelabra", new Vector2(-5.45f, 1.85f), 2.95f, new Vector3(0f, 0.30f, 0f), new Color(1.0f, 0.78f, 0.45f, 0.42f));
+        SpawnGlowProp(root, "Dining_Candelabra_E", "Story/Childhood/Env/candelabra", new Vector2( 6.85f, 1.95f), 2.95f, new Vector3(0f, 0.30f, 0f), new Color(1.0f, 0.78f, 0.45f, 0.42f));
+
+        // Pintu Keluar Timur menuju Ruang Tahta (lengkungan rapat tepat menyatu dengan dinding & karpet)
+        CreateDiningRoomBgPanel(root, "DiningExit_ArchDepth", new Vector2(8.54f, -0.20f), new Vector2(1.72f, 2.52f), -220, new Color(0.04f, 0.02f, 0.08f, 1f));
+        SpawnEnvProp(root, "DiningExit_Arch", "Story/Childhood/Env/lux_arch_open", new Vector2(8.55f, -0.10f), 3.20f, -205, false);
+        diningExitMarker = CreateWorldMarker(root, "DiningExit_Marker", "[ KE RUANG TAHTA ]", new Vector3(8.15f, 1.35f, 0f), 2.9f, 220);
+
+        // Meja Makan Utama & 4 Kursi Mewah Seragam (2 Utara hadap bawah + 2 Selatan hadap atas)
+        var tableTr = SpawnEnvProp(root, "DiningTable_Royal", "Story/Childhood/Env/table_dining_royal_bare", banquetCenterPos, 4.65f, 15, true, -0.95f);
+        if (tableTr != null) diningTableProp = tableTr.gameObject;
+
+        var chNW = SpawnEnvProp(root, "DiningChair_NW", "Story/Childhood/Env/chair_royal_front", new Vector2(-1.00f, 1.46f), 3.55f, 2, true, -0.85f);
+        var chNE = SpawnEnvProp(root, "DiningChair_NE", "Story/Childhood/Env/chair_royal_front", new Vector2( 1.00f, 1.46f), 3.55f, 2, true, -0.85f);
+        var chSW = SpawnEnvProp(root, "DiningChair_SW", "Story/Childhood/Env/chair_royal_back",  new Vector2(-1.00f, -1.28f), 3.25f, 10, true, -0.92f);
+        var chSE = SpawnEnvProp(root, "DiningChair_SE", "Story/Childhood/Env/chair_royal_back",  new Vector2( 1.00f, -1.28f), 3.25f, 10, true, -0.92f);
+        if (chNW != null) diningChairNW = chNW.gameObject;
+        if (chNE != null) diningChairNE = chNE.gameObject;
+        if (chSW != null) diningChairSW = chSW.gameObject;
+        if (chSE != null) diningChairSE = chSE.gameObject;
+
+        // Raja & Ratu di Ruang Makan (menunggu di 2 kursi utara saat jamuan sarapan/malam)
+        Transform tDK = SpawnDiningMonarch(root, "Dining_Raja_Aldric",
+            (rajaSitFrames != null && rajaSitFrames.Length > 0) ? rajaSitFrames[0] : rajaSitIdleSpr,
+            new Vector2(-1.00f, 1.72f), out diningKingSr, out diningKingYs);
+        diningKingTr = tDK;
+        Transform tDQ = SpawnDiningMonarch(root, "Dining_Ratu_Sylvia",
+            (ratuSitFrames != null && ratuSitFrames.Length > 0) ? ratuSitFrames[0] : ratuSitIdleSpr,
+            new Vector2( 1.00f, 1.72f), out diningQueenSr, out diningQueenYs);
+        diningQueenTr = tDQ;
+
+        // Colliders dinding pembatas sekeliling Ruang Makan (dengan celah pintu Timur menuju Ruang Tahta)
+        System.Action<string, Vector2, Vector2> addDinCol = (cn, cp, cs) => {
+            var cg = new GameObject(cn); cg.transform.SetParent(root, false); cg.transform.position = cp;
+            var b = cg.AddComponent<BoxCollider2D>(); b.size = cs;
+        };
+        addDinCol("Col_DiningNorth",    new Vector2(  0.0f,  4.05f), new Vector2(21.5f, 1.8f));
+        addDinCol("Col_DiningSouth",    new Vector2(  0.0f, -4.95f), new Vector2(21.5f, 1.6f));
+        addDinCol("Col_DiningWest",     new Vector2(-9.95f,  0.0f),  new Vector2( 1.8f, 10.6f));
+        addDinCol("Col_DiningEast_N",   new Vector2( 9.75f,  2.75f), new Vector2( 1.8f,  4.0f));
+        addDinCol("Col_DiningEast_S",   new Vector2( 9.75f, -3.15f), new Vector2( 1.8f,  4.0f));
+    }
+
+    private Transform SpawnDiningMonarch(Transform parent, string name, Sprite initialSpr, Vector2 pos, out SpriteRenderer outSr, out YSortSprite outYs)
+    {
+        var go = new GameObject(name);
+        go.transform.SetParent(parent, false);
+        go.transform.position = new Vector3(pos.x, pos.y, 0f);
+        go.transform.localScale = kingQueenScale;
+        outSr = go.AddComponent<SpriteRenderer>();
+        outSr.sprite = initialSpr;
+        outYs = go.AddComponent<YSortSprite>();
+        outYs.Configure(-0.90f, 36, true);
+        CreateShadowChild(go.transform, new Vector3(0f, -0.44f, 0f), new Vector3(0.55f, 0.18f, 1f));
+        return go.transform;
+    }
+
     private void CreateAmbientMotes()
     {
         motesRoot = new GameObject("Palace_AmbientMotes");
@@ -2442,6 +2889,35 @@ public class ChildhoodFlashbackController : MonoBehaviour
         txtHint.text = "Gerak: WASD/Panah   Aksi: [E]   Elora/Kusir: [F]";
         txtHint.raycastTarget = false;
 
+        var memGo = new GameObject("MemoriesBadge", typeof(RectTransform), typeof(Image));
+        memGo.transform.SetParent(hudCanvas.transform, false);
+        var mrt = memGo.GetComponent<RectTransform>();
+        mrt.anchorMin = new Vector2(0f, 1f);
+        mrt.anchorMax = new Vector2(0f, 1f);
+        mrt.pivot = new Vector2(0f, 1f);
+        mrt.anchoredPosition = new Vector2(20f, -112f);
+        mrt.sizeDelta = new Vector2(510f, 34f);
+        var mImg = memGo.GetComponent<Image>();
+        if (hudStripSpr != null) { mImg.sprite = hudStripSpr; mImg.type = Image.Type.Sliced; mImg.color = new Color(1f, 1f, 1f, 0.80f); }
+        else mImg.color = new Color(0.09f, 0.08f, 0.11f, 0.78f);
+        mImg.raycastTarget = false;
+
+        var mtGo = new GameObject("TxtMemories", typeof(RectTransform), typeof(TextMeshProUGUI));
+        mtGo.transform.SetParent(memGo.transform, false);
+        var mtrt = mtGo.GetComponent<RectTransform>();
+        mtrt.anchorMin = Vector2.zero;
+        mtrt.anchorMax = Vector2.one;
+        mtrt.offsetMin = new Vector2(12f, 2f);
+        mtrt.offsetMax = new Vector2(-12f, -2f);
+        txtMemories = mtGo.GetComponent<TextMeshProUGUI>();
+        if (rpgFont != null) txtMemories.font = rpgFont;
+        txtMemories.fontSize = 18f;
+        txtMemories.fontStyle = FontStyles.Normal;
+        txtMemories.alignment = TextAlignmentOptions.Left;
+        txtMemories.color = new Color(0.95f, 0.88f, 0.68f, 1f);
+        txtMemories.raycastTarget = false;
+        UpdateMemoriesHUD();
+
         var skipGo = new GameObject("BtnSkipPrologue", typeof(RectTransform), typeof(Image), typeof(Button));
         skipGo.transform.SetParent(hudCanvas.transform, false);
         var srt = skipGo.GetComponent<RectTransform>();
@@ -2541,6 +3017,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (interiorRoot != null)   interiorRoot.SetActive(zone == 2);
         if (upperFloorRoot != null) upperFloorRoot.SetActive(zone == 3);
         if (shopsRoot != null)      shopsRoot.SetActive(zone == 4);
+        if (diningRoomRoot != null) diningRoomRoot.SetActive(zone == 5);
 
         if (npcTalkPrompt != null)
             npcTalkPrompt.SetActive(false);
@@ -2567,6 +3044,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
             {
                 mainCam.backgroundColor = new Color(0.05f, 0.03f, 0.07f, 1f);
             }
+            else if (zone == 5)
+            {
+                mainCam.backgroundColor = isEveningDinner
+                    ? new Color(0.025f, 0.015f, 0.05f, 1f)
+                    : new Color(0.035f, 0.018f, 0.06f, 1f);
+            }
             else
             {
                 mainCam.backgroundColor = new Color(0.04f, 0.02f, 0.07f, 1f);
@@ -2585,8 +3068,106 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 txtZoneBadge.text = "Dalam Istana";
             else if (zone == 4)
                 txtZoneBadge.text = GetActiveShopTitle();
+            else if (zone == 5)
+                txtZoneBadge.text = isEveningDinner ? "Ruang Makan - Malam" : "Ruang Makan Keluarga";
             else
                 txtZoneBadge.text = "Lorong Istana Mewah";
+        }
+
+        if (bgmSource != null && storyStep < 8)
+        {
+            bool useTownBgm = (zone == 0) || (zone == 4 && activeShopIndex <= 4);
+            AudioClip desiredBgm = useTownBgm ? (bgmTownMarket ?? bgmPalace) : (bgmPalace ?? bgmTownMarket);
+            if (desiredBgm != null && bgmSource.clip != desiredBgm)
+            {
+                bgmSource.clip = desiredBgm;
+                bgmSource.volume = useTownBgm ? 0.36f : 0.40f;
+                bgmSource.Play();
+            }
+        }
+    }
+
+    private void UpdateMemoriesHUD()
+    {
+        if (txtMemories == null) return;
+        int done = (hasGiftBread ? 1 : 0) + (hasGiftRibbon ? 1 : 0) + (hadSparringMoment ? 1 : 0) + ((hadBreadPicnic || hadBanquetMoment || hadTeaMoment || hadStudyMoment || hadSofaMoment) ? 1 : 0);
+        string b = hasGiftBread ? "Roti:OK" : "Roti:--";
+        string r = hasGiftRibbon ? "Pita:OK" : "Pita:--";
+        string s = hadSparringMoment ? "Pedang:OK" : "Pedang:--";
+        string t = (hadBreadPicnic || hadBanquetMoment || hadTeaMoment || hadStudyMoment || hadSofaMoment) ? "Santai:OK" : "Santai:--";
+        txtMemories.text = $"Kenangan ({done}/4):  {b}  |  {r}  |  {s}  |  {t}";
+    }
+
+    private void UpdateZoneAmbienceAudio()
+    {
+        if (ambienceSource == null || storyStep >= 8 || isCutscene)
+        {
+            if (ambienceSource != null && ambienceSource.isPlaying && (storyStep >= 8 || isCutscene))
+                ambienceSource.volume = Mathf.MoveTowards(ambienceSource.volume, 0f, Time.deltaTime * 0.45f);
+            return;
+        }
+
+        AudioClip targetClip = null;
+        float targetVol = 0f;
+
+        if (activeZone == 4)
+        {
+            if (activeShopIndex == 0 || activeShopIndex == 1 || activeShopIndex == 4 || activeShopIndex == 5)
+            {
+                targetClip = ambHearthFire;
+                targetVol = activeShopIndex == 4 ? 0.24f : 0.16f;
+            }
+        }
+        else if (activeZone == 0 && playerTr != null)
+        {
+            float dFount = Mathf.Min(
+                Vector2.Distance(playerTr.position, new Vector2(0f, 0f)),
+                Vector2.Distance(playerTr.position, new Vector2(8.8f, 0.4f)));
+            if (dFount < 12.5f)
+            {
+                targetClip = ambFountainWater;
+                targetVol = Mathf.Lerp(0.18f, 0.03f, dFount / 12.5f);
+            }
+        }
+        else if (activeZone == 1 && playerTr != null)
+        {
+            float dFount = Vector2.Distance(playerTr.position, new Vector2(12.0f, 0.4f));
+            if (dFount < 13.5f)
+            {
+                targetClip = ambFountainWater;
+                targetVol = Mathf.Lerp(0.20f, 0.03f, dFount / 13.5f);
+            }
+        }
+        else if (activeZone == 3 && playerTr != null && playerTr.position.x < -0.5f && playerTr.position.y > 2.4f)
+        {
+            targetClip = ambHearthFire;
+            targetVol = 0.14f;
+        }
+        else if (activeZone == 5)
+        {
+            targetClip = ambHearthFire;
+            targetVol = 0.16f;
+        }
+
+        if (targetClip != null && targetVol > 0.01f)
+        {
+            if (ambienceSource.clip != targetClip)
+            {
+                ambienceSource.clip = targetClip;
+                ambienceSource.volume = 0f;
+                ambienceSource.Play();
+            }
+            else if (!ambienceSource.isPlaying)
+            {
+                ambienceSource.Play();
+            }
+            ambienceSource.volume = Mathf.MoveTowards(ambienceSource.volume, targetVol, Time.deltaTime * 0.35f);
+        }
+        else
+        {
+            ambienceSource.volume = Mathf.MoveTowards(ambienceSource.volume, 0f, Time.deltaTime * 0.40f);
+            if (ambienceSource.volume <= 0.005f && ambienceSource.isPlaying)
+                ambienceSource.Stop();
         }
     }
 
@@ -2594,11 +3175,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
     {
         townIsSunset = true;
         Color dayBg       = new Color(0.54f, 0.76f, 0.94f, 1f);
-        Color sunsetBg    = new Color(0.34f, 0.15f, 0.22f, 1f);
+        Color sunsetBg    = new Color(0.36f, 0.16f, 0.22f, 1f);
         Color daySky      = new Color(0.56f, 0.78f, 0.96f, 1f);
-        Color sunsetSky   = new Color(0.72f, 0.34f, 0.28f, 1f);
+        Color sunsetSky   = new Color(0.76f, 0.36f, 0.24f, 1f);
         Color veilStart   = new Color(1.00f, 0.46f, 0.12f, 0.00f);
-        Color veilTarget  = new Color(1.00f, 0.44f, 0.10f, 0.23f);
+        Color veilTarget  = new Color(1.00f, 0.48f, 0.12f, 0.28f);
+
+        if (townSunsetVeilSr != null)
+            townSunsetVeilSr.sortingOrder = -405; // Di atas tanah/jalan (-435..-416), di bawah semua karakter (-361..+450)
 
         float t = 0f;
         while (t < duration)
@@ -2633,6 +3217,209 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (playerCol != null) playerCol.enabled = prevCol;
     }
 
+    private void EnsureBanquetProps()
+    {
+        if (diningRoomRoot == null) return;
+        Transform dRoot = diningRoomRoot.transform;
+        Transform tbl = dRoot.Find("DiningTable_Royal");
+        if (tbl == null) return;
+
+        Vector3 tblPos = tbl.position;
+        diningTableProp = tbl.gameObject;
+        if (diningChairNW == null) diningChairNW = dRoot.Find("DiningChair_NW")?.gameObject;
+        if (diningChairNE == null) diningChairNE = dRoot.Find("DiningChair_NE")?.gameObject;
+        if (diningChairSW == null) diningChairSW = dRoot.Find("DiningChair_SW")?.gameObject;
+        if (diningChairSE == null) diningChairSE = dRoot.Find("DiningChair_SE")?.gameObject;
+
+        if (diningKingTr == null)
+        {
+            Transform tk = dRoot.Find("Dining_Raja_Aldric");
+            if (tk != null) { diningKingTr = tk; diningKingSr = tk.GetComponent<SpriteRenderer>(); diningKingYs = tk.GetComponent<YSortSprite>(); }
+            else diningKingTr = SpawnDiningMonarch(dRoot, "Dining_Raja_Aldric",
+                (rajaSitFrames != null && rajaSitFrames.Length > 0) ? rajaSitFrames[0] : rajaSitIdleSpr,
+                new Vector2(-1.00f, 1.72f), out diningKingSr, out diningKingYs);
+        }
+        if (diningQueenTr == null)
+        {
+            Transform tq = dRoot.Find("Dining_Ratu_Sylvia");
+            if (tq != null) { diningQueenTr = tq; diningQueenSr = tq.GetComponent<SpriteRenderer>(); diningQueenYs = tq.GetComponent<YSortSprite>(); }
+            else diningQueenTr = SpawnDiningMonarch(dRoot, "Dining_Ratu_Sylvia",
+                (ratuSitFrames != null && ratuSitFrames.Length > 0) ? ratuSitFrames[0] : ratuSitIdleSpr,
+                new Vector2( 1.00f, 1.72f), out diningQueenSr, out diningQueenYs);
+        }
+
+        if (banquetBreakfastProp == null && sprTableBreakfast != null)
+        {
+            var go = new GameObject("TableSpread_Breakfast");
+            go.transform.SetParent(dRoot, false);
+            go.transform.position = new Vector3(tblPos.x, tblPos.y + 0.12f, 0f);
+            float sc = 3.50f / Mathf.Max(0.1f, sprTableBreakfast.bounds.size.x);
+            go.transform.localScale = new Vector3(sc, sc, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprTableBreakfast;
+            var ys = go.AddComponent<YSortSprite>();
+            ys.Configure(-0.95f, 24, false);
+            banquetBreakfastProp = go;
+        }
+        if (banquetDinnerProp == null && sprTableDinner != null)
+        {
+            var go = new GameObject("TableSpread_Dinner");
+            go.transform.SetParent(dRoot, false);
+            go.transform.position = new Vector3(tblPos.x, tblPos.y + 0.12f, 0f);
+            float sc = 3.54f / Mathf.Max(0.1f, sprTableDinner.bounds.size.x);
+            go.transform.localScale = new Vector3(sc, sc, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprTableDinner;
+            var ys = go.AddComponent<YSortSprite>();
+            ys.Configure(-0.95f, 24, false);
+            banquetDinnerProp = go;
+        }
+
+        // Oleh-oleh dari Kota Asteria diletakkan di meja sisi barat Ruang Tahta saat sore hari
+        Transform hallParent = (interiorRoot != null ? (interiorRoot.transform.Find("WestWing_BanquetAndLibrary") ?? interiorRoot.transform) : null);
+        if (hallParent != null && palaceGiftBreadProp == null && sprGiftBreadBasket != null)
+        {
+            var go = new GameObject("PalaceGift_BreadBasket");
+            go.transform.SetParent(hallParent, false);
+            go.transform.position = new Vector3(-13.25f, -3.55f, 0f);
+            float sc = 0.85f / Mathf.Max(0.1f, sprGiftBreadBasket.bounds.size.x);
+            go.transform.localScale = new Vector3(sc, sc, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprGiftBreadBasket;
+            var ys = go.AddComponent<YSortSprite>();
+            ys.Configure(-0.95f, 6, false);
+            palaceGiftBreadProp = go;
+        }
+        if (hallParent != null && palaceGiftRibbonProp == null && sprGiftRibbonBox != null)
+        {
+            var go = new GameObject("PalaceGift_RibbonBox");
+            go.transform.SetParent(hallParent, false);
+            go.transform.position = new Vector3(-11.95f, -3.55f, 0f);
+            float sc = 0.72f / Mathf.Max(0.1f, sprGiftRibbonBox.bounds.size.x);
+            go.transform.localScale = new Vector3(sc, sc, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprGiftRibbonBox;
+            var ys = go.AddComponent<YSortSprite>();
+            ys.Configure(-0.95f, 6, false);
+            palaceGiftRibbonProp = go;
+        }
+    }
+
+    private void SyncInteriorForCurrentStep()
+    {
+        EnsureBanquetProps();
+        EnsureRoyalThroneMonarchs();
+
+        bool showBreakfast = (storyStep == 1);
+        bool showDinner    = (storyStep == 6 || storyStep == 7);
+        if (banquetBreakfastProp != null) banquetBreakfastProp.SetActive(showBreakfast);
+        if (banquetDinnerProp != null)    banquetDinnerProp.SetActive(showDinner);
+
+        if (palaceGiftBreadProp != null)  palaceGiftBreadProp.SetActive(hasGiftBread && storyStep >= 4);
+        if (palaceGiftRibbonProp != null) palaceGiftRibbonProp.SetActive(hasGiftRibbon && storyStep >= 4);
+
+        if (interiorBackdropSr != null)
+        {
+            interiorBackdropSr.color = isEveningDinner
+                ? new Color(0.018f, 0.010f, 0.042f, 1f)
+                : new Color(0.03f, 0.015f, 0.06f, 1f);
+        }
+
+        // Raja & Ratu berada di Ruang Makan (Area5) hanya saat sedang menanti sarapan (step 1) atau makan malam (step 6).
+        // Di luar jam makan, keduanya duduk tenang dan rapi di Singgasana Ruang Tahta (Area2).
+        bool waitingInDining = (storyStep == 1 || storyStep == 6);
+        kingQueenMealMode = waitingInDining;
+        kingQueenStanding = false;
+        kingQueenDefending = false;
+        isRoyalTalking = false;
+
+        if (diningKingTr != null)
+        {
+            diningKingTr.gameObject.SetActive(waitingInDining);
+            diningKingTr.position = new Vector3(-1.00f, 1.72f, 0f);
+            diningKingTr.localRotation = Quaternion.identity;
+            diningKingTr.localScale = kingQueenScale;
+            if (diningKingSr != null) diningKingSr.color = Color.white;
+            if (diningKingYs != null) diningKingYs.Configure(-0.90f, 36, true);
+        }
+        if (diningQueenTr != null)
+        {
+            diningQueenTr.gameObject.SetActive(waitingInDining);
+            diningQueenTr.position = new Vector3(1.00f, 1.72f, 0f);
+            diningQueenTr.localRotation = Quaternion.identity;
+            diningQueenTr.localScale = kingQueenScale;
+            if (diningQueenSr != null) diningQueenSr.color = Color.white;
+            if (diningQueenYs != null) diningQueenYs.Configure(-0.90f, 36, true);
+        }
+
+        if (kingNpcTr != null)
+        {
+            kingNpcTr.gameObject.SetActive(!waitingInDining);
+            kingNpcTr.position = kingThroneSitPos;
+            kingNpcTr.localRotation = Quaternion.identity;
+            kingNpcTr.localScale = kingQueenScale;
+        }
+        if (queenNpcTr != null)
+        {
+            queenNpcTr.gameObject.SetActive(!waitingInDining);
+            queenNpcTr.position = queenThroneSitPos;
+            queenNpcTr.localRotation = Quaternion.identity;
+            queenNpcTr.localScale = kingQueenScale;
+        }
+        if (kingNpcYs != null)  kingNpcYs.Configure(-0.90f, 18, true);
+        if (queenNpcYs != null) queenNpcYs.Configure(-0.90f, 18, true);
+
+        AnimateKingAndQueen();
+        AnimateDiningMonarchs();
+    }
+
+    private IEnumerator TransitionCourtyardToTownRoutine()
+    {
+        isCutscene = true;
+        moveInput = Vector2.zero;
+        if (playerRb != null) playerRb.velocity = Vector2.zero;
+
+        PlayOneShotClip(sfxDoor, 0.65f, 1.0f);
+        yield return WalkThroughDoorStepRoutine(new Vector2(0f, -0.58f), 0.22f);
+        yield return FadeScreenRoutine(0f, 1f, 0.42f);
+
+        SetZoneActive(0, instant: false);
+        Vector2 arrivePos = new Vector2(townEastGateDoorPos.x, townEastGateDoorPos.y - 3.05f);
+        playerTr.position = new Vector3(arrivePos.x, arrivePos.y, 0f);
+        lastFacing = Vector2.down;
+        playerDir = 0;
+        UpdateKidSpriteDirection(lastFacing);
+
+        if (eloraTr != null)
+        {
+            eloraTr.gameObject.SetActive(true);
+            eloraTr.position = new Vector3(arrivePos.x + 0.95f, arrivePos.y + 0.10f, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(0.95f, 0.0f);
+            eloraDir = 0;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[0][0]; eloraSr.flipX = false; }
+            if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
+        }
+
+        if (mainCam != null)
+            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 0);
+
+        yield return FadeScreenRoutine(1f, 0f, 0.45f);
+
+        if (storyStep < 3) storyStep = 3;
+        if (!hasOpenedMarketInTown)
+        {
+            hasOpenedMarketInTown = true;
+            yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(new[]
+            {
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Yeay! Kita sudah keluar ke Kota Asteria! Ayo jalan-jalan ke pasar, mampir ke Toko Roti & Butik Bunga buat jajan, makan, dan beli oleh-oleh sebelum sore!", null, "Kota Asteria", ColElora, isFlashbackTint: false, voicePitch: 1.24f),
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Ayo, Tuan Putri. Jangan lupa janji kita pada Ayahanda—harus kembali ke istana sebelum langit gelap.", null, "Kota Asteria", ColAether, isFlashbackTint: false, voicePitch: 1.14f)
+            });
+        }
+        SetObjectiveText("Jelajahi Kota & Toko, jajan/makan & beli oleh-oleh (Roti & Pita)");
+        isCutscene = false;
+    }
+
     private IEnumerator TransitionTownToCourtyardRoutine()
     {
         isCutscene = true;
@@ -2662,12 +3449,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
         }
 
+        if (gateBeaconMarker != null) gateBeaconMarker.SetActive(storyStep >= 4);
         if (mainCam != null)
             mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 1);
 
         yield return FadeScreenRoutine(1f, 0f, 0.48f);
 
-        SetObjectiveText("Jelajahi Halaman Istana menuju Lapangan Latihan");
+        SetObjectiveText("Langit mulai senja! Masuk ke Dalam Istana lewat Gerbang Utara");
         isCutscene = false;
     }
 
@@ -2685,9 +3473,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         SetZoneActive(2, instant: false);
         if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
-        kingQueenStanding = false;
-        EnsureRoyalThroneMonarchs();
-        AnimateKingAndQueen();
+        SyncInteriorForCurrentStep();
         playerTr.position = new Vector3(interiorSpawnPos.x, interiorSpawnPos.y, 0f);
         lastFacing = Vector2.up;
         playerDir = 3;
@@ -2709,7 +3495,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         yield return FadeScreenRoutine(1f, 0f, 0.45f);
 
-        SetObjectiveText("Susuri lorong istana & temui Ayahanda Raja & Ibunda Ratu");
+        SetObjectiveText(storyStep >= 5 ? "Naik tangga ke Lantai Atas" : "Temui Ayahanda Raja & Ibunda Ratu di Ruang Tahta");
         isCutscene = false;
     }
 
@@ -2734,12 +3520,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
             eloraFollowingPlayer = true;
             eloraDir = 0;
         }
-        if (gateBeaconMarker != null) gateBeaconMarker.SetActive(true);
+        if (courtyardSouthMarker != null) courtyardSouthMarker.SetActive(storyStep == 2);
+        if (gateBeaconMarker != null) gateBeaconMarker.SetActive(storyStep >= 4);
         if (mainCam != null)
             mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 1);
 
         yield return FadeScreenRoutine(1f, 0f, 0.35f);
-        SetObjectiveText("Masuk kembali lewat Gerbang Istana di Utara");
+        SetObjectiveText(storyStep == 2
+            ? "Keluar lewat Gerbang Selatan Halaman menuju Kota Asteria"
+            : "Masuk kembali lewat Gerbang Istana di Utara");
         isCutscene = false;
     }
 
@@ -2775,7 +3564,9 @@ public class ChildhoodFlashbackController : MonoBehaviour
             mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 3);
 
         yield return FadeScreenRoutine(1f, 0f, 0.38f);
-        SetObjectiveText("Jelajahi Lorong Istana, Kamar Aether (Kiri) & Kamar Elora (Kanan)");
+        SetObjectiveText(storyStep == 5
+            ? "Masuk ke kamarmu & beristirahat di ranjang [E] hingga jam makan malam"
+            : "Jelajahi Lorong Istana, Kamar Aether (Kiri) & Kamar Elora (Kanan)");
         isCutscene = false;
     }
 
@@ -2790,9 +3581,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         SetZoneActive(2, instant: false);
         if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
-        kingQueenStanding = false;
-        EnsureRoyalThroneMonarchs();
-        AnimateKingAndQueen();
+        SyncInteriorForCurrentStep();
 
         playerTr.position = new Vector3(interiorFromStairPos.x, interiorFromStairPos.y, 0f);
         lastFacing = Vector2.down;
@@ -2813,7 +3602,93 @@ public class ChildhoodFlashbackController : MonoBehaviour
             mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 2);
 
         yield return FadeScreenRoutine(1f, 0f, 0.38f);
-        SetObjectiveText(storyStep >= 7 ? "Nikmati istana & ruang perjamuan, atau tekan [E] di Tahta" : "Temui Ayahanda Raja & Ibunda Ratu di Singgasana");
+        SetObjectiveText(storyStep == 1
+            ? "Masuk Pintu Sayap Barat ke Ruang Makan Keluarga (Sarapan)"
+            : (storyStep == 6
+                ? "Masuk Pintu Sayap Barat ke Ruang Makan Keluarga (Makan Malam)"
+                : "Jelajahi istana atau temui Raja & Ratu"));
+        isCutscene = false;
+    }
+
+    private IEnumerator TransitionInteriorToDiningRoutine()
+    {
+        isCutscene = true;
+        moveInput = Vector2.zero;
+        if (playerRb != null) playerRb.velocity = Vector2.zero;
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+        if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
+
+        PlayOneShotClip(sfxDoor, 0.58f, 1.02f);
+        yield return WalkThroughDoorStepRoutine(new Vector2(0f, 0.58f), 0.22f);
+        yield return FadeScreenRoutine(0f, 1f, 0.34f);
+
+        SetZoneActive(5, instant: false);
+        SyncInteriorForCurrentStep();
+        playerTr.position = new Vector3(diningRoomSpawnPos.x, diningRoomSpawnPos.y, 0f);
+        lastFacing = Vector2.left;
+        playerDir = 1;
+        UpdateKidSpriteDirection(lastFacing);
+
+        if (eloraTr != null)
+        {
+            eloraTr.gameObject.SetActive(true);
+            eloraTr.position = new Vector3(diningRoomSpawnPos.x + 0.85f, diningRoomSpawnPos.y, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(0.85f, 0.0f);
+            eloraDir = 1;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[1][0]; eloraSr.flipX = false; }
+        }
+
+        if (mainCam != null)
+            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 5);
+
+        yield return FadeScreenRoutine(1f, 0f, 0.34f);
+        SetObjectiveText(storyStep == 1
+            ? "Hampiri Ayahanda & Ibunda di Meja Sarapan"
+            : (storyStep == 6
+                ? "Hampiri Ayahanda & Ibunda di Meja Makan Malam"
+                : "Jelajahi Ruang Makan Keluarga atau keluar ke Ruang Tahta"));
+        isCutscene = false;
+    }
+
+    private IEnumerator TransitionDiningToInteriorRoutine()
+    {
+        isCutscene = true;
+        moveInput = Vector2.zero;
+        if (playerRb != null) playerRb.velocity = Vector2.zero;
+        if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+        if (npcTalkPrompt != null) npcTalkPrompt.SetActive(false);
+
+        PlayOneShotClip(sfxDoor, 0.58f, 0.98f);
+        yield return WalkThroughDoorStepRoutine(new Vector2(0.65f, 0f), 0.22f);
+        yield return FadeScreenRoutine(0f, 1f, 0.34f);
+
+        SetZoneActive(2, instant: false);
+        SyncInteriorForCurrentStep();
+        playerTr.position = new Vector3(diningReturnHallPos.x, diningReturnHallPos.y, 0f);
+        lastFacing = Vector2.down;
+        playerDir = 0;
+        UpdateKidSpriteDirection(lastFacing);
+
+        if (eloraTr != null)
+        {
+            eloraTr.gameObject.SetActive(true);
+            eloraTr.position = new Vector3(diningReturnHallPos.x + 0.90f, diningReturnHallPos.y + 0.15f, 0f);
+            eloraFollowingPlayer = true;
+            eloraFlankOffset = new Vector2(0.90f, 0.15f);
+            eloraDir = 0;
+            if (eloraSr != null && eloraDirs != null) { eloraSr.sprite = eloraDirs[0][0]; eloraSr.flipX = false; }
+        }
+
+        if (mainCam != null)
+            mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 2);
+
+        yield return FadeScreenRoutine(1f, 0f, 0.34f);
+        SetObjectiveText(storyStep == 2
+            ? "Keluar lewat Pintu Selatan Istana & Halaman menuju Kota Asteria"
+            : (storyStep == 7
+                ? "Jalan menuju Tangga Timur untuk beristirahat ke Kamar Atas"
+                : "Jelajahi istana atau temui Raja & Ratu"));
         isCutscene = false;
     }
 
@@ -2890,12 +3765,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
             mainCam.transform.position = ComputeClampedCameraTarget(playerTr.position, 0);
 
         yield return FadeScreenRoutine(1f, 0f, 0.26f);
-        if (storyStep >= 2)
-            SetObjectiveText("Menuju Gerbang Utara untuk pulang ke Istana");
-        else if (storyStep == 1)
-            SetObjectiveText("Jelajahi toko & pasar kota atau berjalan ke Taman Bangsawan di Utara");
+        if (storyStep >= 4)
+            SetObjectiveText("Cepat pulang ke Istana lewat Gerbang Utara sebelum gelap!");
         else
-            SetObjectiveText("Jalan-jalan bersama Elora menuju Alun-Alun Tengah");
+            SetObjectiveText("Jelajahi toko & pasar kota, jajan/makan & beli oleh-oleh (Roti & Pita)");
         isCutscene = false;
     }
 
@@ -2907,52 +3780,37 @@ public class ChildhoodFlashbackController : MonoBehaviour
         isCutscene = true;
         eloraFollowingPlayer = false;
 
-        Coroutine enterWalk = StartCoroutine(MoveDuoTogetherRoutine(
-            townSpawnPos + new Vector2(-0.35f, 1.25f),
-            townSpawnPos + new Vector2(0.55f, 1.25f),
-            2.0f,
-            Vector2.up));
         yield return FadeScreenRoutine(1f, 0f, 0.68f);
-        yield return enterWalk;
-        FaceEachOther();
 
         var ui = StoryDialogueUI.EnsureInstance();
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
             new StoryDialogueUI.DialogueLine(
-                "Putri Elora",
-                "Akhirnya kita boleh keluar istana seharian, Kak Aether! Udara kota siang ini segar sekali, dan bau rotinya sudah tercium sampai sini!",
-                null,
-                "Kota Asteria",
-                ColElora,
-                isFlashbackTint: false,
-                voicePitch: 1.26f),
-            new StoryDialogueUI.DialogueLine(
                 "Pangeran Aether",
-                "Jangan lari terlalu jauh ya, Elora. Hari ini Kota Asteria jadi taman bermain kita — yuk lihat alun-alun dan toko-tokonya!",
+                "Pagi yang tenang di dalam istana... Matahari sudah tinggi, tapi sepertinya Elora masih bersiap di kamarnya di sebelah timur.",
                 null,
-                "Kota Asteria",
+                "Kamar Pangeran Aether",
                 ColAether,
                 isFlashbackTint: false,
-                voicePitch: 1.15f)
+                voicePitch: 1.15f),
+            new StoryDialogueUI.DialogueLine(
+                "Pangeran Aether",
+                "Ayo keluar kamar dan jemput Elora dulu, lalu kita turun bersama ke Ruang Makan Keluarga untuk sarapan pagi bersama Ayahanda dan Ibunda.",
+                null,
+                "Kamar Pangeran Aether",
+                ColAether,
+                isFlashbackTint: false,
+                voicePitch: 1.14f)
         }, onLineStarted: idx =>
         {
-            if (idx == 0 && eloraTr != null)
-            {
-                ShowActorEmote(true, sprEloraOverHappy);
-                SpawnFloatingWorldText(eloraTr.position + new Vector3(0f, 1.32f, 0f), "+", new Color(1.0f, 0.88f, 0.56f, 1f), 3.4f, 0.70f, 0.42f, null);
-                StartCoroutine(PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.20f, 0.25f));
-            }
-            else if (idx == 1)
-            {
-                ShowActorEmote(false, sprAetherOverSmile);
-            }
+            if (idx == 0) ShowActorEmote(false, sprAetherOverSmile);
+            else if (idx == 1) ShowActorEmote(false, sprAetherOverPoint);
         });
 
         ClearActorEmotes();
-        eloraFollowingPlayer = true;
-        eloraFlankOffset = new Vector2(0.90f, 0.0f);
-        SetObjectiveText("Jalan-jalan bersama Elora menuju Alun-Alun Tengah");
+        eloraFollowingPlayer = false;
+        if (eloraPromptMarker != null) eloraPromptMarker.SetActive(true);
+        SetObjectiveText("Keluar kamar & jemput Putri Elora di Kamar Timur");
         isCutscene = false;
     }
 
@@ -2977,11 +3835,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (g == null || !g.gameObject.activeInHierarchy) continue;
             Color c = g.color;
             bool inTownDay = activeZone == 0 && !townIsSunset;
+            bool inTownSunset = activeZone == 0 && townIsSunset;
             c.a = inTownDay
                 ? 0.08f + 0.04f * Mathf.Sin(t * 2.5f + i)
-                : 0.28f + 0.14f * Mathf.Sin(t * 3.1f + i * 1.4f);
+                : (inTownSunset
+                    ? 0.44f + 0.16f * Mathf.Sin(t * 3.4f + i * 1.1f)
+                    : 0.30f + 0.14f * Mathf.Sin(t * 3.1f + i * 1.4f));
             g.color = c;
         }
+        UpdateZoneAmbienceAudio();
 
         for (int i = 0; i < riftSpins.Count; i++)
         {
@@ -2998,16 +3860,39 @@ public class ChildhoodFlashbackController : MonoBehaviour
             townGateBeaconMarker.transform.position = new Vector3(townEastGateDoorPos.x, townEastGateDoorPos.y + 1.45f + Mathf.Sin(t * 3.5f) * 0.10f, p.z);
         }
 
-        if (gateBeaconMarker != null && gateBeaconMarker.activeInHierarchy)
+        if (courtyardSouthMarker != null && activeZone == 1)
         {
-            Vector3 p = gateBeaconMarker.transform.position;
-            gateBeaconMarker.transform.position = new Vector3(castleKeepDoorPos.x, castleKeepDoorPos.y + 1.35f + Mathf.Sin(t * 3.5f) * 0.10f, p.z);
+            bool showSouth = (storyStep == 2);
+            if (courtyardSouthMarker.activeSelf != showSouth) courtyardSouthMarker.SetActive(showSouth);
+            if (showSouth)
+                courtyardSouthMarker.transform.position = new Vector3(0f, -6.45f + Mathf.Sin(t * 3.5f) * 0.10f, 0f);
+        }
+
+        if (gateBeaconMarker != null && activeZone == 1)
+        {
+            bool showNorth = (storyStep >= 4);
+            if (gateBeaconMarker.activeSelf != showNorth) gateBeaconMarker.SetActive(showNorth);
+            if (showNorth)
+            {
+                Vector3 p = gateBeaconMarker.transform.position;
+                gateBeaconMarker.transform.position = new Vector3(castleKeepDoorPos.x, castleKeepDoorPos.y + 1.35f + Mathf.Sin(t * 3.5f) * 0.10f, p.z);
+            }
         }
 
         if (stairUpMarker != null && activeZone == 2)
         {
             Vector3 p = stairUpMarker.transform.position;
             stairUpMarker.transform.position = new Vector3(stairUpPos.x, stairUpPos.y + 1.50f + Mathf.Sin(t * 3.2f) * 0.08f, p.z);
+        }
+
+        if (diningEnterMarker != null && activeZone == 2)
+        {
+            diningEnterMarker.transform.position = new Vector3(diningEntranceDoorPos.x, 6.10f + Mathf.Sin(t * 3.2f) * 0.08f, 0f);
+        }
+
+        if (diningExitMarker != null && activeZone == 5)
+        {
+            diningExitMarker.transform.position = new Vector3(8.55f, 1.35f + Mathf.Sin(t * 3.2f) * 0.08f, 0f);
         }
 
         if (stairDownMarker != null && activeZone == 3)
@@ -3031,6 +3916,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         AnimateEnvironmentAmbience();
         AnimateParkedCarriagesAndKusirs(Time.deltaTime);
         if (activeZone == 2) AnimateKingAndQueen();
+        if (activeZone == 5) AnimateDiningMonarchs();
         UpdateCarriageDustEffects(Time.deltaTime);
 
         if (Input.GetKeyDown(KeyCode.Escape) && !isCutscene)
@@ -3163,8 +4049,20 @@ public class ChildhoodFlashbackController : MonoBehaviour
             }
             else if (!isMoving && !playerNear && n.workFrames != null && n.workFrames.Length >= 2)
             {
-                int wf = Mathf.FloorToInt(Mathf.Max(0f, phase) * 2.1f) & 1;
+                int stepIdx = Mathf.FloorToInt(Mathf.Max(0f, phase) * 2.1f);
+                int wf = stepIdx & 1;
                 n.sr.sprite = n.workFrames[wf];
+                n.sr.flipX = false;
+                if (n.id == "ShopNPC_4" && activeZone == 4 && activeShopIndex == 4 && wf == 1 && lastBlacksmithStrikeIdx != stepIdx && !isCutscene)
+                {
+                    lastBlacksmithStrikeIdx = stepIdx;
+                    PlayOneShotClip(sfxAnvil, 0.16f, 0.96f + (stepIdx % 2) * 0.08f);
+                }
+            }
+            else if (!isMoving && !playerNear && !n.isGuard && n.actionIdleFrames != null && n.actionIdleFrames.Length > 0 && Mathf.Sin(phase * 0.85f) > 0.35f)
+            {
+                int af = Mathf.FloorToInt(Mathf.Max(0f, phase) * 2.4f) % n.actionIdleFrames.Length;
+                n.sr.sprite = n.actionIdleFrames[af];
                 n.sr.flipX = false;
             }
             else
@@ -3293,6 +4191,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             var s = interactiveSeats[i];
             if (s.zone != activeZone || s.root == null || !s.root.gameObject.activeInHierarchy) continue;
+            if (s.seatKind == "banquet" && (storyStep == 1 || storyStep == 6)) continue;
             float d = Vector2.Distance(pPos, s.root.position);
             if (d <= s.interactRadius && d < bestDist)
             {
@@ -3459,11 +4358,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
         rideableCarriages.Clear();
         ambientProps.Clear();
 
-        ambFlagRoyalFrames     = LoadSpritePair("Story/Childhood/Env/flag_royal_1",     "Story/Childhood/Env/flag_royal_2");
-        ambFortBrazierFrames   = LoadSpritePair("Story/Childhood/Town/fort_brazier_1",  "Story/Childhood/Town/fort_brazier_2");
-        vfxFireOrangeFrames    = LoadSpriteSeries("Env", "vfx_fire_orange",  3, null);
-        vfxFirePurpleFrames    = LoadSpriteSeries("Env", "vfx_fire_purple",  3, null);
-        vfxWaterSplashFrames   = LoadSpriteSeries("Env", "vfx_water_splash", 3, null);
+        ambFlagRoyalFrames      = LoadSpritePair("Story/Childhood/Env/flag_royal_1",     "Story/Childhood/Env/flag_royal_2");
+        ambFortBrazierFrames    = LoadSpritePair("Story/Childhood/Town/fort_brazier_1",  "Story/Childhood/Town/fort_brazier_2");
+        vfxFireOrangeFrames     = LoadSpriteSeries("Env", "vfx_fire_orange",     3, null);
+        vfxFirePurpleFrames     = LoadSpriteSeries("Env", "vfx_fire_purple",     3, null);
+        vfxWaterSplashFrames    = LoadSpriteSeries("Env", "vfx_water_splash",    3, null);
+        vfxWaterRippleFrames    = LoadSpriteSeries("Env", "vfx_water_ripple",    3, null);
+        vfxWallTorchFrames      = LoadSpriteSeries("Env", "vfx_wall_torch",      3, null);
+        vfxButterflyPetalFrames = LoadSpriteSeries("Env", "vfx_butterfly_petal", 3, null);
 
         if (actionPromptMarker == null)
         {
@@ -3480,6 +4382,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         ScanZoneInteractives(interiorRoot, 2);
         ScanZoneInteractives(upperFloorRoot, 3);
         ScanZoneInteractives(shopsRoot, 4);
+        ScanZoneInteractives(diningRoomRoot, 5);
         PairNearbySingleStools();
         EnsureRoyalThroneMonarchs();
         if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
@@ -3510,6 +4413,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 a.singleSeat = false;
                 bestPartner.singleSeat = false;
                 Vector2 deltaAB = (Vector2)bestPartner.root.position - (Vector2)a.root.position;
+                bool aOnLeft = deltaAB.x >= 0f;
+                a.aetherSitDir = aOnLeft ? 2 : 1;
+                a.eloraSitDir  = aOnLeft ? 1 : 2;
+                bestPartner.aetherSitDir = aOnLeft ? 1 : 2;
+                bestPartner.eloraSitDir  = aOnLeft ? 2 : 1;
                 a.eloraOffset = deltaAB + bestPartner.aetherOffset;
                 bestPartner.eloraOffset = -deltaAB + a.aetherOffset;
                 a.seatKind = "cafe_table";
@@ -3603,6 +4511,27 @@ public class ChildhoodFlashbackController : MonoBehaviour
             ovPos = new Vector3(0f, isNoble ? 0.12f : 0.16f, 0f);
             ovScale = isNoble ? new Vector3(0.30f, 0.25f, 1f) : new Vector3(0.36f, 0.30f, 1f);
         }
+        else if (sprKey == "water_moat")
+        {
+            kind = AmbientAnimKind.WaterShimmer;
+            ovFrames = vfxWaterRippleFrames;
+            ovPos = new Vector3(0f, 0.0f, 0f);
+            ovScale = new Vector3(0.42f, 0.34f, 1f);
+        }
+        else if (sprKey == "lux_wall_torch" || sprKey == "lux_wall_sconce")
+        {
+            kind = AmbientAnimKind.FlameFlicker;
+            ovFrames = vfxWallTorchFrames ?? vfxFireOrangeFrames;
+            ovPos = new Vector3(0f, 0.16f, 0f);
+            ovScale = new Vector3(0.24f, 0.24f, 1f);
+        }
+        else if (sprKey == "tree_wisteria_large")
+        {
+            kind = AmbientAnimKind.PetalFloat;
+            ovFrames = vfxButterflyPetalFrames;
+            ovPos = new Vector3(0.18f, -0.35f, 0f);
+            ovScale = new Vector3(0.34f, 0.34f, 1f);
+        }
         else
         {
             return;
@@ -3648,9 +4577,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
             float p = Mathf.Max(0f, t + a.phase);
             if (a.vfxOverlaySr != null && a.vfxFrames != null && a.vfxFrames.Length > 0)
             {
-                int vf = Mathf.FloorToInt(p * (a.kind == AmbientAnimKind.FountainWater ? 4.8f : 6.4f)) % a.vfxFrames.Length;
+                float fps = a.kind == AmbientAnimKind.PetalFloat ? 3.2f : ((a.kind == AmbientAnimKind.FountainWater || a.kind == AmbientAnimKind.WaterShimmer) ? 4.4f : 6.4f);
+                int vf = Mathf.FloorToInt(p * fps) % a.vfxFrames.Length;
                 a.vfxOverlaySr.sprite = a.vfxFrames[vf];
-                a.vfxOverlaySr.sortingOrder = a.sr.sortingOrder + 2;
+                a.vfxOverlaySr.sortingOrder = a.kind == AmbientAnimKind.WaterShimmer ? (a.sr.sortingOrder + 1) : (a.sr.sortingOrder + 2);
+                if (a.kind == AmbientAnimKind.PetalFloat)
+                {
+                    a.vfxOverlaySr.transform.localPosition = new Vector3(
+                        Mathf.Sin(p * 1.15f) * 0.24f,
+                        -0.28f + Mathf.Cos(p * 1.45f) * 0.14f,
+                        0f);
+                }
             }
 
             if (a.kind == AmbientAnimKind.FlagWind)
@@ -3750,7 +4687,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private void AnimateKingAndQueen()
     {
-        if (kingNpcTr == null || queenNpcTr == null) return;
+        if (isThroneMonarchsWalking || kingNpcTr == null || queenNpcTr == null) return;
         float ph = idleAnimPhase;
         int f = ((int)(ph * 1.4f)) % 2;
 
@@ -3770,8 +4707,20 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         if (kingQueenStanding)
         {
-            if (kingNpcSr != null && rajaActionStandSpr != null)  kingNpcSr.sprite  = rajaActionStandSpr;
-            if (queenNpcSr != null && ratuActionSceptSpr != null) queenNpcSr.sprite = ratuActionSceptSpr;
+            if (kingNpcSr != null)
+            {
+                if (rajaActionAllFrames != null && rajaActionAllFrames.Length > 0)
+                    kingNpcSr.sprite = rajaActionAllFrames[Mathf.FloorToInt(Mathf.Max(0f, ph) * 1.4f) % rajaActionAllFrames.Length];
+                else if (rajaActionStandSpr != null)
+                    kingNpcSr.sprite = rajaActionStandSpr;
+            }
+            if (queenNpcSr != null)
+            {
+                if (ratuActionAllFrames != null && ratuActionAllFrames.Length > 0)
+                    queenNpcSr.sprite = ratuActionAllFrames[Mathf.FloorToInt(Mathf.Max(0f, ph + 0.5f) * 1.4f) % ratuActionAllFrames.Length];
+                else if (ratuActionSceptSpr != null)
+                    queenNpcSr.sprite = ratuActionSceptSpr;
+            }
             float bK = Mathf.Sin(ph * 2.1f);
             float bQ = Mathf.Sin(ph * 2.1f + 1.2f);
             kingNpcTr.localScale  = new Vector3(kingQueenScale.x * (1f - bK * 0.015f), kingQueenScale.y * (1f + bK * 0.024f), 1f);
@@ -3782,8 +4731,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (!isRoyalTalking)
         {
             // Duduk diam tenang saat tidak diajak berbicara / tidak dalam narasi
-            if (kingNpcSr != null && rajaSitIdleSpr != null) kingNpcSr.sprite = rajaSitIdleSpr;
-            if (queenNpcSr != null && ratuSitIdleSpr != null) queenNpcSr.sprite = ratuSitIdleSpr;
+            if (kingNpcSr != null) kingNpcSr.sprite = (kingQueenMealMode && rajaSitFrames != null && rajaSitFrames.Length > 0) ? rajaSitFrames[0] : rajaSitIdleSpr;
+            if (queenNpcSr != null) queenNpcSr.sprite = (kingQueenMealMode && ratuSitFrames != null && ratuSitFrames.Length > 0) ? ratuSitFrames[0] : ratuSitIdleSpr;
             kingNpcTr.localScale  = kingQueenScale;
             queenNpcTr.localScale = kingQueenScale;
             return;
@@ -3798,6 +4747,34 @@ public class ChildhoodFlashbackController : MonoBehaviour
         float talkQ = Mathf.Sin(ph * 2.6f + 1.2f);
         kingNpcTr.localScale  = new Vector3(kingQueenScale.x * (1f - talkK * 0.014f), kingQueenScale.y * (1f + talkK * 0.022f), 1f);
         queenNpcTr.localScale = new Vector3(kingQueenScale.x * (1f - talkQ * 0.014f), kingQueenScale.y * (1f + talkQ * 0.022f), 1f);
+    }
+
+    private void AnimateDiningMonarchs()
+    {
+        if (isParentsWalkingOut || diningKingTr == null || diningQueenTr == null) return;
+        if (!diningKingTr.gameObject.activeInHierarchy && !diningQueenTr.gameObject.activeInHierarchy) return;
+
+        float ph = idleAnimPhase;
+        int f = ((int)(ph * 1.4f)) % 2;
+
+        if (!isRoyalTalking)
+        {
+            if (diningKingSr != null && rajaSitFrames != null && rajaSitFrames.Length > 0) diningKingSr.sprite = rajaSitFrames[0];
+            if (diningQueenSr != null && ratuSitFrames != null && ratuSitFrames.Length > 0) diningQueenSr.sprite = ratuSitFrames[0];
+            diningKingTr.localScale  = kingQueenScale;
+            diningQueenTr.localScale = kingQueenScale;
+            return;
+        }
+
+        if (diningKingSr != null && rajaSitFrames != null && rajaSitFrames.Length > 0)
+            diningKingSr.sprite = rajaSitFrames[f % rajaSitFrames.Length];
+        if (diningQueenSr != null && ratuSitFrames != null && ratuSitFrames.Length > 0)
+            diningQueenSr.sprite = ratuSitFrames[f % ratuSitFrames.Length];
+
+        float talkK = Mathf.Sin(ph * 2.6f);
+        float talkQ = Mathf.Sin(ph * 2.6f + 1.2f);
+        diningKingTr.localScale  = new Vector3(kingQueenScale.x * (1f - talkK * 0.014f), kingQueenScale.y * (1f + talkK * 0.022f), 1f);
+        diningQueenTr.localScale = new Vector3(kingQueenScale.x * (1f - talkQ * 0.014f), kingQueenScale.y * (1f + talkQ * 0.022f), 1f);
     }
 
     private void ScanZoneInteractives(GameObject zoneGo, int zoneIdx)
@@ -3846,6 +4823,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
                     interactRadius = 3.15f, orderDelta = 34, prompt = "[E] Duduk di Kursi Perjamuan", seatKind = "banquet"
                 });
             }
+            else if (sprKey == "table_dining_royal_bare")
+            {
+                interactiveSeats.Add(new InteractiveSeat {
+                    root = go.transform, zone = zoneIdx,
+                    aetherOffset = new Vector2(-1.00f, -0.68f), eloraOffset = new Vector2(1.00f, -0.68f),
+                    interactRadius = 3.35f, orderDelta = 26, aetherSitDir = 3, eloraSitDir = 3,
+                    prompt = "[E] Duduk di Kursi Makan Keluarga", seatKind = "banquet"
+                });
+            }
             else if (sprKey == "lux_bench_marble")
             {
                 interactiveSeats.Add(new InteractiveSeat {
@@ -3859,15 +4845,19 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
                     aetherOffset = new Vector2(-0.28f, 0.04f), eloraOffset = new Vector2(0.48f, 0.02f),
-                    interactRadius = 2.75f, orderDelta = 28, prompt = "[E] Duduk di Sofa Elora"
+                    interactRadius = 2.75f, orderDelta = 28, prompt = "[E] Duduk di Sofa Elora", seatKind = "sofa_elora"
                 });
             }
             else if (sprKey == "lux_tea_chairs")
             {
+                float teaScX = Mathf.Abs(go.transform.localScale.x);
+                float teaScY = Mathf.Abs(go.transform.localScale.y);
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-1.12f, 0.12f), eloraOffset = new Vector2(1.14f, 0.12f),
-                    interactRadius = 3.15f, orderDelta = 30, prompt = "[E] Duduk di Kursi Teh"
+                    aetherOffset = new Vector2(-0.335f * teaScX, -0.102f * teaScY + 0.31f),
+                    eloraOffset  = new Vector2( 0.430f * teaScX, -0.102f * teaScY + 0.31f),
+                    interactRadius = 3.15f, orderDelta = 30, aetherSitDir = 2, eloraSitDir = 1,
+                    prompt = "[E] Duduk di Kursi Teh", seatKind = "tea_set"
                 });
             }
             else if (sprKey == "lux_desk_study")
@@ -3875,14 +4865,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
                     aetherOffset = new Vector2(-0.14f, -0.22f), eloraOffset = new Vector2(1.85f, -0.42f),
-                    interactRadius = 2.85f, orderDelta = 28, singleSeat = true, prompt = "[E] Duduk di Meja Belajar"
+                    interactRadius = 2.85f, orderDelta = 28, singleSeat = true, aetherSitDir = 3,
+                    prompt = "[E] Duduk di Meja Belajar", seatKind = "study_desk"
                 });
             }
             else if (sprKey == "shop_stool_wood")
             {
                 interactiveSeats.Add(new InteractiveSeat {
                     root = go.transform, zone = zoneIdx,
-                    aetherOffset = new Vector2(-0.02f, 0.26f), eloraOffset = new Vector2(-0.10f, -0.82f),
+                    aetherOffset = new Vector2(0.0f, 0.22f), eloraOffset = new Vector2(-0.10f, -0.82f),
                     interactRadius = 2.15f, orderDelta = 26, singleSeat = true, prompt = "[E] Duduk di Bangku Kayu", seatKind = "stool"
                 });
             }
@@ -4212,6 +5203,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         else if (key == "throne_royal")       { off = new Vector2(0f, -0.28f); sz = new Vector2(0.76f, 0.36f); }
         else if (key == "alcove_dais")        { off = new Vector2(0f, -0.34f); sz = new Vector2(0.88f, 0.42f); }
         else if (key == "table_banquet_chairs") { off = new Vector2(0f, -0.14f); sz = new Vector2(0.84f, 0.34f); }
+        else if (key == "table_dining_royal_bare") { off = new Vector2(0f, -0.05f); sz = new Vector2(0.84f, 0.34f); }
+        else if (key == "chair_royal_front" || key == "chair_royal_back") { off = new Vector2(0f, -0.08f); sz = new Vector2(0.20f, 0.22f); }
         else if (key == "grand_stair_purple") { off = new Vector2(0f, -0.22f); sz = new Vector2(1.58f, 0.54f); }
         else if (key == "gate_ornate_lamps")  { off = new Vector2(0f, -0.10f); sz = new Vector2(1.34f, 0.38f); }
         else if (key.StartsWith("balustrade_fl_")) { off = new Vector2(0f, -0.06f); sz = new Vector2(0.64f, 0.28f); }
@@ -4296,6 +5289,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             playerRb.bodyType = RigidbodyType2D.Kinematic;
         }
         if (playerCol != null) playerCol.enabled = false;
+        eloraSeatedWithPlayer = eloraFollowingPlayer && eloraTr != null && eloraTr.gameObject.activeInHierarchy;
         eloraFollowingPlayer = false;
         seatReturnPos = playerTr.position;
 
@@ -4305,7 +5299,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Vector3 elTarget = seat.root.position + new Vector3(seat.eloraOffset.x, seat.eloraOffset.y, 0f);
 
         if (playerYs != null) playerYs.Configure(-0.55f, seat.orderDelta, true);
-        if (eloraYs != null)  eloraYs.Configure(-0.54f, seat.singleSeat ? 4 : seat.orderDelta - 1, true);
+        if (eloraSeatedWithPlayer && eloraYs != null) eloraYs.Configure(-0.54f, seat.singleSeat ? 4 : seat.orderDelta - 1, true);
 
         float dur = 0.24f;
         float elapsed = 0f;
@@ -4315,23 +5309,16 @@ public class ChildhoodFlashbackController : MonoBehaviour
             float u = Mathf.Clamp01(elapsed / dur);
             float hop = Mathf.Sin(u * Mathf.PI) * 0.42f;
             playerTr.position = Vector3.Lerp(aeStart, aeTarget, u) + new Vector3(0f, hop, 0f);
-            if (eloraTr != null) eloraTr.position = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, hop, 0f);
+            if (eloraSeatedWithPlayer && eloraTr != null) eloraTr.position = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, hop, 0f);
             yield return null;
         }
 
         playerTr.position = aeTarget;
-        if (eloraTr != null) eloraTr.position = elTarget;
-        playerDir = 0;
-        eloraDir = seat.singleSeat ? 1 : 0;
-        lastFacing = Vector2.down;
-        if (playerSr != null && aetherSitFrames != null) { playerSr.sprite = aetherSitFrames[0]; playerSr.flipX = false; }
-        if (eloraSr != null)
-        {
-            if (seat.singleSeat && eloraDirs != null && eloraDirs[1] != null)
-            { eloraSr.sprite = eloraDirs[1][0]; eloraSr.flipX = false; }
-            else if (eloraSitFrames != null)
-            { eloraSr.sprite = eloraSitFrames[0]; eloraSr.flipX = false; }
-        }
+        if (eloraSeatedWithPlayer && eloraTr != null) eloraTr.position = elTarget;
+        playerDir = Mathf.Clamp(seat.aetherSitDir, 0, 3);
+        if (eloraSeatedWithPlayer) eloraDir = seat.singleSeat ? 1 : Mathf.Clamp(seat.eloraSitDir, 0, 3);
+        lastFacing = playerDir == 1 ? Vector2.left : (playerDir == 2 ? Vector2.right : (playerDir == 3 ? Vector2.up : Vector2.down));
+        ApplySeatedSprites(seat, 0, 0);
 
         activeSeat = seat;
         isActionHop = false;
@@ -4344,6 +5331,21 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (seat == null) yield break;
         string loc = GetCurrentZoneDisplayName();
         StoryDialogueUI.DialogueLine[] lines = null;
+
+        if (!eloraSeatedWithPlayer)
+        {
+            if (seat.seatKind == "study_desk")
+            {
+                isCutscene = true;
+                if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
+                yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(new[] {
+                    new StoryDialogueUI.DialogueLine("Pangeran Aether", "Peta Asteria dan buku catatan belajarku masih terbuka rapi di meja. Sebaiknya aku segera menjemput Elora di kamarnya dulu.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+                });
+                actionLockUntil = Time.time + 0.25f;
+                isCutscene = false;
+            }
+            yield break;
+        }
 
         if ((seat.seatKind == "bench_city" || seat.seatKind == "cafe_table") && hasGiftBread && !hadBreadPicnic)
         {
@@ -4364,43 +5366,128 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 new StoryDialogueUI.DialogueLine("Pangeran Aether", "Istirahatlah sebentar di sini sebelum kita menghampiri Ayahanda & Ibunda di singgasana ya.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
             };
         }
+        else if (seat.seatKind == "tea_set" && !hadTeaMoment)
+        {
+            hadTeaMoment = true;
+            lines = new[] {
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Cangkir teh mawar ini hangat banget! Kalau besok kita ulang tahun bareng, kita harus minum teh sore di sini lagi ya, Kak!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.15f),
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Janji. Teh mawar dan satu piring kue madu dari toko Pak Bram selalu menunggu kita.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+            };
+        }
+        else if (seat.seatKind == "study_desk" && !hadStudyMoment)
+        {
+            hadStudyMoment = true;
+            lines = new[] {
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Kak Aether rajin banget sampai di kamar pun masih buka peta kerajaan...", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.15f),
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Biar kalau suatu hari kita jalan lebih jauh keluar kota, aku hafal setiap jalan pulang untuk membawamu kembali.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+            };
+        }
+        else if (seat.seatKind == "sofa_elora" && !hadSofaMoment)
+        {
+            hadSofaMoment = true;
+            lines = new[] {
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Sofa beledu ini empuknya nggak ada lawan! Duduk sini sebentar rasanya semua capek jalan keliling kota langsung hilang!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.15f),
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Santailah dulu, Tuan Putri. Hari ini kakimu pasti sudah melangkah ratusan langkah.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+            };
+        }
 
         if (lines == null) yield break;
+        UpdateMemoriesHUD();
         isCutscene = true;
         if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
         PlayOneShotClip(sfxChime, 0.42f, 1.12f);
 
-        GameObject breadGo = null;
-        Coroutine breadCo = null;
-        if (seat.seatKind == "bench_city" && duoEatBreadFrames != null && duoEatBreadFrames.Length > 0 && duoEatBreadFrames[0] != null)
+        Sprite[] vigFrames = null;
+        Vector3 vigPos = (playerTr != null && eloraTr != null) ? (playerTr.position + eloraTr.position) * 0.5f : seat.root.position;
+        int vigOrder = seat.orderDelta + 6;
+        float vigFps = 1.8f;
+
+        if (seat.seatKind == "bench_city")
         {
-            Vector3 midSeat = (playerTr != null && eloraTr != null)
-                ? (playerTr.position + eloraTr.position) * 0.5f + new Vector3(0f, 0.12f, 0f)
-                : seat.root.position + new Vector3(0f, 0.26f, 0f);
-            SetPlayerAndEloraVisible(false);
-            breadGo = new GameObject("EatBreadVignette");
-            breadGo.transform.position = midSeat;
-            breadGo.transform.localScale = new Vector3(0.80f, 0.80f, 1f);
-            var bSr = breadGo.AddComponent<SpriteRenderer>();
-            bSr.sprite = duoEatBreadFrames[0];
-            var bYs = breadGo.AddComponent<YSortSprite>();
-            bYs.Configure(-0.62f, seat.orderDelta + 4, true);
-            breadCo = StartCoroutine(AnimateSimpleSpriteLoopRoutine(breadGo.transform, bSr, duoEatBreadFrames, 0.80f, 1.8f, 0f));
+            vigFrames = duoEatBreadFrames;
+            vigPos += new Vector3(0f, 0.12f, 0f);
         }
-        else if (seat.seatKind == "cafe_table" && playerTr != null && eloraTr != null)
+        else if (seat.seatKind == "cafe_table")
         {
-            Vector3 midTable = (playerTr.position + eloraTr.position) * 0.5f + new Vector3(0f, 0.45f, 0f);
-            SpawnFloatingWorldText(midTable, "+", new Color(1.0f, 0.90f, 0.50f, 1f), 3.6f, 1.05f, 0.55f, null);
+            activeSeatAetherOverride = aetherBreadRightFrames;
+            activeSeatEloraOverride  = eloraBreadLeftFrames;
+            ApplySeatedSprites(seat, 0, 0);
+        }
+        else if (seat.seatKind == "tea_set")
+        {
+            activeSeatAetherOverride = aetherTeaRightFrames;
+            activeSeatEloraOverride  = eloraTeaLeftFrames;
+            ApplySeatedSprites(seat, 0, 0);
+        }
+        else if (seat.seatKind == "study_desk" && duoStudyDeskFrames != null && duoStudyDeskFrames.Length > 0 && duoStudyDeskFrames[0] != null)
+        {
+            vigFrames = duoStudyDeskFrames;
+            vigPos = seat.root.position + new Vector3(0.08f, -0.35f, 0f);
+            vigOrder = seat.orderDelta + 8;
+            vigFps = 1.5f;
+        }
+
+        GameObject vigGo = null;
+        Coroutine vigCo = null;
+        if (vigFrames != null && vigFrames.Length > 0 && vigFrames[0] != null)
+        {
+            SetPlayerAndEloraVisible(false);
+            vigGo = new GameObject("SeatedDuoVignette");
+            vigGo.transform.position = vigPos;
+            vigGo.transform.localScale = new Vector3(0.80f, 0.80f, 1f);
+            var bSr = vigGo.AddComponent<SpriteRenderer>();
+            bSr.sprite = vigFrames[0];
+            var bYs = vigGo.AddComponent<YSortSprite>();
+            bYs.Configure(-0.62f, vigOrder, true);
+            vigCo = StartCoroutine(AnimateSimpleSpriteLoopRoutine(vigGo.transform, bSr, vigFrames, 0.80f, vigFps, 0f));
         }
 
         if (playerTr != null)
             SpawnFloatingWorldText(playerTr.position + new Vector3(0.28f, 0.92f, 0f), "+", new Color(1.0f, 0.90f, 0.56f, 1f), 3.6f, 0.95f, 0.52f, null);
         yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(lines);
-        if (breadCo != null) StopCoroutine(breadCo);
-        if (breadGo != null) Destroy(breadGo);
+        if (vigCo != null) StopCoroutine(vigCo);
+        if (vigGo != null) Destroy(vigGo);
         SetPlayerAndEloraVisible(true);
         actionLockUntil = Time.time + 0.25f;
         isCutscene = false;
+    }
+
+    private void ApplySeatedSprites(InteractiveSeat seat, int frameAe, int frameEl)
+    {
+        if (seat == null) return;
+        int aeSitDir = Mathf.Clamp(seat.aetherSitDir, 0, 3);
+        int elSitDir = Mathf.Clamp(seat.eloraSitDir, 0, 3);
+        if (playerSr != null)
+        {
+            if (activeSeatAetherOverride != null && activeSeatAetherOverride.Length > 0)
+            {
+                playerSr.sprite = activeSeatAetherOverride[frameAe % activeSeatAetherOverride.Length];
+                playerSr.flipX = (aeSitDir == 1);
+            }
+            else
+            {
+                Sprite aeSpr = (aetherSitDirs != null && aetherSitDirs[aeSitDir] != null) ? aetherSitDirs[aeSitDir][frameAe] : (aetherSitFrames != null ? aetherSitFrames[frameAe] : null);
+                if (aeSpr != null) { playerSr.sprite = aeSpr; playerSr.flipX = false; }
+            }
+        }
+        if (eloraSr != null && eloraSeatedWithPlayer)
+        {
+            if (seat.singleSeat && eloraDirs != null && eloraDirs[1] != null)
+            {
+                eloraSr.sprite = eloraDirs[1][0];
+                eloraSr.flipX = false;
+            }
+            else if (activeSeatEloraOverride != null && activeSeatEloraOverride.Length > 0)
+            {
+                eloraSr.sprite = activeSeatEloraOverride[frameEl % activeSeatEloraOverride.Length];
+                eloraSr.flipX = (elSitDir == 2);
+            }
+            else
+            {
+                Sprite elSpr = (eloraSitDirs != null && eloraSitDirs[elSitDir] != null) ? eloraSitDirs[elSitDir][frameEl] : (eloraSitFrames != null ? eloraSitFrames[frameEl] : null);
+                if (elSpr != null) { eloraSr.sprite = elSpr; eloraSr.flipX = false; }
+            }
+        }
     }
 
     private void UpdateSeatedState()
@@ -4413,14 +5500,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         int frameAe = (Mathf.FloorToInt(idleAnimPhase * 2.1f) % 2);
         int frameEl = (Mathf.FloorToInt((idleAnimPhase + 0.24f) * 2.1f) % 2);
-        if (playerSr != null && aetherSitFrames != null) { playerSr.sprite = aetherSitFrames[frameAe]; playerSr.flipX = false; }
-        if (eloraSr != null)
-        {
-            if (activeSeat.singleSeat && eloraDirs != null && eloraDirs[1] != null)
-            { eloraSr.sprite = eloraDirs[1][0]; eloraSr.flipX = false; }
-            else if (eloraSitFrames != null)
-            { eloraSr.sprite = eloraSitFrames[frameEl]; eloraSr.flipX = false; }
-        }
+        ApplySeatedSprites(activeSeat, frameAe, frameEl);
 
         float breathe = Mathf.Sin(idleAnimPhase * 2.4f);
         if (playerTr != null)
@@ -4445,8 +5525,13 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (actionPromptMarker != null && !isCutscene)
         {
             actionPromptMarker.SetActive(true);
-            actionPromptMarker.transform.position = playerTr.position + new Vector3(0.0f, 1.12f + Mathf.Sin(Time.time * 3.5f) * 0.04f, 0f);
-            if (actionPromptTmp != null) actionPromptTmp.text = "[E / Gerak] Berdiri";
+            float yOff = activeSeat.seatKind == "cafe_table" ? 1.28f : 1.12f;
+            actionPromptMarker.transform.position = playerTr.position + new Vector3(0.0f, yOff + Mathf.Sin(Time.time * 3.5f) * 0.04f, 0f);
+            if (actionPromptTmp != null)
+            {
+                actionPromptTmp.text = "[E / Gerak] Berdiri";
+                actionPromptTmp.fontSize = activeSeat.seatKind == "cafe_table" ? 2.6f : 3.3f;
+            }
         }
         else if (actionPromptMarker != null && isCutscene)
         {
@@ -4478,7 +5563,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Vector3 elTarget = FindClearFollowerLandingSpot(aeTarget);
 
         if (playerYs != null) playerYs.Configure(-0.55f, 5, true);
-        if (eloraYs != null)  eloraYs.Configure(-0.54f, 4, true);
+        if (eloraSeatedWithPlayer && eloraYs != null) eloraYs.Configure(-0.54f, 4, true);
 
         float dur = 0.20f;
         float elapsed = 0f;
@@ -4488,14 +5573,14 @@ public class ChildhoodFlashbackController : MonoBehaviour
             float u = Mathf.Clamp01(elapsed / dur);
             float hop = Mathf.Sin(u * Mathf.PI) * 0.30f;
             playerTr.position = Vector3.Lerp(aeStart, aeTarget, u) + new Vector3(0f, hop, 0f);
-            if (eloraTr != null) eloraTr.position = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, hop, 0f);
+            if (eloraSeatedWithPlayer && eloraTr != null) eloraTr.position = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, hop, 0f);
             yield return null;
         }
 
         playerTr.position = aeTarget;
         playerTr.localScale = playerBaseScale;
         playerTr.localRotation = Quaternion.identity;
-        if (eloraTr != null)
+        if (eloraSeatedWithPlayer && eloraTr != null)
         {
             eloraTr.position = elTarget;
             eloraTr.localScale = eloraBaseScale;
@@ -4510,7 +5595,12 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         activeSeat = null;
-        eloraFollowingPlayer = true;
+        activeSeatAetherOverride = null;
+        activeSeatEloraOverride = null;
+        if (playerSr != null) playerSr.flipX = false;
+        if (eloraSeatedWithPlayer && eloraSr != null) eloraSr.flipX = false;
+        if (eloraSeatedWithPlayer) eloraFollowingPlayer = true;
+        eloraSeatedWithPlayer = false;
         isActionHop = false;
         PlayOneShotClip(sfxLand, 0.34f, 1.02f);
     }
@@ -4580,6 +5670,19 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         activeCarriage = car;
         isActionHop = false;
+
+        if (!hadCarriageChat)
+        {
+            hadCarriageChat = true;
+            isCutscene = true;
+            string loc = GetCurrentZoneDisplayName();
+            yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(new[] {
+                new StoryDialogueUI.DialogueLine("Kusir Kereta", "Pegangan yang erat ya, Pangeran Aether dan Putri Elora! Kita keliling melihat megahnya jalanan Asteria!", null, loc, new Color(0.88f, 0.78f, 0.54f, 1f), isFlashbackTint: false, voicePitch: 0.94f),
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Yeay!! Dari jendela kereta ini semua atap toko dan menara kelihatan luas banget, Kak!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.15f)
+            });
+            actionLockUntil = Time.time + 0.25f;
+            isCutscene = false;
+        }
     }
 
     private void AnimateParkedCarriagesAndKusirs(float dt)
@@ -4683,8 +5786,26 @@ public class ChildhoodFlashbackController : MonoBehaviour
             car.kusirDriverTr.gameObject.SetActive(mounted);
             if (mounted && kusirDriveDirs != null)
             {
-                car.kusirDriverSr.sprite = kusirDriveDirs[car.dir][kusirFrame];
-                car.kusirDriverSr.flipX = false;
+                if (!car.wasMoving && isMoving)
+                    car.whipTimer = 0.48f;
+                car.wasMoving = isMoving;
+                if (car.whipTimer > 0f) car.whipTimer = Mathf.Max(0f, car.whipTimer - dt);
+
+                if (car.whipTimer > 0f && kusirWhipSpr != null && (isSide || car.dir == 0))
+                {
+                    car.kusirDriverSr.sprite = kusirWhipSpr;
+                    car.kusirDriverSr.flipX = (car.dir == 2);
+                }
+                else if (isMoving && car.dir == 3 && kusirDriveActionFrames != null && kusirDriveActionFrames.Length > 0)
+                {
+                    car.kusirDriverSr.sprite = kusirDriveActionFrames[kusirFrame % kusirDriveActionFrames.Length];
+                    car.kusirDriverSr.flipX = false;
+                }
+                else
+                {
+                    car.kusirDriverSr.sprite = kusirDriveDirs[car.dir][kusirFrame];
+                    car.kusirDriverSr.flipX = false;
+                }
                 if (isSide)
                 {
                     car.kusirDriverTr.localPosition = new Vector3(flip ? -car.driverSeatLocal.x : car.driverSeatLocal.x, car.driverSeatLocal.y, 0f);
@@ -4998,6 +6119,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 eloraTr.localRotation = Quaternion.identity;
             }
             activeSeat = null;
+            activeSeatAetherOverride = null;
+            activeSeatEloraOverride = null;
+            if (playerSr != null) playerSr.flipX = false;
+            if (eloraSr != null) eloraSr.flipX = false;
         }
 
         if (activeCarriage != null)
@@ -5052,6 +6177,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
         var seq = new StoryDialogueUI.DialogueLine[srcLines.Length];
         string loc;
         if (activeZone == 4) loc = GetActiveShopTitle();
+        else if (activeZone == 5) loc = isEveningDinner ? "Ruang Makan - Malam" : "Ruang Makan Keluarga";
         else if (activeZone == 1) loc = "Halaman Istana";
         else if (activeZone == 2) loc = "Dalam Istana";
         else if (activeZone == 3) loc = "Lorong Istana Mewah";
@@ -5069,6 +6195,25 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(seq);
+
+        if (storyStep == 3)
+        {
+            if ((npc.id == "ShopNPC_0" || npc.id == "ShopNPC_1") && !hasGiftBread)
+            {
+                hasGiftBread = true;
+                UpdateMemoriesHUD();
+                PlayOneShotClip(sfxChime, 0.50f, 1.15f);
+                SpawnFloatingWorldText(playerTr != null ? playerTr.position + new Vector3(0f, 1.0f, 0f) : npc.tr.position, "+ Roti Madu", new Color(1f, 0.88f, 0.45f, 1f), 3.4f, 1.0f, 0.55f, null);
+            }
+            else if (npc.id == "ShopNPC_2" && !hasGiftRibbon)
+            {
+                hasGiftRibbon = true;
+                UpdateMemoriesHUD();
+                PlayOneShotClip(sfxChime, 0.50f, 1.18f);
+                SpawnFloatingWorldText(playerTr != null ? playerTr.position + new Vector3(0f, 1.0f, 0f) : npc.tr.position, "+ Pita Elora", new Color(0.95f, 0.70f, 1f, 1f), 3.4f, 1.0f, 0.55f, null);
+            }
+        }
+
         activeTalkingNpc = null;
         isCutscene = false;
     }
@@ -5096,6 +6241,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private string GetCurrentZoneDisplayName()
     {
         if (activeZone == 4) return GetActiveShopTitle();
+        if (activeZone == 5) return isEveningDinner ? "Ruang Makan - Malam" : "Ruang Makan Keluarga";
         if (activeZone == 1) return "Halaman Istana";
         if (activeZone == 2) return "Dalam Istana";
         if (activeZone == 3)
@@ -5114,29 +6260,28 @@ public class ChildhoodFlashbackController : MonoBehaviour
         if (playerRb != null) playerRb.velocity = Vector2.zero;
         if (actionPromptMarker != null) actionPromptMarker.SetActive(false);
 
-        int choice = 1;
-        yield return StoryDialogueUI.EnsureInstance().AskChoice(
-            "Pangeran Aether",
-            "Ayahanda Raja Aldric dan Ibunda Ratu Sylvia menatap ke arah kita dengan senyum lembut. Apakah kita siap menemui mereka di Singgasana sekarang?",
-            "Dalam Istana - Ruang Tahta",
-            ColAether,
-            new[] { "Ya, Bicara dengan Raja & Ratu", "Belum, Jelajahi Lantai Atas & Istana Dulu" },
-            idx => choice = idx
-        );
-
-        if (choice == 0)
+        isRoyalTalking = true;
+        AnimateKingAndQueen();
+        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(new[]
         {
-            yield return MemoryBeat4ThroneCollapseRoutine();
-        }
-        else
-        {
-            actionLockUntil = Time.time + 0.35f;
-            isCutscene = false;
-        }
+            new StoryDialogueUI.DialogueLine("Ratu Sylvia", "Naiklah ke kamar masing-masing lewat tangga di Sayap Timur untuk tidur nyenyak ya, Aether, Elora. Ayahanda dan Ibunda akan berjaga sebentar di sini.", null, "Dalam Istana - Ruang Tahta", new Color(0.95f, 0.78f, 0.90f, 1f), isFlashbackTint: false, voicePitch: 1.05f),
+            new StoryDialogueUI.DialogueLine("Raja Aldric", "Jangan begadang terlalu malam—besok pagi kalian bisa bercerita sepuasnya lagi bersama Ayahanda.", null, "Dalam Istana - Ruang Tahta", new Color(0.92f, 0.80f, 0.56f, 1f), isFlashbackTint: false, voicePitch: 0.88f)
+        });
+        isRoyalTalking = false;
+        AnimateKingAndQueen();
+        SetObjectiveText("Jalan ke Sayap Timur dekat rak kitab & tangga naik untuk beristirahat");
+        actionLockUntil = Time.time + 0.35f;
+        isCutscene = false;
     }
 
     private IEnumerator TalkToEloraRoutine()
     {
+        if (storyStep == 0 && activeZone == 3)
+        {
+            ForceEndSeatAndCarriageForCutscene();
+            yield return MemoryBeat0_MorningPickupEloraRoutine();
+            yield break;
+        }
         isCutscene = true;
         moveInput = Vector2.zero;
         isPlayerMoving = false;
@@ -5190,8 +6335,15 @@ public class ChildhoodFlashbackController : MonoBehaviour
         else if (activeZone == 2)
         {
             lines = new[] {
-                new StoryDialogueUI.DialogueLine("Putri Elora", "Aula tahta ini megah sekali... Tangga menuju kamar kita di pojok timur laut juga sudah menanti di atas.", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f),
-                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Kalau masih ingin mengecek kamar atas sebelum menemui Ayahanda & Ibunda, bilang saja ya.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Aula tahta ini megah sekali... Ruang Makan Keluarga di sayap barat dan tangga kamar kita di sayap timur semuanya terasa hangat.", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f),
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Kalau masih ingin mengunjungi Ruang Makan atau kamar atas sebelum menemui Ayahanda & Ibunda, bilang saja ya.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+            };
+        }
+        else if (activeZone == 5)
+        {
+            lines = new[] {
+                new StoryDialogueUI.DialogueLine("Putri Elora", "Meja makan ini selalu bikin kangen! Kursi beludru ungu-emasnya empuk dan wangi masakan dapur istana selalu sampai ke sini!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f),
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Momen duduk makan sekeluarga di sini selalu menjadi bagian paling hangat di istana.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
             };
         }
         else if (activeZone == 3)
@@ -5482,6 +6634,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
     private IEnumerator PlayBedRestCutscene(InspectableProp prop, string kind, string loc)
     {
+        bool eloraWasFollowing = eloraFollowingPlayer;
+        // Kamar masing-masing terpisah: ranjang Aether selalu istirahat sendiri, dan saat Elora belum dijemput jangan pernah pindahkan Elora!
+        bool useDuoBed = (kind == "bed_elora" && eloraWasFollowing && eloraTr != null && eloraTr.gameObject.activeInHierarchy);
+
         Vector3 bedReturnPos = playerTr != null ? playerTr.position : Vector3.zero;
         if (playerRb != null)
         {
@@ -5494,11 +6650,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Vector3 bedMid = prop.root.position + new Vector3(0f, -0.05f, 0f);
         Vector3 aeStart = playerTr != null ? playerTr.position : bedMid;
         Vector3 elStart = eloraTr != null ? eloraTr.position : aeStart;
-        Vector3 aeTarget = bedMid + new Vector3(-0.22f, 0.02f, 0f);
+        Vector3 aeTarget = useDuoBed ? (bedMid + new Vector3(-0.22f, 0.02f, 0f)) : (bedMid + new Vector3(0.0f, 0.08f, 0f));
         Vector3 elTarget = bedMid + new Vector3( 0.24f, 0.00f, 0f);
 
         if (playerYs != null) playerYs.Configure(-0.55f, 46, true);
-        if (eloraYs != null)  eloraYs.Configure(-0.54f, 45, true);
+        if (useDuoBed && eloraYs != null) eloraYs.Configure(-0.54f, 45, true);
 
         PlayOneShotClip(sfxHop, 0.42f, 1.10f);
         float hopDur = 0.26f;
@@ -5509,18 +6665,20 @@ public class ChildhoodFlashbackController : MonoBehaviour
             float u = Mathf.Clamp01(t / hopDur);
             float arc = Mathf.Sin(u * Mathf.PI) * 0.56f;
             if (playerTr != null) playerTr.position = Vector3.Lerp(aeStart, aeTarget, u) + new Vector3(0f, arc, 0f);
-            if (eloraTr != null)  eloraTr.position  = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, arc, 0f);
+            if (useDuoBed && eloraTr != null) eloraTr.position = Vector3.Lerp(elStart, elTarget, u) + new Vector3(0f, arc, 0f);
             yield return null;
         }
         if (playerTr != null) playerTr.position = aeTarget;
-        if (eloraTr != null)  eloraTr.position  = elTarget;
+        if (useDuoBed && eloraTr != null) eloraTr.position = elTarget;
         PlayOneShotClip(sfxLand, 0.36f, 1.05f);
 
         GameObject restGo = null;
         SpriteRenderer restSr = null;
         Transform animTarget = playerTr;
         float restBaseScale = (duoSleepBedFrames != null && duoSleepBedFrames.Length > 0 && duoSleepBedFrames[0] != null) ? 0.76f : 0.66f;
-        Sprite sleepFirstSpr = (duoSleepBedFrames != null && duoSleepBedFrames.Length > 0 && duoSleepBedFrames[0] != null) ? duoSleepBedFrames[0] : sprDuoSitting;
+        Sprite sleepFirstSpr = useDuoBed
+            ? ((duoSleepBedFrames != null && duoSleepBedFrames.Length > 0 && duoSleepBedFrames[0] != null) ? duoSleepBedFrames[0] : sprDuoSitting)
+            : null;
         if (sleepFirstSpr != null)
         {
             SetPlayerAndEloraVisible(false);
@@ -5535,8 +6693,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         else
         {
-            if (playerSr != null && aetherDirs != null) playerSr.sprite = aetherDirs[0][0];
-            if (eloraSr != null && eloraDirs != null) eloraSr.sprite = eloraDirs[0][0];
+            isCutsceneChoreoMoving = true;
+            aetherEmoteActive = true;
+            if (playerSr != null)
+            {
+                Sprite soloRestSpr = (aetherSitDirs != null && aetherSitDirs[0] != null && aetherSitDirs[0][0] != null)
+                    ? aetherSitDirs[0][0]
+                    : (aetherDirs != null ? aetherDirs[0][0] : sprAetherFront);
+                playerSr.sprite = soloRestSpr;
+                playerSr.flipX = false;
+            }
+            if (useDuoBed && eloraSr != null && eloraDirs != null) eloraSr.sprite = eloraDirs[0][0];
         }
 
         var zzzList = new List<GameObject>();
@@ -5547,24 +6714,31 @@ public class ChildhoodFlashbackController : MonoBehaviour
         yield return new WaitForSeconds(0.55f);
         yield return FadeScreenRoutine(0.56f, 0f, 0.34f);
 
-        var restLines = kind == "bed_elora"
-            ? new[] {
+        StoryDialogueUI.DialogueLine[] restLines;
+        if (useDuoBed && kind == "bed_elora")
+        {
+            restLines = new[] {
                 new StoryDialogueUI.DialogueLine("Putri Elora", "Empuk sekali... Jangan lupa bangunkan aku kalau lonceng makan malam istana berbunyi ya, Kak.", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f),
                 new StoryDialogueUI.DialogueLine("Pangeran Aether", "Selalu, Elora. Tenang saja, aku berjaga di dekat pintu.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
-            }
-            : new[] {
-                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Sejenak bersandar di sini membuat napas terasa jauh lebih ringan...", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f),
-                new StoryDialogueUI.DialogueLine("Putri Elora", "Hehe, ayo lanjut berkeliling lagi kalau sudah segar, Kak!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f)
             };
+        }
+        else
+        {
+            restLines = new[] {
+                new StoryDialogueUI.DialogueLine("Pangeran Aether", "Sejenak bersandar di sini membuat napas terasa jauh lebih ringan...", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f)
+            };
+        }
         yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(restLines);
 
         if (restCo != null) StopCoroutine(restCo);
         CleanupTempObjects(zzzList);
         if (restGo != null) Destroy(restGo);
 
+        isCutsceneChoreoMoving = false;
+        ClearActorEmotes();
         SetPlayerAndEloraVisible(true);
         if (playerTr != null) { playerTr.position = aeTarget; playerTr.localScale = playerBaseScale; }
-        if (eloraTr != null)  { eloraTr.position  = elTarget; eloraTr.localScale  = eloraBaseScale; }
+        if (useDuoBed && eloraTr != null) { eloraTr.position = elTarget; eloraTr.localScale = eloraBaseScale; }
 
         PlayOneShotClip(sfxHop, 0.36f, 1.16f);
         Vector3 elReturn = bedReturnPos + new Vector3(0.90f, 0f, 0f);
@@ -5575,22 +6749,44 @@ public class ChildhoodFlashbackController : MonoBehaviour
             float u = Mathf.Clamp01(t / 0.22f);
             float arc = Mathf.Sin(u * Mathf.PI) * 0.40f;
             if (playerTr != null) playerTr.position = Vector3.Lerp(aeTarget, bedReturnPos, u) + new Vector3(0f, arc, 0f);
-            if (eloraTr != null)  eloraTr.position  = Vector3.Lerp(elTarget, elReturn, u) + new Vector3(0f, arc, 0f);
+            if (useDuoBed && eloraTr != null) eloraTr.position = Vector3.Lerp(elTarget, elReturn, u) + new Vector3(0f, arc, 0f);
             yield return null;
         }
         if (playerTr != null) playerTr.position = bedReturnPos;
-        if (eloraTr != null)  eloraTr.position  = elReturn;
+        if (useDuoBed && eloraTr != null) eloraTr.position = elReturn;
         PlayOneShotClip(sfxLand, 0.34f, 1.04f);
 
         if (playerYs != null) playerYs.Configure(-0.55f, 5, true);
-        if (eloraYs != null)  eloraYs.Configure(-0.54f, 4, true);
+        if (useDuoBed && eloraYs != null) eloraYs.Configure(-0.54f, 4, true);
         if (playerCol != null) playerCol.enabled = true;
         if (playerRb != null)
         {
             playerRb.bodyType = RigidbodyType2D.Dynamic;
             playerRb.velocity = Vector2.zero;
         }
-        eloraFollowingPlayer = true;
+        eloraFollowingPlayer = eloraWasFollowing;
+
+        if (storyStep == 5 && (kind == "bed_aether" || kind == "bed_elora"))
+        {
+            yield return TriggerDinnerCallAfterRestRoutine();
+        }
+    }
+
+    private IEnumerator TriggerDinnerCallAfterRestRoutine()
+    {
+        storyStep = 6;
+        isEveningDinner = true;
+        PlayOneShotClip(sfxChime, 0.56f, 0.92f);
+        yield return FadeScreenRoutine(0f, 0.65f, 0.45f);
+        yield return new WaitForSeconds(0.25f);
+        yield return FadeScreenRoutine(0.65f, 0f, 0.45f);
+
+        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Kepala Pelayan", "Yang Mulia Pangeran Aether dan Tuan Putri Elora, lonceng jam makan malam istana telah berbunyi! Baginda Raja dan Ratu telah menunggu di Ruang Makan Keluarga.", null, "Lantai Atas Istana", new Color(0.95f, 0.85f, 0.62f, 1f), isFlashbackTint: false, voicePitch: 1.04f),
+            new StoryDialogueUI.DialogueLine("Putri Elora", "Wah sudah jam makan malam, Kak Aether! Perutku juga sudah lapar lagi. Ayo kita turun ke Ruang Makan Keluarga di Sayap Barat!", null, "Lantai Atas Istana", ColElora, isFlashbackTint: false, voicePitch: 1.24f)
+        });
+        SetObjectiveText("Turun tangga & masuk Pintu Sayap Barat ke Ruang Makan Keluarga (Makan Malam)");
     }
 
     private IEnumerator AnimateBedRestVignetteRoutine(Transform targetTr, SpriteRenderer targetSr, Vector3 basePos, float restScale, bool usingDuoSprite, List<GameObject> zzzList)
@@ -5612,8 +6808,6 @@ public class ChildhoodFlashbackController : MonoBehaviour
             else
             {
                 targetTr.localScale = new Vector3(playerBaseScale.x * (1f - b * 0.018f), playerBaseScale.y * (1f + b * 0.028f), 1f);
-                if (eloraTr != null)
-                    eloraTr.localScale = new Vector3(eloraBaseScale.x * (1f + b * 0.018f), eloraBaseScale.y * (1f - b * 0.026f), 1f);
             }
 
             if (t >= nextZ)
@@ -5670,7 +6864,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         if (k == "bed_aether" || k == "bed_elora" || k == "bed_manor")
         {
-            bool allowHeadpat = (k == "bed_aether" || k == "bed_elora") && sprDuoHeadpat != null;
+            bool allowHeadpat = (k == "bed_aether" || k == "bed_elora") && sprDuoHeadpat != null && eloraFollowingPlayer;
             int choice = allowHeadpat ? 2 : 1;
             string[] opts = allowHeadpat
                 ? new[] { "Beristirahat Sejenak", "Usap Kepala Elora", "Tetap Jelajah" }
@@ -5697,6 +6891,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         else if (k == "dummy_spar")
         {
+            hadSparringMoment = true;
+            UpdateMemoriesHUD();
             Vector3 sparPos = prop.root.position + new Vector3(1.12f, -0.22f, 0f);
             yield return PlayDuoPoseCutscene(duoSparringFrames, 0.88f, new[] {
                 new StoryDialogueUI.DialogueLine("Pangeran Aether", "Tahan pergelangan tanganmu, Elora! Ayunan pedang bukan soal kuat, tapi arah yang tepat.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f),
@@ -5709,6 +6905,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             StartCoroutine(PulsePropHighlightRoutine(prop.root));
             bool firstTaste = !hasGiftBread;
             hasGiftBread = true;
+            UpdateMemoriesHUD();
             PlayOneShotClip(sfxChime, 0.48f, 1.12f);
             SpawnFloatingWorldText(prop.root.position + new Vector3(0f, 0.85f, 0f), "+", new Color(1.0f, 0.90f, 0.50f, 1f), 3.6f, 0.95f, 0.55f, null);
             var lines = firstTaste
@@ -5726,9 +6923,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
             StartCoroutine(PulsePropHighlightRoutine(prop.root));
             bool firstRibbon = !hasGiftRibbon;
             hasGiftRibbon = true;
-            if (firstRibbon && duoHeadpatFrames != null && duoHeadpatFrames.Length > 0)
+            UpdateMemoriesHUD();
+            Sprite[] ribbonFrames = (duoMirrorRibbonFrames != null && duoMirrorRibbonFrames.Length > 0) ? duoMirrorRibbonFrames : duoHeadpatFrames;
+            if (firstRibbon && ribbonFrames != null && ribbonFrames.Length > 0)
             {
-                yield return PlayDuoPoseCutscene(duoHeadpatFrames, 0.84f, new[] {
+                yield return PlayDuoPoseCutscene(ribbonFrames, 0.84f, new[] {
                     new StoryDialogueUI.DialogueLine("Pangeran Aether", "Pilih yang ungu tua bergaris emas ini saja, Elora. Cocok dengan warna matamu.", null, loc, ColAether, isFlashbackTint: false, voicePitch: 1.02f),
                     new StoryDialogueUI.DialogueLine("Putri Elora", "Kak Aether selalu paling tahu mana yang pas... Makasih sudah merapikan rambutku!", null, loc, ColElora, isFlashbackTint: false, voicePitch: 1.12f)
                 }, false);
@@ -5744,10 +6943,10 @@ public class ChildhoodFlashbackController : MonoBehaviour
         else if (k == "smith_anvil")
         {
             StartCoroutine(PulsePropHighlightRoutine(prop.root));
-            PlayOneShotClip(sfxHit, 0.52f, 1.32f);
+            PlayOneShotClip(sfxAnvil, 0.62f, 1.04f);
             SpawnFloatingWorldText(prop.root.position + new Vector3(0f, 0.80f, 0f), "*", new Color(1.0f, 0.85f, 0.35f, 1f), 4.0f, 0.80f, 0.55f, null);
             yield return new WaitForSeconds(0.18f);
-            PlayOneShotClip(sfxHit, 0.42f, 1.44f);
+            PlayOneShotClip(sfxAnvil, 0.48f, 1.16f);
             SpawnFloatingWorldText(prop.root.position + new Vector3(0.18f, 0.92f, 0f), "+", new Color(1.0f, 0.94f, 0.62f, 1f), 3.6f, 0.75f, 0.50f, null);
             yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(BuildInspectDialogue(k, loc));
         }
@@ -5898,7 +7097,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         else if (activeZone == 2)
         {
-            float effMaxY = (nextPos.x >= 13.3f && nextPos.x <= 16.5f) ? 5.05f : inMaxY;
+            bool inDoorLane = (nextPos.x >= 13.3f && nextPos.x <= 16.5f) || (nextPos.x >= -16.2f && nextPos.x <= -13.0f);
+            float effMaxY = inDoorLane ? 5.05f : inMaxY;
             nextPos.x = Mathf.Clamp(nextPos.x, inMinX, inMaxX);
             nextPos.y = Mathf.Clamp(nextPos.y, inMinY, effMaxY);
         }
@@ -5906,6 +7106,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             nextPos.x = Mathf.Clamp(nextPos.x, activeShopRoomX - 5.75f, activeShopRoomX + 5.75f);
             nextPos.y = Mathf.Clamp(nextPos.y, -3.95f, 3.30f);
+        }
+        else if (activeZone == 5)
+        {
+            nextPos.x = Mathf.Clamp(nextPos.x, dinMinX, dinMaxX);
+            nextPos.y = Mathf.Clamp(nextPos.y, dinMinY, dinMaxY);
         }
         else
         {
@@ -6051,7 +7256,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
         else if (activeZone == 2)
         {
-            float effMaxY = (target.x >= 13.3f && target.x <= 16.5f) ? 5.05f : inMaxY;
+            bool inDoorLane = (target.x >= 13.3f && target.x <= 16.5f) || (target.x >= -16.2f && target.x <= -13.0f);
+            float effMaxY = inDoorLane ? 5.05f : inMaxY;
             target.x = Mathf.Clamp(target.x, inMinX, inMaxX);
             target.y = Mathf.Clamp(target.y, inMinY, effMaxY);
         }
@@ -6059,6 +7265,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         {
             target.x = Mathf.Clamp(target.x, activeShopRoomX - 5.75f, activeShopRoomX + 5.75f);
             target.y = Mathf.Clamp(target.y, -3.95f, 3.30f);
+        }
+        else if (activeZone == 5)
+        {
+            target.x = Mathf.Clamp(target.x, dinMinX, dinMaxX);
+            target.y = Mathf.Clamp(target.y, dinMinY, dinMaxY);
         }
         else
         {
@@ -6205,17 +7416,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
         float halfH = mainCam != null ? mainCam.orthographicSize : 4.6f;
         float halfW = halfH * (mainCam != null ? mainCam.aspect : 1.7777f);
 
-        float minX = zone == 0 ? townMinX : (zone == 1 ? outMinX : (zone == 2 ? inMinX : (zone == 4 ? activeShopRoomX - 6.8f : upMinX)));
-        float maxX = zone == 0 ? townMaxX : (zone == 1 ? outMaxX : (zone == 2 ? inMaxX : (zone == 4 ? activeShopRoomX + 6.8f : upMaxX)));
-        float minY = zone == 0 ? townMinY : (zone == 1 ? outMinY : (zone == 2 ? inMinY : (zone == 4 ? -4.6f : upMinY)));
-        float maxY = zone == 0 ? townMaxY : (zone == 1 ? outMaxY : (zone == 2 ? inMaxY : (zone == 4 ? 5.4f : upMaxY)));
+        float minX = zone == 0 ? townMinX : (zone == 1 ? outMinX : (zone == 2 ? inMinX : (zone == 4 ? activeShopRoomX - 6.8f : (zone == 5 ? dinMinX : upMinX))));
+        float maxX = zone == 0 ? townMaxX : (zone == 1 ? outMaxX : (zone == 2 ? inMaxX : (zone == 4 ? activeShopRoomX + 6.8f : (zone == 5 ? dinMaxX : upMaxX))));
+        float minY = zone == 0 ? townMinY : (zone == 1 ? outMinY : (zone == 2 ? inMinY : (zone == 4 ? -4.6f : (zone == 5 ? dinMinY : upMinY))));
+        float maxY = zone == 0 ? townMaxY : (zone == 1 ? outMaxY : (zone == 2 ? inMaxY : (zone == 4 ? 5.4f  : (zone == 5 ? dinMaxY : upMaxY))));
 
         float camMinX = zone == 3 ? (minX + halfW + 0.35f) : (minX + halfW - 2.4f);
         float camMaxX = zone == 3 ? (maxX - halfW - 0.35f) : (maxX - halfW + 2.4f);
-        if (zone == 4 || camMinX > camMaxX) camMinX = camMaxX = (minX + maxX) * 0.5f;
+        if (zone == 4 || zone == 5 || camMinX > camMaxX) camMinX = camMaxX = (minX + maxX) * 0.5f;
 
-        float camMinY = zone == 0 ? (minY + halfH - 4.2f) : (zone == 3 ? (minY + halfH - 0.55f) : (minY + halfH - 1.6f));
-        float camMaxY = zone == 0 ? (maxY - halfH + 7.2f) : (zone == 3 ? (maxY - halfH + 1.35f) : (maxY - halfH + 6.2f));
+        float camMinY = zone == 0 ? (minY + halfH - 4.2f) : (zone == 3 ? (minY + halfH - 0.55f) : (zone == 5 ? (minY + halfH - 0.8f) : (minY + halfH - 1.6f)));
+        float camMaxY = zone == 0 ? (maxY - halfH + 7.2f) : (zone == 3 ? (maxY - halfH + 1.35f) : (zone == 5 ? (maxY - halfH + 2.6f) : (maxY - halfH + 6.2f)));
         if (camMinY > camMaxY) camMinY = camMaxY = (minY + maxY) * 0.5f;
 
         float tx = Mathf.Clamp(focusPos.x, camMinX, camMaxX);
@@ -6229,6 +7440,8 @@ public class ChildhoodFlashbackController : MonoBehaviour
         Vector3 focus = cutsceneCamFocus ?? ((activeCarriage != null && activeCarriage.tr != null) ? activeCarriage.tr.position : playerTr.position);
         Vector3 target = ComputeClampedCameraTarget(focus, activeZone);
         mainCam.transform.position = Vector3.Lerp(mainCam.transform.position, target, Time.deltaTime * 5.2f);
+        float targetOrtho = cutsceneCamOrthoTarget ?? 4.6f;
+        mainCam.orthographicSize = Mathf.Lerp(mainCam.orthographicSize, targetOrtho, Time.deltaTime * 3.0f);
     }
 
     private void CheckZoneTransitionsAndStory()
@@ -6238,44 +7451,99 @@ public class ChildhoodFlashbackController : MonoBehaviour
             ? (Vector2)activeCarriage.tr.position
             : (Vector2)playerTr.position;
 
-        if (activeZone == 0 && storyStep >= 2)
+        if (activeZone == 0 && storyStep >= 4)
         {
             bool atTownExit = Mathf.Abs(pPos.x - townEastGateDoorPos.x) <= 2.35f && Mathf.Abs(pPos.y - townEastGateDoorPos.y) <= 2.25f;
             if (atTownExit)
             {
                 ForceEndSeatAndCarriageForCutscene();
-                storyStep = 3;
                 if (townGateBeaconMarker != null) townGateBeaconMarker.SetActive(false);
                 StartCoroutine(TransitionTownToCourtyardRoutine());
                 return;
             }
         }
-        else if (activeZone == 1 && storyStep >= 5)
+        else if (activeZone == 1)
         {
-            bool atKeepDoor = Mathf.Abs(pPos.x - castleKeepDoorPos.x) <= 2.15f && pPos.y >= castleKeepDoorPos.y - 0.85f;
+            if (storyStep == 2 && Mathf.Abs(pPos.x) <= 2.6f && pPos.y <= -6.38f)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                if (courtyardSouthMarker != null) courtyardSouthMarker.SetActive(false);
+                StartCoroutine(TransitionCourtyardToTownRoutine());
+                return;
+            }
+            bool atKeepDoor = storyStep >= 4 && Mathf.Abs(pPos.x - castleKeepDoorPos.x) <= 2.15f && pPos.y >= castleKeepDoorPos.y - 0.85f;
             if (atKeepDoor)
             {
                 ForceEndSeatAndCarriageForCutscene();
-                storyStep = 6;
                 if (gateBeaconMarker != null) gateBeaconMarker.SetActive(false);
                 StartCoroutine(TransitionToInteriorPalaceRoutine());
                 return;
             }
         }
-        else if (activeZone == 2 && (storyStep == 6 || storyStep == 7))
+        else if (activeZone == 2 && storyStep < 8)
         {
             bool atSouthExit = Mathf.Abs(pPos.x - interiorSouthDoorPos.x) <= 2.0f && pPos.y <= interiorSouthDoorPos.y + 0.35f;
             if (atSouthExit)
             {
                 ForceEndSeatAndCarriageForCutscene();
-                StartCoroutine(TransitionBackToCourtyardRoutine());
+                if (storyStep == 1 || storyStep == 6)
+                {
+                    StartCoroutine(PlayStepBackReminderRoutine(
+                        new Vector2(0f, interiorSouthDoorPos.y + 1.45f),
+                        storyStep == 1
+                            ? "Ayahanda dan Ibunda sedang menunggu di Ruang Makan Keluarga (Pintu Sayap Barat)!"
+                            : "Mari makan malam bersama Ayahanda dan Ibunda di Ruang Makan Keluarga dulu!"));
+                }
+                else
+                {
+                    StartCoroutine(TransitionBackToCourtyardRoutine());
+                }
+                return;
+            }
+            bool atDiningEnter = Mathf.Abs(pPos.x - diningEntranceDoorPos.x) <= 1.75f && pPos.y >= diningEntranceDoorPos.y - 0.15f;
+            if (atDiningEnter)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                StartCoroutine(TransitionInteriorToDiningRoutine());
                 return;
             }
             bool atStairUp = Mathf.Abs(pPos.x - stairUpPos.x) <= 1.6f && pPos.y >= stairUpPos.y - 0.10f;
             if (atStairUp)
             {
                 ForceEndSeatAndCarriageForCutscene();
-                StartCoroutine(TransitionInteriorToUpperFloorRoutine());
+                if (storyStep == 1 || storyStep == 6)
+                {
+                    StartCoroutine(PlayStepBackReminderRoutine(
+                        stairUpPos - new Vector2(0f, 1.35f),
+                        storyStep == 1
+                            ? "Ayo sarapan dulu bersama Ayahanda dan Ibunda di Ruang Makan Keluarga!"
+                            : "Ayahanda dan Ibunda menanti di Ruang Makan Keluarga di Sayap Barat!"));
+                }
+                else
+                {
+                    StartCoroutine(TransitionInteriorToUpperFloorRoutine());
+                }
+                return;
+            }
+        }
+        else if (activeZone == 5)
+        {
+            bool atDiningExit = pPos.x >= diningExitDoorPos.x && Mathf.Abs(pPos.y - diningExitDoorPos.y) <= 1.45f;
+            if (atDiningExit)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                if (storyStep == 1 || storyStep == 6)
+                {
+                    StartCoroutine(PlayStepBackReminderRoutine(
+                        diningExitDoorPos - new Vector2(1.45f, 0f),
+                        storyStep == 1
+                            ? "Hampiri meja makan dan sarapan bersama Ayahanda & Ibunda dulu!"
+                            : "Duduk makan malam sebentar bersama Ayahanda & Ibunda dulu!"));
+                }
+                else
+                {
+                    StartCoroutine(TransitionDiningToInteriorRoutine());
+                }
                 return;
             }
         }
@@ -6285,7 +7553,22 @@ public class ChildhoodFlashbackController : MonoBehaviour
             if (atStairDown)
             {
                 ForceEndSeatAndCarriageForCutscene();
-                StartCoroutine(TransitionUpperFloorToInteriorRoutine());
+                if (storyStep == 0)
+                {
+                    StartCoroutine(PlayStepBackReminderRoutine(
+                        stairDownPos + new Vector2(0f, 1.35f),
+                        "Jemput Putri Elora di Kamar Timur terlebih dulu sebelum turun sarapan!"));
+                }
+                else if (storyStep == 5)
+                {
+                    StartCoroutine(PlayStepBackReminderRoutine(
+                        stairDownPos + new Vector2(0f, 1.35f),
+                        "Masuklah ke kamarmu dan beristirahat di ranjang [E] menunggu jam makan malam!"));
+                }
+                else
+                {
+                    StartCoroutine(TransitionUpperFloorToInteriorRoutine());
+                }
                 return;
             }
         }
@@ -6302,134 +7585,436 @@ public class ChildhoodFlashbackController : MonoBehaviour
 
         if (eloraTr == null || !eloraTr.gameObject.activeInHierarchy) return;
 
-        if (activeZone == 0 && storyStep == 0 && (pPos.y >= -3.8f || Vector2.Distance(pPos, spotMarketPlay) <= 2.8f))
-        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat0MarketPlayRoutine()); }
-        else if (activeZone == 0 && storyStep == 1 && pPos.y >= 11.4f)
-        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat0bSunsetReturnRoutine()); }
-        else if (activeZone == 1 && storyStep == 3 && Vector2.Distance(pPos, spotGardenTraining) <= 3.2f)
-        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat1TrainingYardRoutine()); }
-        else if (activeZone == 1 && storyStep == 4 && Vector2.Distance(pPos, spotFountainPlaza) <= 3.6f)
-        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat2FountainRoutine()); }
-        else if (activeZone == 2 && storyStep == 6 && pPos.y >= 1.1f)
-        { ForceEndSeatAndCarriageForCutscene(); StartCoroutine(MemoryBeat3RoyalHomecomingRoutine()); }
+        if (activeZone == 3 && storyStep == 0 && (Vector2.Distance(pPos, eloraTr.position) <= 2.45f || (pPos.x >= 4.2f && pPos.y >= 3.2f)))
+        {
+            ForceEndSeatAndCarriageForCutscene();
+            StartCoroutine(MemoryBeat0_MorningPickupEloraRoutine());
+        }
+        else if (activeZone == 5 && storyStep == 1 && (Vector2.Distance(pPos, banquetCenterPos) <= 4.65f || pPos.x <= 4.75f))
+        {
+            ForceEndSeatAndCarriageForCutscene();
+            StartCoroutine(MemoryBeat1_FamilyBreakfastRoutine());
+        }
+        else if (activeZone == 0 && storyStep == 3)
+        {
+            bool boughtAll   = hasGiftBread && hasGiftRibbon;
+            bool headingNorth = (hasGiftBread || hasGiftRibbon || hadBreadPicnic || hadCarriageChat) && pPos.y >= 11.4f;
+            bool forceNorth   = pPos.y >= 16.0f;
+            if (boughtAll || headingNorth || forceNorth)
+            {
+                ForceEndSeatAndCarriageForCutscene();
+                StartCoroutine(MemoryBeat3_TownSunsetRoutine());
+            }
+        }
+        else if (activeZone == 2 && storyStep == 4 && pPos.y >= 1.1f)
+        {
+            ForceEndSeatAndCarriageForCutscene();
+            StartCoroutine(MemoryBeat4_AfternoonThroneRoutine());
+        }
+        else if (activeZone == 5 && storyStep == 6 && (Vector2.Distance(pPos, banquetCenterPos) <= 4.65f || pPos.x <= 4.75f))
+        {
+            ForceEndSeatAndCarriageForCutscene();
+            StartCoroutine(MemoryBeat6_FamilyDinnerRoutine());
+        }
+        else if (activeZone == 2 && storyStep == 7 && pPos.x >= 8.2f && pPos.y >= -3.6f && pPos.y <= 4.6f)
+        {
+            ForceEndSeatAndCarriageForCutscene();
+            StartCoroutine(MemoryBeat8_ClimaxCataclysmRoutine());
+        }
     }
 
-    private IEnumerator MemoryBeat0MarketPlayRoutine()
+    private IEnumerator PlayStepBackReminderRoutine(Vector2 stepBackTarget, string msg)
+    {
+        isCutscene = true;
+        moveInput = Vector2.zero;
+        if (playerRb != null) playerRb.velocity = Vector2.zero;
+        yield return MoveActorStepRoutine(playerTr, stepBackTarget, 2.8f, false, (stepBackTarget - (Vector2)playerTr.position).normalized);
+        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Pangeran Aether", msg, null, GetCurrentZoneDisplayName(), ColAether, isFlashbackTint: false, voicePitch: 1.12f)
+        });
+        isCutscene = false;
+    }
+
+    private IEnumerator PlayDuoSprintStepRoutine(Vector2 target, float speed, Vector2 endFacing)
+    {
+        if (playerTr == null || eloraTr == null || sprDuoRunning == null)
+        {
+            yield return MoveDuoTogetherRoutine(target - new Vector2(0.45f, 0f), target + new Vector2(0.45f, 0f), speed, endFacing);
+            yield break;
+        }
+        isCutsceneChoreoMoving = true;
+        Vector2 startPos = ((Vector2)playerTr.position + (Vector2)eloraTr.position) * 0.5f;
+        float dist = Vector2.Distance(startPos, target);
+        float dur = Mathf.Clamp(dist / Mathf.Max(1.2f, speed), 0.25f, 1.35f);
+        bool faceLeft = (target.x - startPos.x) < -0.15f;
+
+        SetPlayerAndEloraVisible(false);
+        var runGo = new GameObject("DuoRunningVignette");
+        runGo.transform.position = new Vector3(startPos.x, startPos.y, 0f);
+        runGo.transform.localScale = new Vector3(0.76f, 0.76f, 1f);
+        var rSr = runGo.AddComponent<SpriteRenderer>();
+        rSr.sprite = sprDuoRunning;
+        rSr.flipX = faceLeft;
+        var rYs = runGo.AddComponent<YSortSprite>();
+        rYs.Configure(-0.56f, 12, true);
+        CreateShadowChild(runGo.transform, new Vector3(0f, -0.62f, 0f), new Vector3(1.50f, 0.34f, 1f));
+
+        float t = 0f;
+        float nextStep = 0.04f;
+        while (t < dur && runGo != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur));
+            Vector2 p = Vector2.Lerp(startPos, target, u);
+            float hop = Mathf.Abs(Mathf.Sin(t * 11.5f)) * 0.14f;
+            runGo.transform.position = new Vector3(p.x, p.y + hop, 0f);
+            float tilt = Mathf.Sin(t * 11.5f) * (faceLeft ? -3.0f : 3.0f);
+            runGo.transform.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            playerTr.position = new Vector3(p.x - 0.45f, p.y, 0f);
+            eloraTr.position  = new Vector3(p.x + 0.45f, p.y, 0f);
+            if (t >= nextStep)
+            {
+                nextStep = t + 0.19f;
+                PlayOneShotClip(sfxStep1, 0.24f, 1.15f + (footstepIndex++ % 2) * 0.08f);
+            }
+            yield return null;
+        }
+
+        if (runGo != null) Destroy(runGo);
+        playerTr.position = new Vector3(target.x - 0.48f, target.y, 0f);
+        eloraTr.position  = new Vector3(target.x + 0.48f, target.y, 0f);
+        SetPlayerAndEloraVisible(true);
+        SetActorFacing(false, endFacing);
+        SetActorFacing(true, endFacing);
+        isCutsceneChoreoMoving = false;
+    }
+
+    private IEnumerator MemoryBeat0_MorningPickupEloraRoutine()
     {
         isCutscene = true;
         storyStep = 1;
         eloraFollowingPlayer = false;
+        if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
 
-        SetActorFacing(false, Vector2.left);
-        SetActorFacing(true, Vector2.left);
+        Vector2 aeJoinPos = eloraBedroomWaitPos + new Vector2(-1.15f, -0.35f);
+        yield return MoveActorStepRoutine(playerTr, aeJoinPos, 2.5f, false, Vector2.right);
+        FaceEachOther();
         if (eloraTr != null)
         {
-            SpawnFloatingWorldText(eloraTr.position + new Vector3(0f, 1.30f, 0f), "*", new Color(1.0f, 0.90f, 0.56f, 1f), 3.4f, 0.72f, 0.45f, null);
+            ShowActorEmote(true, sprEloraOverHappy);
+            SpawnFloatingWorldText(eloraTr.position + new Vector3(0f, 1.32f, 0f), "+", new Color(1.0f, 0.88f, 0.56f, 1f), 3.4f, 0.72f, 0.44f, null);
             yield return PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.22f, 0.26f);
         }
-        FaceEachOther();
 
         var ui = StoryDialogueUI.EnsureInstance();
-        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
+        yield return ui.PlayDialogueSequence(new[]
         {
             new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Kak Aether, cium deh wanginya! Roti madu di toko kue dan pita lavender di toko bunga lagi ramai banget! Ayo kita keliling kota sama-sama!",
-                "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Pasar & Toko Roti",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
+                "Putri Elora",
+                "Selamat pagi, Kak Aether! Aku udah rapi dan siap turun dari tadi! Ayo kita turun sarapan dulu sama Ayahanda dan Ibunda!",
+                null,
+                "Kamar Putri Elora",
+                ColElora,
                 isFlashbackTint: false,
                 voicePitch: 1.26f),
             new StoryDialogueUI.DialogueLine(
-                "Aether",
-                "Boleh dong. Semua orang di pasar sibuk mengejar waktu... jadi biar kita berdua yang mencuri waktu sebentar buat bersenang-senang.",
-                "Story/Childhood/Chars/aether_kid_expr_calm",
-                "Pasar & Toko Roti",
-                new Color(0.76f, 0.86f, 0.96f, 1f),
+                "Pangeran Aether",
+                "Baguslah. Ayo berjalan berdampingan turun lewat tangga menuju Ruang Makan Keluarga di Sayap Barat.",
+                null,
+                "Kamar Putri Elora",
+                ColAether,
                 isFlashbackTint: false,
-                voicePitch: 1.15f),
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Asyiik! Aku ikut jalan terus di sebelah Kakak ke sana kemari ya! Kalau udah puas ngobrol sama warga atau keliling pasar, nanti kita naik bareng ke Teras Utara!",
-                "Story/Childhood/Chars/elora_kid_expr_shy",
-                "Pasar & Toko Roti",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.27f)
+                voicePitch: 1.15f)
         }, onLineStarted: idx =>
         {
-            if (idx == 0 && eloraTr != null)
-            {
-                ShowActorEmote(true, sprEloraOverPoint);
-                StartCoroutine(PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.14f, 0.22f));
-            }
-            else if (idx == 1)
-            {
-                ShowActorEmote(false, sprAetherOverSmile);
-            }
-            else if (idx == 2 && eloraTr != null)
-            {
-                ShowActorEmote(true, sprEloraOverHappy);
-                SpawnFloatingWorldText(eloraTr.position + new Vector3(0f, 1.32f, 0f), "+", new Color(1.0f, 0.82f, 0.90f, 1f), 3.4f, 0.68f, 0.42f, null);
-                StartCoroutine(PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.20f, 0.26f));
-            }
+            if (idx == 1) ShowActorEmote(false, sprAetherOverSmile);
         });
 
         ClearActorEmotes();
         eloraFollowingPlayer = true;
-        SetObjectiveText("Keliling pasar bersama Elora, lalu naik ke Teras Utara");
+        eloraFlankOffset = new Vector2(0.95f, 0.0f);
+        SetObjectiveText("Turun tangga & masuk Pintu Sayap Barat ke Ruang Makan Keluarga");
         isCutscene = false;
     }
 
-    private IEnumerator MemoryBeat0bSunsetReturnRoutine()
+    private void SetDiningFurnitureCollidersEnabled(bool enabled)
+    {
+        GameObject[] pieces = { diningTableProp, diningChairNW, diningChairNE, diningChairSW, diningChairSE };
+        for (int i = 0; i < pieces.Length; i++)
+        {
+            if (pieces[i] == null) continue;
+            foreach (var c in pieces[i].GetComponents<Collider2D>())
+                c.enabled = enabled;
+        }
+    }
+
+    private IEnumerator RunBanquetFamilyMealRoutine(bool isDinner, StoryDialogueUI.DialogueLine[] lines)
+    {
+        EnsureBanquetProps();
+        cutsceneCamFocus = new Vector3(0.0f, 0.40f, 0f);
+
+        bool prevCol = playerCol != null && playerCol.enabled;
+        var prevBody = playerRb != null ? playerRb.bodyType : RigidbodyType2D.Dynamic;
+        if (playerCol != null) playerCol.enabled = false;
+        if (playerRb != null) { playerRb.velocity = Vector2.zero; playerRb.bodyType = RigidbodyType2D.Kinematic; }
+        SetDiningFurnitureCollidersEnabled(false);
+
+        // Arahkan anak-anak mengitari sisi depan kursi selatan lalu duduk di 2 kursi mewah hadap meja (hadap utara)
+        yield return MoveDuoTogetherRoutine(new Vector2(-1.45f, -2.20f), new Vector2(1.45f, -2.20f), 2.75f, Vector2.up);
+        Coroutine aePath = StartCoroutine(MoveActorStepRoutine(playerTr, new Vector2(-1.00f, -0.38f), 2.6f, false, Vector2.up));
+        yield return MoveActorStepRoutine(eloraTr, new Vector2(1.00f, -0.38f), 2.6f, true, Vector2.up);
+        yield return aePath;
+
+        if (playerYs != null) playerYs.Configure(-0.55f, 26, true);
+        if (eloraYs != null)  eloraYs.Configure(-0.54f, 26, true);
+
+        isCutsceneChoreoMoving = true;
+        aetherEmoteActive = true;
+        eloraEmoteActive = true;
+        if (playerSr != null)
+        {
+            Sprite sitUpAe = (aetherSitDirs != null && aetherSitDirs[3] != null && aetherSitDirs[3][0] != null)
+                ? aetherSitDirs[3][0]
+                : sprAetherFront;
+            playerSr.sprite = sitUpAe;
+            playerSr.flipX = false;
+            if (playerTr != null) playerTr.position = new Vector3(-1.00f, -0.38f, 0f);
+        }
+        if (eloraSr != null)
+        {
+            Sprite sitUpEl = (eloraSitDirs != null && eloraSitDirs[3] != null && eloraSitDirs[3][0] != null)
+                ? eloraSitDirs[3][0]
+                : sprEloraFront;
+            eloraSr.sprite = sitUpEl;
+            eloraSr.flipX = false;
+            if (eloraTr != null) eloraTr.position = new Vector3(1.00f, -0.38f, 0f);
+        }
+
+        isRoyalTalking = true;
+        AnimateDiningMonarchs();
+        PlayOneShotClip(sfxChime, 0.40f, isDinner ? 0.96f : 1.08f);
+
+        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(lines, onLineStarted: idx =>
+        {
+            int f = idx % 2;
+            if (playerSr != null && aetherSitDirs != null && aetherSitDirs[3] != null && aetherSitDirs[3][f] != null)
+                playerSr.sprite = aetherSitDirs[3][f];
+            if (eloraSr != null && eloraSitDirs != null && eloraSitDirs[3] != null && eloraSitDirs[3][f] != null)
+                eloraSr.sprite = eloraSitDirs[3][f];
+        });
+
+        ClearActorEmotes();
+        isCutsceneChoreoMoving = false;
+        isRoyalTalking = false;
+        AnimateDiningMonarchs();
+
+        if (playerYs != null) playerYs.Configure(-0.55f, 5, true);
+        if (eloraYs != null)  eloraYs.Configure(-0.54f, 4, true);
+        yield return MoveDuoTogetherRoutine(new Vector2(-1.65f, -2.05f), new Vector2(1.15f, -2.05f), 2.55f, Vector2.right);
+        SetActorFacing(false, Vector2.right);
+        SetActorFacing(true, Vector2.right);
+
+        // Raja Aldric & Ratu Sylvia bangkit dari kursi dan berjalan bersama kembali ke Ruang Tahta melewati karpet timur
+        yield return WalkParentsOutToThroneRoomRoutine();
+
+        SetDiningFurnitureCollidersEnabled(true);
+        if (playerCol != null) playerCol.enabled = prevCol;
+        if (playerRb != null) { playerRb.bodyType = prevBody; playerRb.velocity = Vector2.zero; }
+        cutsceneCamFocus = null;
+    }
+
+    private IEnumerator WalkParentsOutToThroneRoomRoutine()
+    {
+        if (diningKingTr == null && diningQueenTr == null) yield break;
+        isParentsWalkingOut = true;
+        cutsceneCamFocus = new Vector3(2.85f, 0.65f, 0f);
+
+        if (diningKingYs != null)  diningKingYs.Configure(-0.90f, 18, true);
+        if (diningQueenYs != null) diningQueenYs.Configure(-0.90f, 18, true);
+
+        Vector2[] kingPath = {
+            new Vector2(-1.00f, 2.15f),
+            new Vector2( 2.85f, 2.15f),
+            new Vector2( 2.85f, 0.08f),
+            new Vector2( 8.95f, 0.08f)
+        };
+        Vector2[] queenPath = {
+            new Vector2( 1.00f, 2.15f),
+            new Vector2( 3.55f, 2.15f),
+            new Vector2( 3.55f, -0.52f),
+            new Vector2( 8.95f, -0.52f)
+        };
+
+        Coroutine kCo = diningKingTr != null && diningKingTr.gameObject.activeInHierarchy
+            ? StartCoroutine(WalkRoyalMonarchPathRoutine(diningKingTr, diningKingSr, rajaWalkDirs, false, kingPath, 2.55f, true))
+            : null;
+        if (diningQueenTr != null && diningQueenTr.gameObject.activeInHierarchy)
+            yield return WalkRoyalMonarchPathRoutine(diningQueenTr, diningQueenSr, ratuWalkDirs, true, queenPath, 2.55f, true);
+        if (kCo != null) yield return kCo;
+
+        isParentsWalkingOut = false;
+    }
+
+    private IEnumerator WalkRoyalMonarchPathRoutine(Transform tr, SpriteRenderer sr, Sprite[][] dirs, bool isQueen, Vector2[] waypoints, float speed, bool fadeAtEnd)
+    {
+        if (tr == null || sr == null || waypoints == null || waypoints.Length == 0) yield break;
+        float walkCycle = 0f;
+        float nextStepSfx = 0.05f;
+
+        for (int i = 0; i < waypoints.Length; i++)
+        {
+            Vector2 target = waypoints[i];
+            Vector2 start = tr.position;
+            Vector2 delta = target - start;
+            float dist = delta.magnitude;
+            if (dist < 0.03f) continue;
+
+            int dir = VectorToDirIndex(delta.normalized);
+            int[] seq;
+            if (!isQueen)
+            {
+                seq = (dir == 0) ? new[] { 2, 3 } : new[] { 1, 2, 3, 2 };
+            }
+            else
+            {
+                seq = (dir == 0) ? new[] { 1, 3 }
+                    : (dir == 1 ? new[] { 0, 1, 3, 1 }
+                    : (dir == 2 ? new[] { 0, 3 } : new[] { 1, 2, 3, 2 }));
+            }
+
+            float dur = dist / Mathf.Max(0.8f, speed);
+            float t = 0f;
+            bool isLastSeg = (i == waypoints.Length - 1);
+            while (t < dur && tr != null)
+            {
+                t += Time.deltaTime;
+                walkCycle += Time.deltaTime;
+                float u = Mathf.Clamp01(t / dur);
+                Vector2 p = Vector2.Lerp(start, target, u);
+                float bob = Mathf.Abs(Mathf.Sin(walkCycle * 9.0f)) * 0.038f;
+                tr.position = new Vector3(p.x, p.y + bob, 0f);
+                float sq = Mathf.Sin(walkCycle * 9.0f) * 0.015f;
+                tr.localScale = new Vector3(kingQueenScale.x * (1f - sq), kingQueenScale.y * (1f + sq), 1f);
+
+                if (dirs != null && dir >= 0 && dir < dirs.Length && dirs[dir] != null)
+                {
+                    int f = seq[Mathf.FloorToInt(walkCycle * 5.2f) % seq.Length];
+                    if (dirs[dir][f] != null) sr.sprite = dirs[dir][f];
+                    sr.flipX = false;
+                }
+
+                if (fadeAtEnd && isLastSeg && u > 0.70f)
+                {
+                    float a = Mathf.Lerp(1f, 0f, (u - 0.70f) / 0.30f);
+                    sr.color = new Color(1f, 1f, 1f, a);
+                }
+
+                if (!isQueen && walkCycle >= nextStepSfx)
+                {
+                    nextStepSfx = walkCycle + 0.34f;
+                    PlayOneShotClip(sfxStep1, 0.14f, 0.90f);
+                }
+                yield return null;
+            }
+        }
+
+        if (tr != null)
+        {
+            tr.localScale = kingQueenScale;
+            if (fadeAtEnd)
+            {
+                sr.color = Color.white;
+                tr.gameObject.SetActive(false);
+            }
+        }
+    }
+
+    private IEnumerator MemoryBeat1_FamilyBreakfastRoutine()
     {
         isCutscene = true;
+        eloraFollowingPlayer = false;
         storyStep = 2;
+
+        yield return RunBanquetFamilyMealRoutine(false, new[]
+        {
+            new StoryDialogueUI.DialogueLine(
+                "Ratu Sylvia",
+                "Roti panggang dan buah segar pagi ini pasti habis dalam sekejap kalau Elora sudah ikut duduk di meja makan!",
+                null,
+                "Ruang Makan Keluarga",
+                new Color(0.95f, 0.78f, 0.90f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 1.06f),
+            new StoryDialogueUI.DialogueLine(
+                "Putri Elora",
+                "Hehe, enak banget Ibunda! Oh iya... Ayahanda, Ibunda... setelah sarapan ini, bolehkah aku dan Kak Aether jalan-jalan keluar ke Kota Asteria seharian?",
+                null,
+                "Ruang Makan Keluarga",
+                ColElora,
+                isFlashbackTint: false,
+                voicePitch: 1.26f),
+            new StoryDialogueUI.DialogueLine(
+                "Raja Aldric",
+                "Hmm, tentu saja boleh, anak-anak. Tapi ingat satu syarat dari Ayahanda: Aether harus selalu menjaga Elora, dan kalian berdua harus pulang ke istana SEBELUM langit menjadi gelap!",
+                null,
+                "Ruang Makan Keluarga",
+                new Color(0.92f, 0.80f, 0.56f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 0.88f),
+            new StoryDialogueUI.DialogueLine(
+                "Pangeran Aether",
+                "Baik, Ayahanda! Aku berjanji tidak akan lengah menjaga Elora dan membawa kami pulang sebelum senja habis.",
+                null,
+                "Ruang Makan Keluarga",
+                ColAether,
+                isFlashbackTint: false,
+                voicePitch: 1.15f),
+            new StoryDialogueUI.DialogueLine(
+                "Ratu Sylvia",
+                "Pergilah bersenang-senang di pasar dan toko-toko kota! Ayahanda dan Ibunda akan menanti cerita serta oleh-oleh kalian di Ruang Tahta sore nanti.",
+                null,
+                "Ruang Makan Keluarga",
+                new Color(0.95f, 0.78f, 0.90f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 1.05f)
+        });
+
+        SyncInteriorForCurrentStep();
+        eloraFollowingPlayer = true;
+        SetObjectiveText("Keluar ke Ruang Tahta lalu menuju Halaman & Kota Asteria");
+        isCutscene = false;
+    }
+
+    private IEnumerator MemoryBeat3_TownSunsetRoutine()
+    {
+        isCutscene = true;
+        storyStep = 4;
         eloraFollowingPlayer = false;
 
         Vector2 baseP = playerTr != null ? (Vector2)playerTr.position : spotNoblePlaza;
-        float cx = Mathf.Clamp(baseP.x, -2.4f, 2.4f);
-        float cy = Mathf.Clamp(baseP.y + 0.75f, 11.6f, 14.4f);
-        yield return MoveDuoTogetherRoutine(new Vector2(cx - 0.50f, cy), new Vector2(cx + 0.50f, cy), 2.35f, Vector2.up);
+        cutsceneCamFocus = new Vector3(baseP.x, baseP.y + 1.4f, 0f);
+        yield return StartCoroutine(TransitionTownToSunsetRoutine(1.75f));
+        FaceEachOther();
 
-        cutsceneCamFocus = new Vector3(cx, cy + 2.6f, 0f);
-        yield return StartCoroutine(TransitionTownToSunsetRoutine(1.7f));
-
-        var ui = StoryDialogueUI.EnsureInstance();
-        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
+        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(new[]
         {
             new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Wah... lihat deh, Kak! Langit di atas atap menara udah berubah oranye! Padahal rasanya baru sebentar kita berkeliling kota berdua...",
-                "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Plaza Bangsawan - Senja",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
+                "Putri Elora",
+                "Wah... lihat langit di atas kota udah mulai berubah jingga sore hari, Kak! Roti dan pita oleh-oleh buat Ayahanda-Ibunda juga sudah lengkap di tangan kita!",
+                null,
+                "Kota Asteria - Senja",
+                ColElora,
                 isFlashbackTint: false,
                 voicePitch: 1.24f),
             new StoryDialogueUI.DialogueLine(
-                "Aether",
-                "Waktu memang paling nakal saat kita lagi senang, Elora. Matahari nggak pernah benar-benar menunggu siapa pun, ia selalu tahu kapan harus pulang.",
-                "Story/Childhood/Chars/aether_kid_expr_calm",
-                "Plaza Bangsawan - Senja",
-                new Color(0.76f, 0.86f, 0.96f, 1f),
+                "Pangeran Aether",
+                "Benar, angin sorenya terasa hangat sekali... Ayo cepat kita pulang menuju Gerbang Utara ke Istana sebelum langit benar-benar gelap seperti janji kita tadi.",
+                null,
+                "Kota Asteria - Senja",
+                ColAether,
                 isFlashbackTint: false,
-                voicePitch: 1.14f),
-            new StoryDialogueUI.DialogueLine(
-                "Aether",
-                "Lihat, sudah sore dan lentera marmer sepanjang poros istana mulai menyala. Ayo kita pulang berdua melewati Gerbang Teras Utara sekarang, nanti para pengawal mencari kita.",
-                "Story/Childhood/Chars/aether_kid_expr_serious",
-                "Teras Utara",
-                new Color(0.76f, 0.86f, 0.96f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.13f),
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Siap, Kak! Ayo jalan bareng menaiki tangga Gerbang Istana di depan!",
-                "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Teras Utara",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.28f)
+                voicePitch: 1.14f)
         }, onLineStarted: idx =>
         {
             if (idx == 0 && eloraTr != null)
@@ -6439,21 +8024,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
             }
             else if (idx == 1)
             {
-                cutsceneCamFocus = null;
-                FaceEachOther();
-                ShowActorEmote(false, sprAetherOverComfort);
-            }
-            else if (idx == 2)
-            {
-                SetActorFacing(false, Vector2.up);
-                SetActorFacing(true, Vector2.up);
                 ShowActorEmote(false, sprAetherOverPoint);
-            }
-            else if (idx == 3 && eloraTr != null)
-            {
-                FaceEachOther();
-                ShowActorEmote(true, sprEloraOverHappy);
-                StartCoroutine(PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.20f, 0.26f));
             }
         });
 
@@ -6461,212 +8032,57 @@ public class ChildhoodFlashbackController : MonoBehaviour
         cutsceneCamFocus = null;
         eloraFollowingPlayer = true;
         if (townGateBeaconMarker != null) townGateBeaconMarker.SetActive(true);
-
-        SetObjectiveText("Pulang bersama Elora melewati Gerbang Teras Utara");
+        SetObjectiveText("Pulang bersama Elora lewat Gerbang Utara Istana sebelum malam!");
         isCutscene = false;
     }
 
-    private IEnumerator MemoryBeat1TrainingYardRoutine()
-    {
-        isCutscene = true;
-        storyStep = 4;
-        eloraFollowingPlayer = false;
-
-        Vector2 aePos = new Vector2(-9.15f, -1.65f);
-        Vector2 elPos = new Vector2(-7.85f, -1.55f);
-        cutsceneCamFocus = new Vector3(-8.5f, -0.8f, 0f);
-        yield return MoveDuoTogetherRoutine(aePos, elPos, 2.35f, Vector2.up);
-        if (eloraTr != null)
-        {
-            SpawnFloatingWorldText(eloraTr.position + new Vector3(0f, 1.32f, 0f), "*", new Color(1.0f, 0.90f, 0.56f, 1f), 3.4f, 0.70f, 0.44f, null);
-            yield return PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.20f, 0.25f);
-        }
-
-        var ui = StoryDialogueUI.EnsureInstance();
-        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
-        {
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Kak Aether! Boneka latihannya udah siap tuh di halaman. Katanya ksatria istana paling hebat juga mulai dari pedang kayu. Ayo tanding sebentar sebelum makan malam!",
-                "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Lapangan Latihan",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.26f),
-            new StoryDialogueUI.DialogueLine(
-                "Aether",
-                "Ksatria sejati itu bukan yang pedangnya paling tajam, Elora. Tapi yang tahu siapa yang harus dijaga meski tangannya cuma memegang kayu.",
-                "Story/Childhood/Chars/aether_kid_expr_serious",
-                "Lapangan Latihan",
-                new Color(0.76f, 0.86f, 0.96f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.15f),
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Hmph, Kakak pintar banget memutar kata... Yuk kita lanjut jalan berdua ke Air Mancur Cahaya di sebelah timur!",
-                "Story/Childhood/Chars/elora_kid_expr_shy",
-                "Lapangan Latihan",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.25f)
-        }, onLineStarted: idx =>
-        {
-            if (idx == 0)
-            {
-                ShowActorEmote(true, sprEloraOverPoint);
-            }
-            else if (idx == 1)
-            {
-                cutsceneCamFocus = null;
-                FaceEachOther();
-                ShowActorEmote(false, sprAetherOverSword);
-            }
-            else if (idx == 2 && eloraTr != null)
-            {
-                SetActorFacing(true, Vector2.right);
-                ShowActorEmote(true, sprEloraOverHappy);
-                StartCoroutine(PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.16f, 0.24f));
-            }
-        });
-
-        ClearActorEmotes();
-        cutsceneCamFocus = null;
-        eloraFollowingPlayer = true;
-        SetObjectiveText("Jalan bersama Elora menuju Alun-Alun Air Mancur");
-        isCutscene = false;
-    }
-
-    private IEnumerator MemoryBeat2FountainRoutine()
+    private IEnumerator MemoryBeat4_AfternoonThroneRoutine()
     {
         isCutscene = true;
         storyStep = 5;
         eloraFollowingPlayer = false;
-
-        cutsceneCamFocus = new Vector3(12.0f, -0.45f, 0f);
-        yield return MoveDuoTogetherRoutine(new Vector2(11.35f, -2.05f), new Vector2(12.55f, -2.05f), 2.30f, Vector2.up);
-
-        var ui = StoryDialogueUI.EnsureInstance();
-        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
-        {
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Kak... kalau suatu hari langit di atas halaman istana ini berubah gelap dan semua lentera padam, kakak nggak bakal ninggalin aku sendirian, kan?",
-                "Story/Childhood/Chars/elora_kid_expr_sad",
-                "Air Mancur Cahaya",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.22f),
-            new StoryDialogueUI.DialogueLine(
-                "Aether",
-                "Dengar ya, Elora. Kalau malam terasa terlalu gelap, jangan tutup matamu. Justru di gelap itulah bintang berani kelihatan.",
-                "Story/Childhood/Chars/aether_kid_expr_calm",
-                "Halaman Istana",
-                new Color(0.76f, 0.86f, 0.96f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.14f),
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Hehe... berarti selama aku masih bisa jalan di samping Kak Aether, malamnya nggak pernah benar-benar gelap! Ayo kita pulang masuk ke dalam istana sama-sama!",
-                "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Halaman Istana",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.28f),
-            new StoryDialogueUI.DialogueLine(
-                "Aether",
-                "Baik. Ayo masuk berdampingan. Takkan ada akhir yang boleh menyentuhmu sebelum aku berdiri di depanmu.",
-                "Story/Childhood/Chars/aether_kid_expr_serious",
-                "",
-                new Color(0.76f, 0.86f, 0.96f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.12f)
-        }, onLineStarted: idx =>
-        {
-            if (idx == 0)
-            {
-                ShowActorEmote(true, sprEloraOverSad);
-            }
-            else if (idx == 1)
-            {
-                cutsceneCamFocus = null;
-                FaceEachOther();
-                ShowActorEmote(false, sprAetherOverComfort);
-            }
-            else if (idx == 2 && eloraTr != null)
-            {
-                ShowActorEmote(true, sprEloraOverHappy);
-                SpawnFloatingWorldText(eloraTr.position + new Vector3(0f, 1.30f, 0f), "+", new Color(0.84f, 0.92f, 1.0f, 1f), 3.4f, 0.75f, 0.45f, null);
-                StartCoroutine(PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.18f, 0.25f));
-            }
-            else if (idx == 3)
-            {
-                SetActorFacing(false, Vector2.up);
-                ShowActorEmote(false, sprAetherOverSword);
-            }
-        });
-
-        ClearActorEmotes();
-        cutsceneCamFocus = null;
-        eloraFollowingPlayer = true;
-        if (gateBeaconMarker != null) gateBeaconMarker.SetActive(true);
-
-        SetObjectiveText("Masuk bersama lewat Gerbang Utama Istana di Utara");
-        isCutscene = false;
-    }
-
-    private IEnumerator MemoryBeat3RoyalHomecomingRoutine()
-    {
-        isCutscene = true;
-        storyStep = 7;
-        eloraFollowingPlayer = false;
         if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
-        if (riftVortexRoot != null) riftVortexRoot.SetActive(false);
 
         cutsceneCamFocus = new Vector3(0.0f, 3.10f, 0f);
         yield return MoveDuoTogetherRoutine(new Vector2(-0.65f, 2.30f), new Vector2(0.65f, 2.30f), 2.35f, Vector2.up);
 
+        SyncInteriorForCurrentStep();
         isRoyalTalking = true;
-        var ui = StoryDialogueUI.EnsureInstance();
-        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
+        string giftNote = (hasGiftBread && hasGiftRibbon)
+            ? "Lihat Ibunda! Aku membeli pita lavender baru dan kami juga membawa sebungkus roti madu hangat dari kota!"
+            : (hasGiftBread ? "Lihat Ayahanda! Kami membawa sebungkus roti madu hangat dari Kota Asteria!" : "Ayahanda, Ibunda! Kami pulang tepat waktu sebelum hari gelap sesuai janji!");
+
+        yield return StoryDialogueUI.EnsureInstance().PlayDialogueSequence(new[]
         {
             new StoryDialogueUI.DialogueLine(
+                "Putri Elora",
+                giftNote,
+                null,
+                "Ruang Tahta Asteria - Sore",
+                ColElora,
+                isFlashbackTint: false,
+                voicePitch: 1.26f),
+            new StoryDialogueUI.DialogueLine(
                 "Ratu Sylvia",
-                "Selamat pulang, Aether, Elora. Ibu melihat cahaya senja di jendela sejak tadi — sepertinya ada dua anak kecil yang keasyikan mencuri waktu di kota.",
-                "Story/Childhood/Chars/ratu_portrait",
-                "Singgasana Istana Asteria",
+                "Anak-anak manis yang selalu menepati janji! Terima kasih oleh-olehnya, oleh-oleh terindah bagi Ibu adalah melihat kalian pulang dengan senyum selebar ini.",
+                null,
+                "Ruang Tahta Asteria - Sore",
                 new Color(0.95f, 0.78f, 0.90f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 1.06f),
             new StoryDialogueUI.DialogueLine(
                 "Raja Aldric",
-                "Ha-ha, biarkan saja, Sylvia. Tembok istana ini berdiri kokoh karena batu, tapi baru terasa hidup kalau langkah kaki kalian berdua terdengar lagi di lantai aula.",
-                "Story/Childhood/Chars/raja_portrait",
-                "Singgasana Istana Asteria",
+                "Kalian pasti lelah seharian berjalan mengelilingi kota. Naiklah dulu ke lantai atas untuk beristirahat di kamar masing-masing. Nanti pelayan akan memanggil kalian saat jam makan malam tiba.",
+                null,
+                "Ruang Tahta Asteria - Sore",
                 new Color(0.92f, 0.80f, 0.56f, 1f),
                 isFlashbackTint: false,
-                voicePitch: 0.88f),
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Hehe, maaf Ayahanda, Ibunda! Tadi Kak Aether jagain aku terus dari pasar sampai halaman!",
-                "Story/Childhood/Chars/elora_kid_expr_happy",
-                "Singgasana Istana Asteria",
-                new Color(0.95f, 0.76f, 0.74f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.26f),
-            new StoryDialogueUI.DialogueLine(
-                "Ratu Sylvia",
-                "Anak baik. Istirahatlah dulu kalau masih ingin duduk di ruang perjamuan atau berkeliling aula. Nanti hampiri singgasana lagi saat kalian siap mendengar amanat Ayahanda.",
-                "Story/Childhood/Chars/ratu_portrait",
-                "Singgasana Istana Asteria",
-                new Color(0.95f, 0.78f, 0.90f, 1f),
-                isFlashbackTint: false,
-                voicePitch: 1.05f)
+                voicePitch: 0.88f)
         }, onLineStarted: idx =>
         {
-            if (idx == 2 && eloraTr != null)
+            if (idx == 0 && eloraTr != null)
             {
                 ShowActorEmote(true, sprEloraOverHappy);
-                SpawnFloatingWorldText(eloraTr.position + new Vector3(0f, 1.30f, 0f), "+", new Color(1.0f, 0.84f, 0.90f, 1f), 3.4f, 0.72f, 0.42f, null);
                 StartCoroutine(PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.18f, 0.24f));
             }
         });
@@ -6676,229 +8092,1021 @@ public class ChildhoodFlashbackController : MonoBehaviour
         isRoyalTalking = false;
         AnimateKingAndQueen();
         eloraFollowingPlayer = true;
-        SetObjectiveText("Nikmati istana & ruang perjamuan, atau tekan [E] di Tahta");
+        SetObjectiveText("Naik tangga Timur ke Kamar Atas & beristirahat di ranjang [E]");
         isCutscene = false;
     }
 
-    private IEnumerator MemoryBeat4ThroneCollapseRoutine()
+    private IEnumerator MemoryBeat6_FamilyDinnerRoutine()
     {
         isCutscene = true;
         eloraFollowingPlayer = false;
-        storyStep = 8;
-        if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
+        storyStep = 7;
 
-        cutsceneCamFocus = new Vector3(0.0f, 3.25f, 0f);
-        yield return MoveDuoTogetherRoutine(new Vector2(-0.65f, 2.35f), new Vector2(0.65f, 2.35f), 2.35f, Vector2.up);
-
-        isRoyalTalking = true;
-        var ui = StoryDialogueUI.EnsureInstance();
-        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
+        yield return RunBanquetFamilyMealRoutine(true, new[]
         {
             new StoryDialogueUI.DialogueLine(
                 "Raja Aldric",
-                "Aether, Elora... dengar baik-baik. Tugas seorang pelindung bukan mencari cahaya saat siang terang, melainkan tetap berdiri ketika gelap datang tanpa permisi.",
-                "Story/Childhood/Chars/raja_portrait",
-                "Singgasana Istana Asteria",
+                "Haha, makan malam terasa paling nikmat kalau keempat anggota keluarga duduk utuh di meja yang sama. Bagaimana petualangan kalian tadi?",
+                null,
+                "Ruang Makan - Malam",
+                new Color(0.92f, 0.80f, 0.56f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 0.88f),
+            new StoryDialogueUI.DialogueLine(
+                "Putri Elora",
+                "Seru banget, Ayahanda! Semua warga tersenyum ramah ke kami, roti di kota enak banget, dan Kak Aether nggak pernah jauh dari sisiku!",
+                null,
+                "Ruang Makan - Malam",
+                ColElora,
+                isFlashbackTint: false,
+                voicePitch: 1.25f),
+            new StoryDialogueUI.DialogueLine(
+                "Ratu Sylvia",
+                "Aether, Elora... apa pun yang kelak berubah di luar dinding istana ini, berjanjilah kalian berdua akan selalu saling menjaga satu sama lain, ya.",
+                null,
+                "Ruang Makan - Malam",
+                new Color(0.95f, 0.78f, 0.90f, 1f),
+                isFlashbackTint: false,
+                voicePitch: 1.05f),
+            new StoryDialogueUI.DialogueLine(
+                "Raja Aldric",
+                "Malam sudah larut. Setelah kalian selesai berbincang di Ruang Makan dan melintasi Ruang Tahta, naiklah kembali ke kamar untuk tidur nyenyak.",
+                null,
+                "Ruang Makan - Malam",
                 new Color(0.92f, 0.80f, 0.56f, 1f),
                 isFlashbackTint: false,
                 voicePitch: 0.88f)
         });
 
-        // Raja & Ratu bangkit waspada saat portal kehancuran tiba-tiba terbuka!
-        isRoyalTalking = false;
-        kingQueenStanding = true;
+        // Ayah & Ibu sudah berjalan keluar menuju Ruang Tahta: aktifkan posisi menunggu mereka di Area 2
+        SyncInteriorForCurrentStep();
+        eloraFollowingPlayer = true;
+        SetObjectiveText("Berinteraksi di Ruang Makan jika mau, lalu kembali ke Ruang Tahta menuju Tangga Timur");
+        isCutscene = false;
+    }
+
+    private GameObject SpawnClimaxSpriteObj(string name, Sprite spr, Vector2 pos, float scale, float footYOff, int orderOff, List<GameObject> tracker, bool withShadow = true)
+    {
+        var go = new GameObject(name);
+        go.transform.position = new Vector3(pos.x, pos.y, 0f);
+        go.transform.localScale = new Vector3(scale, scale, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = spr;
+        var ys = go.AddComponent<YSortSprite>();
+        ys.Configure(footYOff, orderOff, true);
+        if (withShadow)
+            CreateShadowChild(go.transform, new Vector3(0f, footYOff, 0f), new Vector3(1.1f, 0.30f, 1f));
+        if (tracker != null) tracker.Add(go);
+        return go;
+    }
+
+    private IEnumerator RushMonarchsToEastWingRoutine(Vector2 kingShieldPos, Vector2 queenShieldPos)
+    {
+        isThroneMonarchsWalking = true;
+        Coroutine kCo = kingNpcTr != null
+            ? StartCoroutine(WalkRoyalMonarchPathRoutine(kingNpcTr, kingNpcSr, rajaWalkDirs, false,
+                new[] { new Vector2(-1.36f, 1.45f), new Vector2(7.60f, 0.20f), kingShieldPos }, 5.6f, false))
+            : null;
+        if (queenNpcTr != null)
+            yield return WalkRoyalMonarchPathRoutine(queenNpcTr, queenNpcSr, ratuWalkDirs, true,
+                new[] { new Vector2(1.36f, 1.45f), new Vector2(8.60f, -0.20f), queenShieldPos }, 5.6f, false);
+        if (kCo != null) yield return kCo;
+        isThroneMonarchsWalking = false;
+        kingQueenStanding = false;
         kingQueenDefending = true;
         AnimateKingAndQueen();
-        FaceEachOther();
+    }
 
-        if (bgmSource != null)
+    private IEnumerator MoveObjSmoothRoutine(Transform tr, Vector2 target, float dur, float hopAmp = 0f)
+    {
+        if (tr == null) yield break;
+        Vector3 start = tr.position;
+        Vector3 end = new Vector3(target.x, target.y, 0f);
+        float t = 0f;
+        while (t < dur && tr != null)
         {
-            bgmSource.Stop();
-            if (bgmDarkCollapse != null)
+            t += Time.deltaTime;
+            float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur));
+            float h = hopAmp > 0f ? Mathf.Abs(Mathf.Sin(t * 14f)) * hopAmp : 0f;
+            tr.position = Vector3.Lerp(start, end, u) + new Vector3(0f, h, 0f);
+            yield return null;
+        }
+        if (tr != null) tr.position = end;
+    }
+
+    private IEnumerator AnimateAnimatedHoverDemonRoutine(SpriteRenderer sr, Transform tr, Sprite[] frames, float fps, float targetScale, float bobAmp = 0.06f)
+    {
+        if (sr == null || tr == null || frames == null || frames.Length == 0) yield break;
+        float t = 0f;
+        Vector3 anchor = tr.position;
+        while (sr != null && tr != null && tr.gameObject.activeInHierarchy)
+        {
+            t += Time.deltaTime;
+            sr.sprite = frames[Mathf.FloorToInt(t * fps) % frames.Length];
+            float hover = Mathf.Sin(t * 3.4f) * bobAmp;
+            float pulse = Mathf.Sin(t * 2.6f) * 0.020f;
+            tr.position = new Vector3(tr.position.x, anchor.y + hover, 0f);
+            tr.localScale = new Vector3(targetScale * (1f + pulse), targetScale * (1f - pulse * 0.6f), 1f);
+            yield return null;
+        }
+    }
+
+    private IEnumerator AnimateGiantIdleBreathRoutine(Transform tr, SpriteRenderer sr, Sprite idleSpr, Sprite readySpr, float baseScale)
+    {
+        if (tr == null || sr == null) yield break;
+        float t = 0f;
+        while (tr != null && sr != null && tr.gameObject.activeInHierarchy)
+        {
+            t += Time.deltaTime;
+            if (readySpr != null && idleSpr != null)
+                sr.sprite = (Mathf.Sin(t * 2.2f) > 0.25f) ? readySpr : idleSpr;
+            float b = Mathf.Sin(t * 3.1f);
+            tr.localScale = new Vector3(baseScale * (1f - b * 0.022f), baseScale * (1f + b * 0.028f), 1f);
+            yield return null;
+        }
+    }
+
+    private IEnumerator SpawnExpandingPulseRingRoutine(Vector2 pos, Color col, float maxScale, float dur, int sortOrder)
+    {
+        Sprite ringSpr = sprGravityRing ?? Resources.Load<Sprite>("Stage1/VFX/vfx_runic_circle") ?? GetRadialGlowSprite();
+        if (ringSpr == null) yield break;
+        var go = new GameObject("Climax_ShockRing");
+        go.transform.position = new Vector3(pos.x, pos.y, 0f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = ringSpr;
+        sr.sortingOrder = sortOrder;
+        float t = 0f;
+        while (t < dur && go != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / dur);
+            float e = 1f - (1f - u) * (1f - u);
+            float sc = Mathf.Lerp(0.18f, maxScale, e);
+            go.transform.localScale = new Vector3(sc, sc * 0.72f, 1f);
+            sr.color = new Color(col.r, col.g, col.b, (1f - u) * col.a);
+            yield return null;
+        }
+        if (go != null) Destroy(go);
+    }
+
+    private IEnumerator EmergeGiantFromGateRoutine(Transform gTr, SpriteRenderer gSr, Vector2 gatePos, Vector2 landPos, Sprite strideSpr, Sprite windupSpr, Sprite endSpr, float finalScale, bool isHalberd, List<GameObject> tracker)
+    {
+        if (gTr == null || gSr == null) yield break;
+        gTr.position = new Vector3(gatePos.x, gatePos.y + 0.15f, 0f);
+        gTr.localScale = new Vector3(0.24f, 0.24f, 1f);
+        gSr.color = new Color(0.05f, 0.02f, 0.12f, 0f);
+
+        // Fase 1: Siluet gelap melangkah keluar dari portal sambil membesar & menyala
+        const float dur = 0.72f;
+        float t = 0f;
+        int strideStep = -1;
+        while (t < dur && gTr != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / dur);
+            float e = Mathf.SmoothStep(0f, 1f, u);
+            Vector2 p = Vector2.Lerp(gatePos + new Vector2(0f, 0.15f), landPos, e);
+            float stepHop = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 2.5f)) * 0.09f;
+            float tilt = Mathf.Sin(u * Mathf.PI * 2.5f) * (isHalberd ? -3.2f : 3.2f);
+            gTr.position = new Vector3(p.x, p.y + stepHop, 0f);
+            float sc = Mathf.Lerp(0.24f, finalScale, e);
+            gTr.localScale = new Vector3(sc, sc, 1f);
+            gTr.localRotation = Quaternion.Euler(0f, 0f, tilt);
+            gSr.color = Color.Lerp(new Color(0.05f, 0.02f, 0.12f, 0.15f), Color.white, Mathf.Clamp01(u * 1.4f));
+
+            int sIdx = Mathf.FloorToInt(u * 3f);
+            if (sIdx != strideStep)
             {
-                bgmSource.clip = bgmDarkCollapse;
-                bgmSource.volume = 0.50f;
-                bgmSource.Play();
+                strideStep = sIdx;
+                gSr.sprite = (sIdx % 2 == 0) ? strideSpr : endSpr;
+                if (sIdx > 0) PlayOneShotClip(sfxLand, 0.40f, isHalberd ? 0.65f : 0.75f);
             }
+            yield return null;
         }
 
-        AudioClip shockClip = Resources.Load<AudioClip>("Audio/star_3");
-        if (shockClip != null && sfxSource != null) sfxSource.PlayOneShot(shockClip, 0.95f);
-
-        if (riftVortexRoot != null) riftVortexRoot.SetActive(true);
-        if (interiorBackdropSr != null) interiorBackdropSr.color = new Color(0.015f, 0.008f, 0.03f, 1f);
-        cutsceneCamFocus = new Vector3(0.0f, 4.10f, 0f);
-        StartCoroutine(ShakeCameraRoutine(0.24f, 0.55f));
-
-        GameObject shieldGo = null;
-        Coroutine shieldCo = null;
-        Coroutine pullWaitCo = null;
-
-        yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
+        // Fase 2: Hentakan senjata saat mendarat di lantai marmer
+        if (gTr != null)
         {
-            new StoryDialogueUI.DialogueLine(
-                "Ratu Sylvia",
-                "Aldric—langit di atas singgasana retak! Lindungi anak-anak!!",
-                "Story/Childhood/Chars/ratu_portrait",
-                "Ruang Tahta Asteria",
-                new Color(0.95f, 0.72f, 0.68f, 1f),
-                isFlashbackTint: true,
-                voicePitch: 1.08f),
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Kak Aether...! Kaca patri dan atap ruang tahta terbelah! Kenapa seluruh cahaya Istana Asteria tersedot ke pusaran di atas singgasana?!",
-                "Story/Childhood/Chars/elora_kid_expr_shock",
-                "Ruang Tahta Asteria",
-                new Color(0.95f, 0.72f, 0.68f, 1f),
-                isFlashbackTint: true,
-                voicePitch: 1.28f),
-            new StoryDialogueUI.DialogueLine(
-                "Aether",
-                "Lari ke belakangku, Elora! Pegang tanganku, JANGAN LEPASKAN!",
-                "Story/Childhood/Chars/aether_kid_expr_angry",
-                "Ruang Tahta Asteria",
-                new Color(0.92f, 0.78f, 0.68f, 1f),
-                isFlashbackTint: true,
-                voicePitch: 1.18f),
-            new StoryDialogueUI.DialogueLine(
-                "Elora",
-                "Maaf, Kak... Ternyata yang padam duluan bukan lenteranya, tapi waktuku. Kalau suatu hari kakak bangun di dunia yang sudah hancur... jangan ikut berhenti bersama masa lalu, ya?",
-                "Story/Childhood/Chars/elora_kid_expr_sad",
-                "Ruang Tahta Asteria",
-                new Color(0.95f, 0.72f, 0.68f, 1f),
-                isFlashbackTint: true,
-                voicePitch: 1.20f),
-            new StoryDialogueUI.DialogueLine(
-                "Aether",
-                "ELORA!!",
-                "Story/Childhood/Chars/aether_kid_expr_pain",
-                "",
-                new Color(0.92f, 0.78f, 0.68f, 1f),
-                isFlashbackTint: true,
-                voicePitch: 1.10f)
-        }, onLineStarted: idx =>
-        {
-            if (idx == 0)
-            {
-                if (kingNpcTr != null) kingNpcTr.position = kingThroneSitPos + new Vector3(0.32f, -0.35f, 0f);
-                if (queenNpcTr != null) queenNpcTr.position = queenThroneSitPos + new Vector3(-0.32f, -0.35f, 0f);
-                SetActorFacing(false, Vector2.up);
-                SetActorFacing(true, Vector2.up);
-            }
-            else if (idx == 1 && eloraTr != null)
-            {
-                FaceEachOther();
-                ShowActorEmote(true, sprEloraOverSad);
-                ShowActorEmote(false, sprAetherOverSword);
-                StartCoroutine(PlayExpressiveHopRoutine(eloraTr, eloraBaseScale, 0.14f, 0.22f));
-            }
-            else if (idx == 2)
-            {
-                cutsceneCamFocus = new Vector3(0.0f, 3.05f, 0f);
-                if (duoShieldEloraFrames != null && duoShieldEloraFrames.Length > 0)
-                {
-                    SetPlayerAndEloraVisible(false);
-                    if (playerTr != null) playerTr.position = new Vector3(-0.08f, 2.45f, 0f);
-                    if (eloraTr != null) eloraTr.position = new Vector3(0.12f, 1.98f, 0f);
-                    shieldGo = new GameObject("ShieldVignette");
-                    shieldGo.transform.position = new Vector3(0.0f, 2.38f, 0f);
-                    shieldGo.transform.localScale = new Vector3(0.86f, 0.86f, 1f);
-                    var sSr = shieldGo.AddComponent<SpriteRenderer>();
-                    sSr.sprite = duoShieldEloraFrames[0];
-                    var sYs = shieldGo.AddComponent<YSortSprite>();
-                    sYs.Configure(-0.68f, 24, true);
-                    CreateShadowChild(shieldGo.transform, new Vector3(0f, -0.68f, 0f), new Vector3(1.25f, 0.30f, 1f));
-                    shieldCo = StartCoroutine(AnimateSimpleSpriteLoopRoutine(shieldGo.transform, sSr, duoShieldEloraFrames, 0.86f, 4.2f, 0.03f));
-                }
-                else
-                {
-                    StartCoroutine(MoveDuoTogetherRoutine(new Vector2(-0.08f, 2.55f), new Vector2(0.08f, 1.92f), 3.1f, Vector2.up));
-                }
-            }
-            else if (idx == 3 && eloraTr != null)
-            {
-                if (shieldCo != null) { StopCoroutine(shieldCo); shieldCo = null; }
-                if (shieldGo != null) { Destroy(shieldGo); shieldGo = null; }
-                SetPlayerAndEloraVisible(true);
-                isCutsceneChoreoMoving = true;
-                FaceEachOther();
-                ShowActorEmote(false, sprAetherOverComfort);
-                if (playerTr != null) playerTr.localScale = playerBaseScale;
-                if (eloraVortexFrames != null && eloraVortexFrames.Length > 0 && eloraSr != null)
-                {
-                    eloraTr.localScale = new Vector3(0.78f, 0.78f, 1f);
-                    pullWaitCo = StartCoroutine(AnimateSimpleSpriteLoopRoutine(eloraTr, eloraSr, new[] { eloraVortexFrames[0], eloraVortexFrames[Mathf.Min(1, eloraVortexFrames.Length - 1)] }, 0.78f, 4.0f, 0.04f));
-                }
-                SpawnFloatingWorldText(eloraTr.position + new Vector3(0f, 1.20f, 0f), "*", new Color(0.76f, 0.72f, 1.0f, 1f), 3.6f, 0.85f, 0.65f, null);
-            }
-            else if (idx == 4)
-            {
-                if (pullWaitCo != null) { StopCoroutine(pullWaitCo); pullWaitCo = null; }
-                StartCoroutine(ShakeCameraRoutine(0.18f, 0.35f));
-                if (aetherReachFrames != null && aetherReachFrames.Length > 0 && playerSr != null && playerTr != null)
-                {
-                    playerSr.sprite = aetherReachFrames[0];
-                    playerSr.flipX = false;
-                    playerTr.localScale = new Vector3(0.80f, 0.80f, 1f);
-                }
-            }
-        });
+            gTr.localRotation = Quaternion.identity;
+            gSr.color = Color.white;
+            gSr.sprite = windupSpr;
+            yield return new WaitForSeconds(0.14f);
+            gSr.sprite = isHalberd ? giantHalberdSlam : endSpr;
+            gTr.position = new Vector3(landPos.x, landPos.y, 0f);
+            gTr.localScale = new Vector3(finalScale * 1.06f, finalScale * 0.92f, 1f);
+            PlayOneShotClip(isHalberd ? sfxHit : sfxSpar, 0.72f, isHalberd ? 0.68f : 0.78f);
+            StartCoroutine(ShakeCameraRoutine(0.18f, 0.24f));
+            StartCoroutine(SpawnExpandingPulseRingRoutine(landPos - new Vector2(0f, 0.35f), new Color(0.75f, 0.25f, 0.85f, 0.75f), 1.35f, 0.38f, 6));
+            yield return new WaitForSeconds(0.14f);
+            gTr.localScale = new Vector3(finalScale, finalScale, 1f);
+            gSr.sprite = endSpr;
+        }
+    }
 
-        if (shieldCo != null) StopCoroutine(shieldCo);
-        if (pullWaitCo != null) StopCoroutine(pullWaitCo);
-        if (shieldGo != null) Destroy(shieldGo);
-        SetPlayerAndEloraVisible(true);
-        isCutsceneChoreoMoving = true;
-        cutsceneCamFocus = new Vector3(0.0f, 3.45f, 0f);
-        StartCoroutine(ShakeCameraRoutine(0.28f, 0.60f));
+    private IEnumerator EmergeDemonKingFromGateRoutine(Transform dkTr, SpriteRenderer dkSr, Vector2 startPos, Vector2 landPos, float finalScale)
+    {
+        if (dkTr == null || dkSr == null) yield break;
+        const float dur = 0.88f;
+        float t = 0f;
+        dkTr.position = new Vector3(startPos.x, startPos.y + 0.35f, 0f);
+        dkTr.localScale = new Vector3(finalScale * 0.30f, finalScale * 0.30f, 1f);
+        dkSr.color = new Color(0.03f, 0.01f, 0.08f, 0.05f);
 
-        if (eloraSr != null && eloraTr != null)
+        while (t < dur && dkTr != null)
         {
-            Vector3 elBase = eloraTr.position;
-            Vector3 aeBase = playerTr != null ? playerTr.position : elBase;
-            Vector3 elPullTarget = elBase + new Vector3(0f, 0.88f, 0f);
-            Vector3 aeReachTarget = Vector3.Lerp(aeBase, elBase, 0.45f);
-            Vector3 reachScale = new Vector3(0.80f, 0.80f, 1f);
-            Vector3 pullScale = new Vector3(0.78f, 0.78f, 1f);
-            float t = 0f;
-            float nextSpark = 0.05f;
-            while (t < 0.95f)
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / dur);
+            float e = Mathf.SmoothStep(0f, 1f, u);
+            Vector2 p = Vector2.Lerp(startPos + new Vector2(0f, 0.35f), landPos, e);
+            p.y += Mathf.Sin(u * Mathf.PI) * 0.22f;
+            dkTr.position = new Vector3(p.x, p.y, 0f);
+            float sc = Mathf.Lerp(finalScale * 0.30f, finalScale, e);
+            dkTr.localScale = new Vector3(sc, sc, 1f);
+            dkSr.color = Color.Lerp(new Color(0.03f, 0.01f, 0.08f, 0.2f), Color.white, Mathf.Clamp01((u - 0.12f) / 0.88f));
+            if (demonKingIdleFrames != null && demonKingIdleFrames.Length > 0)
+                dkSr.sprite = demonKingIdleFrames[Mathf.FloorToInt(t * 7f) % demonKingIdleFrames.Length];
+            yield return null;
+        }
+        if (dkTr != null)
+        {
+            dkTr.position = new Vector3(landPos.x, landPos.y, 0f);
+            dkTr.localScale = new Vector3(finalScale, finalScale, 1f);
+            dkSr.color = Color.white;
+        }
+        StartCoroutine(SpawnExpandingPulseRingRoutine(landPos - new Vector2(0f, 0.2f), new Color(0.58f, 0.15f, 0.95f, 0.85f), 1.95f, 0.45f, 10));
+    }
+
+    private IEnumerator GlideDemonKingSwoopRoutine(Transform dkTr, SpriteRenderer dkSr, Vector2 fromPos, Vector2 toPos, float baseScale, float dur)
+    {
+        if (dkTr == null || dkSr == null) yield break;
+        float t = 0f;
+        float nextTrail = 0.06f;
+        Vector2 ctrl = (fromPos + toPos) * 0.5f + new Vector2(-0.85f, 0.35f);
+        while (t < dur && dkTr != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur));
+            float omt = 1f - u;
+            Vector2 p = (omt * omt) * fromPos + (2f * omt * u) * ctrl + (u * u) * toPos;
+            dkTr.position = new Vector3(p.x, p.y, 0f);
+            dkTr.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(u * Mathf.PI) * -5.5f);
+            dkTr.localScale = new Vector3(baseScale * (1f + Mathf.Sin(u * Mathf.PI) * 0.06f), baseScale, 1f);
+            if (demonKingGlideFrames != null && demonKingGlideFrames.Length > 0)
+                dkSr.sprite = demonKingGlideFrames[Mathf.FloorToInt(t * 8.5f) % demonKingGlideFrames.Length];
+
+            if (t >= nextTrail)
             {
-                t += Time.deltaTime;
-                float u = Mathf.Clamp01(t / 0.95f);
-                float ease = u * u;
-                if (eloraTr != null)
-                {
-                    float sway = Mathf.Sin(t * 28f) * (1f - u) * 0.06f;
-                    eloraTr.position = Vector3.Lerp(elBase, elPullTarget, ease) + new Vector3(sway, 0f, 0f);
-                    eloraTr.localScale = pullScale * Mathf.Lerp(1f, 0.84f, ease);
-                    if (eloraVortexFrames != null && eloraVortexFrames.Length > 0)
-                        eloraSr.sprite = eloraVortexFrames[Mathf.Min(eloraVortexFrames.Length - 1, (int)(u * eloraVortexFrames.Length))];
-                }
-                if (playerTr != null)
-                {
-                    playerTr.position = Vector3.Lerp(aeBase, aeReachTarget, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(u * 1.5f)));
-                    playerTr.localScale = reachScale;
-                    if (playerSr != null && aetherReachFrames != null && aetherReachFrames.Length > 0)
-                        playerSr.sprite = aetherReachFrames[Mathf.FloorToInt(t * 5.0f) % aetherReachFrames.Length];
-                }
-                Color c = eloraSr.color;
-                c.a = 1f - ease;
-                eloraSr.color = c;
-                if (t >= nextSpark && eloraTr != null)
-                {
-                    nextSpark = t + 0.14f;
-                    SpawnFloatingWorldText(eloraTr.position + new Vector3(Random.Range(-0.2f, 0.2f), 0.25f, 0f), "+", new Color(0.84f, 0.68f, 1.0f, 1f), 3.6f, 0.55f, 0.65f, null);
-                }
+                nextTrail = t + 0.10f;
+                var trail = new GameObject("DK_GlideShadow");
+                trail.transform.position = dkTr.position;
+                trail.transform.localScale = dkTr.localScale * 0.96f;
+                var tsr = trail.AddComponent<SpriteRenderer>();
+                tsr.sprite = dkSr.sprite;
+                tsr.color = new Color(0.24f, 0.05f, 0.38f, 0.42f);
+                tsr.sortingOrder = dkSr.sortingOrder - 2;
+                Destroy(trail, 0.24f);
+            }
+            yield return null;
+        }
+        if (dkTr != null)
+        {
+            dkTr.position = new Vector3(toPos.x, toPos.y, 0f);
+            dkTr.localRotation = Quaternion.identity;
+            dkTr.localScale = new Vector3(baseScale, baseScale, 1f);
+        }
+    }
+
+    private IEnumerator AnimateEloraVortexStruggleRoutine(SpriteRenderer sr, Transform tr, float baseScale)
+    {
+        if (sr == null || tr == null || eloraVortexFrames == null || eloraVortexFrames.Length == 0) yield break;
+        float t = 0f;
+        Vector3 anchor = tr.position;
+        while (sr != null && tr != null && tr.gameObject.activeInHierarchy)
+        {
+            t += Time.deltaTime;
+            sr.sprite = eloraVortexFrames[Mathf.FloorToInt(t * 6.5f) % eloraVortexFrames.Length];
+            tr.position = anchor + new Vector3(Mathf.Sin(t * 14f) * 0.04f, Mathf.Abs(Mathf.Sin(t * 4.5f)) * 0.14f, 0f);
+            tr.localScale = new Vector3(baseScale, baseScale, 1f);
+            yield return null;
+        }
+    }
+
+    private IEnumerator AnimateAetherReachRoutine(SpriteRenderer sr, Transform tr, float baseScale)
+    {
+        if (sr == null || tr == null || aetherReachFrames == null || aetherReachFrames.Length == 0) yield break;
+        float t = 0f;
+        while (sr != null && tr != null && tr.gameObject.activeInHierarchy)
+        {
+            t += Time.deltaTime;
+            sr.sprite = aetherReachFrames[Mathf.FloorToInt(t * 3.8f) % aetherReachFrames.Length];
+            float quiver = Mathf.Sin(t * 12f) * 0.015f;
+            tr.localScale = new Vector3(baseScale * (1f + quiver), baseScale * (1f - quiver), 1f);
+            yield return null;
+        }
+    }
+
+    private IEnumerator AnimateVerticalTearRoutine(Transform tearTr, SpriteRenderer tearSr, float baseScale, List<GameObject> tracker)
+    {
+        if (tearTr == null || tearSr == null) yield break;
+        float t = 0f;
+        float nextMote = 0.25f;
+        Sprite dotSpr = Resources.Load<Sprite>("Story/Childhood/Env/solid_white_4x4");
+        while (tearTr != null && tearSr != null && tearTr.gameObject.activeInHierarchy)
+        {
+            t += Time.deltaTime;
+            float breatheX = 1f + Mathf.Sin(t * 2.8f) * 0.032f + Mathf.Sin(t * 6.5f) * 0.010f;
+            float breatheY = 1f + Mathf.Cos(t * 2.1f) * 0.020f;
+            tearTr.localScale = new Vector3(baseScale * breatheX, baseScale * breatheY, 1f);
+            float lum = 0.90f + Mathf.Sin(t * 4.2f) * 0.10f;
+            tearSr.color = new Color(lum, lum * 0.92f, 1f, 0.96f);
+
+            if (dotSpr != null && t >= nextMote)
+            {
+                nextMote = t + 0.28f;
+                var mote = new GameObject("Rift_Ember");
+                float rx = UnityEngine.Random.Range(-0.42f, 0.42f);
+                float ry = UnityEngine.Random.Range(-0.95f, 0.65f);
+                mote.transform.position = tearTr.position + new Vector3(rx, ry, 0f);
+                mote.transform.localScale = new Vector3(0.06f, 0.06f, 1f);
+                var msr = mote.AddComponent<SpriteRenderer>();
+                msr.sprite = dotSpr;
+                msr.color = new Color(0.76f, 0.42f, 1f, 0.65f);
+                msr.sortingOrder = -114;
+                if (tracker != null) tracker.Add(mote);
+                StartCoroutine(FloatRiftEmberRoutine(mote, 0.72f));
+            }
+            yield return null;
+        }
+    }
+
+    private IEnumerator FloatRiftEmberRoutine(GameObject mote, float dur)
+    {
+        if (mote == null) yield break;
+        var sr = mote.GetComponent<SpriteRenderer>();
+        Vector3 start = mote.transform.position;
+        Vector3 end = start + new Vector3(UnityEngine.Random.Range(-0.22f, 0.22f), UnityEngine.Random.Range(0.45f, 0.85f), 0f);
+        float t = 0f;
+        while (t < dur && mote != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / dur);
+            mote.transform.position = Vector3.Lerp(start, end, u);
+            if (sr != null) sr.color = new Color(0.78f, 0.44f, 1f, (1f - u) * 0.65f);
+            yield return null;
+        }
+        if (mote != null) Destroy(mote);
+    }
+
+    private IEnumerator FadeBgmVolumeRoutine(float fromVol, float toVol, float dur)
+    {
+        if (bgmSource == null) yield break;
+        float t = 0f;
+        while (t < dur && bgmSource != null)
+        {
+            t += Time.deltaTime;
+            bgmSource.volume = Mathf.Lerp(fromVol, toVol, Mathf.Clamp01(t / dur));
+            yield return null;
+        }
+        if (bgmSource != null) bgmSource.volume = toVol;
+    }
+
+    private IEnumerator MemoryBeat8_ClimaxCataclysmRoutine()
+    {
+        isCutscene = true;
+        storyStep = 8;
+        eloraFollowingPlayer = false;
+        if (eloraPromptMarker != null) eloraPromptMarker.SetActive(false);
+
+        var ui = StoryDialogueUI.EnsureInstance();
+        var climaxObjs = new List<GameObject>();
+        Coroutine dkAnimCo = null;
+        Coroutine tearAnimCo = null;
+        Coroutine gLeftIdleCo = null;
+        Coroutine gRightIdleCo = null;
+        Coroutine eloraStruggleCo = null;
+        Coroutine aetherStruggleCo = null;
+
+        // 1. Suasana mendadak hening, lalu retakan marmer gelap muncul di Sayap Timur (dekat Rak Kitab & Tangga)
+        Vector2 riftPos = new Vector2(11.85f, 1.45f);
+        cutsceneCamFocus = new Vector3(11.55f, 0.30f, 0f);
+        cutsceneCamOrthoTarget = 4.05f;
+        if (bgmSource != null) StartCoroutine(FadeBgmVolumeRoutine(bgmSource.volume, 0.04f, 0.45f));
+        yield return new WaitForSeconds(0.42f);
+
+        PlayOneShotClip(sfxMagicRift, 0.55f, 0.56f);
+        StartCoroutine(ShakeCameraRoutine(0.14f, 0.55f));
+
+        Sprite darkCrack0 = Resources.Load<Sprite>("Story/Childhood/Env/rift_floor_crack_dark_0") ?? (floorCrackFrames != null && floorCrackFrames.Length > 0 ? floorCrackFrames[0] : null);
+        Sprite darkCrack1 = Resources.Load<Sprite>("Story/Childhood/Env/rift_floor_crack_dark_1") ?? (floorCrackFrames != null && floorCrackFrames.Length > 1 ? floorCrackFrames[1] : darkCrack0);
+        Sprite darkCrack2 = Resources.Load<Sprite>("Story/Childhood/Env/rift_floor_crack_dark_2") ?? (floorCrackFrames != null && floorCrackFrames.Length > 2 ? floorCrackFrames[2] : darkCrack1);
+        Sprite tearSpr    = Resources.Load<Sprite>("Story/Childhood/Env/rift_vertical_tear");
+        Sprite glowSpr    = Resources.Load<Sprite>("Story/Childhood/Env/rift_ground_glow");
+        Sprite eyesSpr    = Resources.Load<Sprite>("Story/Childhood/Env/demon_king_eyes");
+
+        GameObject groundGlowGo = null;
+        if (glowSpr != null)
+        {
+            groundGlowGo = new GameObject("Climax_RiftGroundGlow");
+            groundGlowGo.transform.position = new Vector3(riftPos.x, riftPos.y - 0.10f, 0f);
+            groundGlowGo.transform.localScale = new Vector3(1.1f, 0.9f, 1f);
+            var gsr = groundGlowGo.AddComponent<SpriteRenderer>();
+            gsr.sprite = glowSpr;
+            gsr.color = new Color(1f, 1f, 1f, 0f);
+            gsr.sortingOrder = -346;
+            climaxObjs.Add(groundGlowGo);
+        }
+
+        GameObject crackGo = null;
+        SpriteRenderer crackSr = null;
+        if (darkCrack0 != null)
+        {
+            crackGo = new GameObject("Climax_FloorCrack");
+            crackGo.transform.position = new Vector3(riftPos.x, riftPos.y - 0.12f, 0f);
+            crackGo.transform.localScale = new Vector3(1.05f, 1.05f, 1f);
+            crackSr = crackGo.AddComponent<SpriteRenderer>();
+            crackSr.sprite = darkCrack0;
+            crackSr.color = new Color(1f, 1f, 1f, 0f);
+            crackSr.sortingOrder = -345;
+            climaxObjs.Add(crackGo);
+
+            float ft = 0f;
+            while (ft < 0.42f && crackGo != null)
+            {
+                ft += Time.deltaTime;
+                float u = Mathf.Clamp01(ft / 0.42f);
+                crackSr.color = new Color(1f, 1f, 1f, u);
+                if (groundGlowGo != null) groundGlowGo.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, u * 0.55f);
+                float sc = Mathf.Lerp(1.05f, 1.55f, Mathf.SmoothStep(0f, 1f, u));
+                crackGo.transform.localScale = new Vector3(sc, sc, 1f);
                 yield return null;
             }
-            eloraSr.gameObject.SetActive(false);
         }
+
+        // Aether & Elora berhenti dan mundur satu langkah waspada
+        Coroutine moveKids = StartCoroutine(MoveDuoTogetherRoutine(new Vector2(11.20f, -2.05f), new Vector2(12.50f, -2.05f), 2.75f, Vector2.up));
+        yield return new WaitForSeconds(0.28f);
+        if (crackSr != null && darkCrack1 != null)
+        {
+            crackSr.sprite = darkCrack1;
+            PlayOneShotClip(sfxHit, 0.35f, 0.52f);
+            StartCoroutine(ShakeCameraRoutine(0.22f, 0.48f));
+        }
+        yield return new WaitForSeconds(0.34f);
+        if (crackSr != null && darkCrack2 != null)
+        {
+            crackSr.sprite = darkCrack2;
+            StartCoroutine(ShakeCameraRoutine(0.30f, 0.58f));
+            if (groundGlowGo != null)
+            {
+                groundGlowGo.transform.localScale = new Vector3(2.35f, 1.65f, 1f);
+                groundGlowGo.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, 0.85f);
+            }
+        }
+        yield return moveKids;
+
+        // 2. Robekan dimensi vertikal membelah ke atas dari celah lantai (tanpa tumpukan stiker vfx_void_gate / riftVortexRoot!)
+        if (bgmSource != null && bgmDarkCollapse != null)
+        {
+            bgmSource.Stop();
+            bgmSource.clip = bgmDarkCollapse;
+            bgmSource.volume = 0f;
+            bgmSource.Play();
+            StartCoroutine(FadeBgmVolumeRoutine(0f, 0.48f, 1.8f));
+        }
+        PlayOneShotClip(sfxMagicRift, 0.72f, 0.64f);
+        StartCoroutine(FlashThroneCollapseVeilRoutine(0.46f, 0.95f));
+
+        GameObject gateGo = null;
+        SpriteRenderer gateSr = null;
+        if (tearSpr != null)
+        {
+            gateGo = new GameObject("Climax_VerticalTear");
+            gateGo.transform.position = new Vector3(riftPos.x, riftPos.y + 1.15f, 0f);
+            gateGo.transform.localScale = new Vector3(0.05f, 0.25f, 1f);
+            gateSr = gateGo.AddComponent<SpriteRenderer>();
+            gateSr.sprite = tearSpr;
+            gateSr.sortingOrder = -120;
+            climaxObjs.Add(gateGo);
+
+            float gt = 0f;
+            while (gt < 0.62f && gateGo != null)
+            {
+                gt += Time.deltaTime;
+                float u = Mathf.Clamp01(gt / 0.62f);
+                float e = 1f - Mathf.Pow(1f - u, 3f);
+                float sx = Mathf.Lerp(0.05f, 1.45f, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((u - 0.22f) / 0.78f)));
+                float sy = Mathf.Lerp(0.25f, 1.45f, e);
+                gateGo.transform.localScale = new Vector3(sx, sy, 1f);
+                yield return null;
+            }
+            tearAnimCo = StartCoroutine(AnimateVerticalTearRoutine(gateGo.transform, gateSr, 1.45f, climaxObjs));
+        }
+
+        // 3. Kedua Bawahan Raksasa melangkah keluar lebar di sisi kiri-kanan, lalu membuka jalan dalam hening
+        GameObject gLeftGo  = SpawnClimaxSpriteObj("Climax_GiantHalberd", giantHalberdMarch, riftPos, 0.24f, -1.25f, 7, climaxObjs);
+        GameObject gRightGo = SpawnClimaxSpriteObj("Climax_GiantSword",   giantSwordCharge,  riftPos, 0.24f, -1.25f, 7, climaxObjs);
+        SpriteRenderer gLeftSr  = gLeftGo.GetComponent<SpriteRenderer>();
+        SpriteRenderer gRightSr = gRightGo.GetComponent<SpriteRenderer>();
+
+        Vector2 gLeftPos  = new Vector2(9.55f, 0.85f);
+        Vector2 gRightPos = new Vector2(14.15f, 0.85f);
+        Coroutine cGL = StartCoroutine(EmergeGiantFromGateRoutine(gLeftGo.transform,  gLeftSr,  riftPos + new Vector2(0f, 0.25f), gLeftPos,  giantHalberdMarch, giantHalberdWindup, giantHalberdIdle,  0.90f, true,  climaxObjs));
+        yield return new WaitForSeconds(0.22f);
+        yield return EmergeGiantFromGateRoutine(gRightGo.transform, gRightSr, riftPos + new Vector2(0f, 0.25f), gRightPos, giantSwordCharge, giantSwordReady, giantSwordReady, 0.90f, false, climaxObjs);
+        yield return cGL;
+
+        // Hening mencekam + zoom-in ke celah gelap saat pengawal merunduk memberi jalan bagi tuannya
+        cutsceneCamFocus = new Vector3(11.85f, 1.30f, 0f);
+        cutsceneCamOrthoTarget = 3.55f;
+        StartCoroutine(FlashThroneCollapseVeilRoutine(0.56f, 0.70f));
+        gLeftGo.transform.localScale  = new Vector3(0.89f, 0.84f, 1f);
+        gRightGo.transform.localScale = new Vector3(0.89f, 0.84f, 1f);
+        yield return new WaitForSeconds(0.55f);
+
+        // 4A. Dua mata merah menyala perlahan di balik kegelapan pekat robekan ruang
+        GameObject eyesGo = null;
+        if (eyesSpr != null)
+        {
+            eyesGo = new GameObject("Climax_DemonEyes");
+            eyesGo.transform.position = new Vector3(riftPos.x, riftPos.y + 1.58f, 0f);
+            eyesGo.transform.localScale = new Vector3(0.42f, 0.30f, 1f);
+            var esr = eyesGo.AddComponent<SpriteRenderer>();
+            esr.sprite = eyesSpr;
+            esr.color = new Color(1f, 1f, 1f, 0f);
+            esr.sortingOrder = 15;
+            climaxObjs.Add(eyesGo);
+
+            PlayOneShotClip(sfxMagicRift, 0.58f, 0.44f);
+            float et = 0f;
+            while (et < 0.85f && eyesGo != null)
+            {
+                et += Time.deltaTime;
+                float u = Mathf.Clamp01(et / 0.85f);
+                esr.color = new Color(1f, 1f, 1f, Mathf.SmoothStep(0f, 1f, u));
+                float sc = Mathf.Lerp(0.42f, 0.56f, Mathf.SmoothStep(0f, 1f, u));
+                eyesGo.transform.localScale = new Vector3(sc, sc * 0.88f, 1f);
+                yield return null;
+            }
+            yield return new WaitForSeconds(0.35f);
+        }
+
+        // 4B. Raja Iblis keluar dari kegelapan sambil membentangkan sayap lebar (demon_king_cast_0!) lalu menatap seluruh ruangan
+        Sprite dkRevealSpr = (demonKingCastFrames != null && demonKingCastFrames.Length > 0)
+            ? demonKingCastFrames[0]
+            : ((demonKingIdleFrames != null && demonKingIdleFrames.Length > 0) ? demonKingIdleFrames[0] : null);
+        GameObject dkGo = SpawnClimaxSpriteObj("Climax_DemonKing", dkRevealSpr, riftPos + new Vector2(0f, 0.70f), 0.72f, -0.95f, 12, climaxObjs);
+        SpriteRenderer dkSr = dkGo.GetComponent<SpriteRenderer>();
+        Vector2 dkHoldPos = new Vector2(11.85f, 1.55f);
+        dkSr.color = new Color(0.04f, 0.01f, 0.09f, 0.25f);
+        if (eyesGo != null) Destroy(eyesGo);
+
+        {
+            float rt = 0f;
+            const float revealDur = 0.72f;
+            Vector3 dStart = new Vector3(riftPos.x, riftPos.y + 0.75f, 0f);
+            Vector3 dEnd   = new Vector3(dkHoldPos.x, dkHoldPos.y, 0f);
+            while (rt < revealDur && dkGo != null)
+            {
+                rt += Time.deltaTime;
+                float u = Mathf.Clamp01(rt / revealDur);
+                float e = Mathf.SmoothStep(0f, 1f, u);
+                dkGo.transform.position = Vector3.Lerp(dStart, dEnd, e);
+                float sc = Mathf.Lerp(0.72f, 1.18f, e);
+                dkGo.transform.localScale = new Vector3(sc, sc, 1f);
+                dkSr.color = Color.Lerp(new Color(0.04f, 0.01f, 0.09f, 0.35f), Color.white, Mathf.Clamp01((u - 0.10f) / 0.90f));
+                yield return null;
+            }
+        }
+        // Gelombang tekanan halus saat sayap Raja Iblis terbuka penuh + kamera terbuka memperlihatkan seluruh Sayap Timur
+        PlayOneShotClip(sfxHit, 0.65f, 0.48f);
+        StartCoroutine(ShakeCameraRoutine(0.32f, 0.42f));
+        StartCoroutine(SpawnExpandingPulseRingRoutine(dkHoldPos, new Color(0.62f, 0.18f, 0.92f, 0.70f), 2.35f, 0.55f, 8));
+        StartCoroutine(FlashThroneCollapseVeilRoutine(0.42f, 0.65f));
+        cutsceneCamFocus = new Vector3(11.75f, 0.30f, 0f);
+        cutsceneCamOrthoTarget = 4.65f;
+
+        // Aether & Elora refleks mundur selangkah ketakutan
+        StartCoroutine(MoveDuoTogetherRoutine(new Vector2(11.15f, -2.35f), new Vector2(12.55f, -2.35f), 2.4f, Vector2.up));
+        yield return new WaitForSeconds(0.55f);
+
+        gLeftIdleCo  = StartCoroutine(AnimateGiantIdleBreathRoutine(gLeftGo.transform,  gLeftSr,  giantHalberdIdle, giantHalberdMarch, 0.90f));
+        gRightIdleCo = StartCoroutine(AnimateGiantIdleBreathRoutine(gRightGo.transform, gRightSr, giantSwordReady,  giantSwordIdle,  0.90f));
+        dkAnimCo     = StartCoroutine(AnimateAnimatedHoverDemonRoutine(dkSr, dkGo.transform, demonKingIdleFrames, 5.2f, 1.10f, 0.06f));
+
+        // Raja & Ratu bangkit dari singgasana dan BERLARI menuju Sayap Timur untuk melindungi anak-anak!
+        Vector2 kingShieldPos  = new Vector2(11.15f, -0.55f);
+        Vector2 queenShieldPos = new Vector2(13.25f, -0.55f);
+        Coroutine rushCo = StartCoroutine(RushMonarchsToEastWingRoutine(kingShieldPos, queenShieldPos));
+
+        yield return ui.PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Elora", "...Kak... aku tidak bisa menggerakkan kakiku...", null, "Ruang Tahta Asteria", ColElora, isFlashbackTint: true, voicePitch: 1.24f),
+            new StoryDialogueUI.DialogueLine("Demon King", "Cahaya kecil itu masih hangat. Bawa putrinya kemari.", null, "Ruang Tahta Asteria", new Color(0.76f, 0.56f, 0.94f, 1f), isFlashbackTint: true, voicePitch: 0.70f),
+            new StoryDialogueUI.DialogueLine("Raja Aldric", "JANGAN SENTUH ANAK KAMI!! Ordo Kerajaan—TUTUP SAYAP TIMUR!!", null, "Ruang Tahta Asteria", new Color(0.95f, 0.78f, 0.52f, 1f), isFlashbackTint: true, voicePitch: 0.86f)
+        });
+
+        if (rushCo != null) yield return rushCo;
+
+        // 3. Kapten, Wakil Kapten & Ksatria Ordo bergegas masuk & maju dipimpin Wakil Kapten -> Dibantai lewat ayunan telegraf mulus!
+        Sprite spearUpSpr  = Resources.Load<Sprite>("Story/Childhood/Town/npc_guard_spear_up_0");
+        Sprite shieldUpSpr = Resources.Load<Sprite>("Story/Childhood/Town/npc_guard_shield_up_0");
+        GameObject captainGo = SpawnClimaxSpriteObj("Climax_Captain",   captainUp,        new Vector2( 7.4f, -4.8f), 0.73f, -0.75f, 14, climaxObjs);
+        GameObject viceGo    = SpawnClimaxSpriteObj("Climax_ViceCapt",  viceCaptainStand, new Vector2(12.2f, -4.8f), 0.73f, -0.75f, 13, climaxObjs);
+        var knightGos = new List<GameObject>
+        {
+            SpawnClimaxSpriteObj("Climax_Knight0", spearUpSpr,  new Vector2(10.55f, -4.8f), 1.72f, -0.55f, 12, climaxObjs),
+            SpawnClimaxSpriteObj("Climax_Knight1", shieldUpSpr, new Vector2(11.45f, -4.9f), 1.74f, -0.55f, 12, climaxObjs),
+            SpawnClimaxSpriteObj("Climax_Knight2", shieldUpSpr, new Vector2(12.95f, -4.9f), 1.74f, -0.55f, 12, climaxObjs),
+            SpawnClimaxSpriteObj("Climax_Knight3", spearUpSpr,  new Vector2(13.85f, -4.8f), 1.72f, -0.55f, 12, climaxObjs)
+        };
+
+        StartCoroutine(MoveObjSmoothRoutine(captainGo.transform,    new Vector2( 9.20f, -0.75f), 0.58f, 0.05f));
+        StartCoroutine(MoveObjSmoothRoutine(viceGo.transform,       new Vector2(12.20f,  0.05f), 0.58f, 0.05f));
+        StartCoroutine(MoveObjSmoothRoutine(knightGos[0].transform, new Vector2(10.55f, -0.05f), 0.58f, 0.05f));
+        StartCoroutine(MoveObjSmoothRoutine(knightGos[1].transform, new Vector2(11.45f, -0.05f), 0.58f, 0.05f));
+        StartCoroutine(MoveObjSmoothRoutine(knightGos[2].transform, new Vector2(12.95f, -0.05f), 0.58f, 0.05f));
+        yield return MoveObjSmoothRoutine(knightGos[3].transform,   new Vector2(13.85f, -0.05f), 0.58f, 0.05f);
+
+        yield return ui.PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Kapten Ordo Kerajaan", "Pasukan Ordo, tahan celah dekat tangga! Jangan biarkan raksasa itu melangkah maju!", null, "Ruang Tahta Asteria", new Color(0.84f, 0.88f, 0.98f, 1f), isFlashbackTint: true, voicePitch: 0.90f),
+            new StoryDialogueUI.DialogueLine("Wakil Kapten Ordo", "Aku yang memimpin barisan depan—ORDO KERAJAAN, SERBUUU!!", null, "Ruang Tahta Asteria", new Color(0.84f, 0.88f, 0.98f, 1f), isFlashbackTint: true, voicePitch: 1.00f)
+        });
+
+        // Charge -> Telegraph windup -> Tebasan beranimasi -> Ksatria tumbang
+        if (gLeftIdleCo  != null) { StopCoroutine(gLeftIdleCo);  gLeftIdleCo = null; }
+        if (gRightIdleCo != null) { StopCoroutine(gRightIdleCo); gRightIdleCo = null; }
+
+        viceGo.GetComponent<SpriteRenderer>().sprite = viceCaptainCharge;
+        StartCoroutine(MoveObjSmoothRoutine(viceGo.transform,       new Vector2(12.20f, 0.85f), 0.34f, 0.05f));
+        StartCoroutine(MoveObjSmoothRoutine(knightGos[0].transform, new Vector2(10.35f, 0.78f), 0.34f, 0.05f));
+        StartCoroutine(MoveObjSmoothRoutine(knightGos[1].transform, new Vector2(11.35f, 0.78f), 0.34f, 0.05f));
+        StartCoroutine(MoveObjSmoothRoutine(knightGos[2].transform, new Vector2(13.05f, 0.78f), 0.34f, 0.05f));
+        yield return MoveObjSmoothRoutine(knightGos[3].transform,   new Vector2(14.05f, 0.78f), 0.34f, 0.05f);
+
+        // Telegraf ayunan dua raksasa
+        gLeftSr.sprite  = giantHalberdWindup;
+        gRightSr.sprite = giantSwordCharge;
+        gLeftGo.transform.localScale  = new Vector3(0.97f, 0.89f, 1f);
+        gRightGo.transform.localScale = new Vector3(0.97f, 0.89f, 1f);
+        yield return new WaitForSeconds(0.22f);
+
+        // Tebasan serentak!
+        gLeftSr.sprite  = giantHalberdCleave;
+        gRightSr.sprite = giantSwordSlash;
+        gLeftGo.transform.localScale  = new Vector3(0.92f, 0.96f, 1f);
+        gRightGo.transform.localScale = new Vector3(0.92f, 0.96f, 1f);
+        PlayOneShotClip(sfxHit, 0.90f, 0.85f);
+        PlayOneShotClip(sfxSpar, 0.85f, 0.92f);
+        StartCoroutine(ShakeCameraRoutine(0.32f, 0.45f));
+        StartCoroutine(SpawnExpandingPulseRingRoutine(new Vector2(12.2f, 0.85f), new Color(1f, 0.25f, 0.35f, 0.80f), 1.85f, 0.34f, 118));
+
+        Sprite crossSlash = Resources.Load<Sprite>("FX/fx_slash_cross");
+        if (crossSlash != null)
+        {
+            var sl = SpawnClimaxSpriteObj("Climax_GiantSlaughterFx", crossSlash, new Vector2(12.2f, 0.85f), 0.8f, 0f, 120, climaxObjs, false);
+            float st = 0f;
+            while (st < 0.22f && sl != null)
+            {
+                st += Time.deltaTime;
+                float sc = Mathf.Lerp(0.8f, 2.65f, st / 0.22f);
+                sl.transform.localScale = new Vector3(sc, sc, 1f);
+                yield return null;
+            }
+            if (sl != null) Destroy(sl);
+        }
+
+        viceGo.GetComponent<SpriteRenderer>().sprite = viceCaptainFallen;
+        viceGo.transform.localScale = new Vector3(0.68f, 0.68f, 1f);
+        viceGo.transform.position = new Vector3(12.25f, 0.55f, 0f);
+        for (int ki = 0; ki < knightGos.Count; ki++)
+        {
+            var kSr = knightGos[ki].GetComponent<SpriteRenderer>();
+            kSr.sprite = (ki % 2 == 0) ? knightSpearFallen : knightShieldFallen;
+            if (ki == 3) kSr.sprite = knightWoundedKneel ?? knightShieldFallen;
+            knightGos[ki].transform.localScale = new Vector3(0.68f, 0.68f, 1f);
+        }
+        gLeftIdleCo  = StartCoroutine(AnimateGiantIdleBreathRoutine(gLeftGo.transform,  gLeftSr,  giantHalberdIdle, giantHalberdMarch, 0.92f));
+        gRightIdleCo = StartCoroutine(AnimateGiantIdleBreathRoutine(gRightGo.transform, gRightSr, giantSwordReady,  giantSwordIdle,  0.92f));
+
+        yield return ui.PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Kapten Ordo Kerajaan", "TIDAK!! Wakil Kapten dan barisan depan tumbang hanya dengan satu tebasan?!", null, "Ruang Tahta Asteria", new Color(0.84f, 0.88f, 0.98f, 1f), isFlashbackTint: true, voicePitch: 0.92f)
+        });
+
+        // 4. Ratu menyalakan Barrier suci & Raja melepas sihir emas -> Ditangkis Sword Giant & Dihancurkan Halberd Slam!
+        if (kingNpcSr != null && rajaDefendFrames != null && rajaDefendFrames.Length > 1) kingNpcSr.sprite = rajaDefendFrames[1];
+        if (queenNpcSr != null && ratuDefendFrames != null && ratuDefendFrames.Length > 1) queenNpcSr.sprite = ratuDefendFrames[1];
+
+        GameObject barrierGo = null;
+        if (queenBarrierFrames != null && queenBarrierFrames.Length > 0)
+        {
+            barrierGo = new GameObject("Climax_QueenBarrier");
+            barrierGo.transform.position = new Vector3(12.20f, -0.95f, 0f);
+            barrierGo.transform.localScale = new Vector3(0.25f, 0.25f, 1f);
+            var bSr = barrierGo.AddComponent<SpriteRenderer>();
+            bSr.sprite = queenBarrierFrames[0];
+            bSr.color = new Color(1f, 1f, 1f, 0.92f);
+            bSr.sortingOrder = 165;
+            climaxObjs.Add(barrierGo);
+
+            float bt = 0f;
+            while (bt < 0.30f && barrierGo != null)
+            {
+                bt += Time.deltaTime;
+                float sc = Mathf.Lerp(0.25f, 1.55f, Mathf.SmoothStep(0f, 1f, bt / 0.30f));
+                barrierGo.transform.localScale = new Vector3(sc, sc, 1f);
+                yield return null;
+            }
+        }
+
+        yield return ui.PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Ratu Sylvia", "Selama perisai suci Asteria masih menyala, takkan kubiarkan kalian menyentuh anak-anak kami!", null, "Ruang Tahta Asteria", new Color(0.96f, 0.80f, 0.92f, 1f), isFlashbackTint: true, voicePitch: 1.06f),
+            new StoryDialogueUI.DialogueLine("Raja Aldric", "TERIMALAH CAHAYA KERAJAAN ASTERIA!!", null, "Ruang Tahta Asteria", new Color(0.96f, 0.84f, 0.56f, 1f), isFlashbackTint: true, voicePitch: 0.86f)
+        });
+
+        if (gLeftIdleCo  != null) { StopCoroutine(gLeftIdleCo);  gLeftIdleCo = null; }
+        if (gRightIdleCo != null) { StopCoroutine(gRightIdleCo); gRightIdleCo = null; }
+
+        GameObject royalOrbGo = sprRoyalFinalCharge != null
+            ? SpawnClimaxSpriteObj("Climax_KingSpell", sprRoyalFinalCharge, kingShieldPos + new Vector2(0.15f, 0.35f), 0.85f, 0f, 166, climaxObjs, false)
+            : null;
+        if (royalOrbGo != null)
+        {
+            yield return MoveObjSmoothRoutine(royalOrbGo.transform, gRightPos - new Vector2(0.55f, 0.15f), 0.32f);
+            Destroy(royalOrbGo);
+        }
+        gRightSr.sprite = giantSwordParry;
+        gRightGo.transform.localScale = new Vector3(0.96f, 0.94f, 1f);
+        PlayOneShotClip(sfxSpar, 0.90f, 0.78f);
+        StartCoroutine(SpawnExpandingPulseRingRoutine(gRightPos - new Vector2(0.4f, 0.1f), new Color(1.0f, 0.72f, 0.35f, 0.85f), 1.30f, 0.28f, 168));
+        yield return new WaitForSeconds(0.24f);
+
+        // Giant Halberd melompat ke atas barrier & menghantamnya hancur!
+        gLeftSr.sprite = giantHalberdWindup;
+        yield return MoveObjSmoothRoutine(gLeftGo.transform, new Vector2(11.10f, 0.35f), 0.28f, 0.18f);
+        gLeftSr.sprite = giantHalberdSlam;
+        PlayOneShotClip(sfxHit, 0.95f, 0.72f);
+        StartCoroutine(ShakeCameraRoutine(0.36f, 0.55f));
+        if (barrierGo != null && queenBarrierFrames.Length > 1)
+        {
+            var bSr = barrierGo.GetComponent<SpriteRenderer>();
+            bSr.sprite = queenBarrierFrames[1];
+            yield return new WaitForSeconds(0.22f);
+            if (queenBarrierFrames.Length > 2) bSr.sprite = queenBarrierFrames[2];
+            yield return new WaitForSeconds(0.30f);
+            Destroy(barrierGo);
+        }
+
+        // 5. Demon King merapal orb & gravitasi kegelapan frame-demi-frame -> Meluncur halus menculik Elora dari pusaran!
+        if (dkAnimCo != null) { StopCoroutine(dkAnimCo); dkAnimCo = null; }
+        for (int oi = 0; oi < (demonKingOrbFrames != null ? demonKingOrbFrames.Length : 0); oi++)
+        {
+            dkSr.sprite = demonKingOrbFrames[oi];
+            dkGo.transform.localScale = new Vector3(1.04f + oi * 0.018f, 1.04f + oi * 0.018f, 1f);
+            yield return new WaitForSeconds(0.13f);
+        }
+
+        if (demonKingCastFrames != null && demonKingCastFrames.Length > 0)
+            dkAnimCo = StartCoroutine(AnimateAnimatedHoverDemonRoutine(dkSr, dkGo.transform, demonKingCastFrames, 6.2f, 1.08f, 0.04f));
+        PlayOneShotClip(sfxMagicRift, 0.95f, 0.75f);
+        StartCoroutine(FlashThroneCollapseVeilRoutine(0.50f, 0.65f));
+        StartCoroutine(ShakeCameraRoutine(0.35f, 0.75f));
+
+        Vector2 gravCenter = new Vector2(11.85f, -0.95f);
+        GameObject gRingGo = sprGravityRing   != null ? SpawnClimaxSpriteObj("Climax_GravityRing",   sprGravityRing,   gravCenter, 0.25f, 0f, -340, climaxObjs, false) : null;
+        GameObject gVortGo = sprGravityVortex != null ? SpawnClimaxSpriteObj("Climax_GravityVortex", sprGravityVortex, gravCenter, 0.25f, 0f, -339, climaxObjs, false) : null;
+        GameObject gMistGo = sprGravityMist   != null ? SpawnClimaxSpriteObj("Climax_GravityMist",   sprGravityMist,   gravCenter, 0.25f, 0f, -338, climaxObjs, false) : null;
+        // Selaraskan warna sihir gravitasi dengan palet ungu-obsidian portal (tanpa tabrakan warna merah-putih!)
+        if (gRingGo != null) gRingGo.GetComponent<SpriteRenderer>().color = new Color(0.56f, 0.22f, 0.88f, 0.70f);
+        if (gVortGo != null) gVortGo.GetComponent<SpriteRenderer>().color = new Color(0.45f, 0.16f, 0.76f, 0.62f);
+        if (gMistGo != null) gMistGo.GetComponent<SpriteRenderer>().color = new Color(0.32f, 0.12f, 0.48f, 0.46f);
+        {
+            float gt = 0f;
+            while (gt < 0.42f)
+            {
+                gt += Time.deltaTime;
+                float sc = Mathf.Lerp(0.25f, 2.15f, Mathf.SmoothStep(0f, 1f, gt / 0.42f));
+                if (gRingGo != null) gRingGo.transform.localScale = new Vector3(sc, sc, 1f);
+                if (gVortGo != null) gVortGo.transform.localScale = new Vector3(sc * 0.98f, sc * 0.98f, 1f);
+                if (gMistGo != null) gMistGo.transform.localScale = new Vector3(sc * 0.95f, sc * 0.95f, 1f);
+                yield return null;
+            }
+        }
+
+        // Semua berlutut ngos-ngosan KECUALI Kapten, dan pusaran kegelapan mulai menarik Elora!
+        isCutsceneChoreoMoving = true;
+        if (playerSr != null)
+            aetherStruggleCo = StartCoroutine(AnimateAetherReachRoutine(playerSr, playerTr, 0.80f));
+        if (eloraSr != null)
+            eloraStruggleCo = StartCoroutine(AnimateEloraVortexStruggleRoutine(eloraSr, eloraTr, 0.78f));
+
+        if (kingNpcSr != null)
+        {
+            if (sprRajaKneelOpt != null) kingNpcSr.sprite = sprRajaKneelOpt;
+            else if (kingNpcTr != null) kingNpcTr.localScale = new Vector3(kingQueenScale.x * 1.04f, kingQueenScale.y * 0.82f, 1f);
+        }
+        if (queenNpcSr != null)
+        {
+            if (sprRatuKneelOpt != null) queenNpcSr.sprite = sprRatuKneelOpt;
+            else if (queenNpcTr != null) queenNpcTr.localScale = new Vector3(kingQueenScale.x * 1.04f, kingQueenScale.y * 0.82f, 1f);
+        }
+
+        var capSr = captainGo.GetComponent<SpriteRenderer>();
+        capSr.sprite = captainBraceGravity;
+        captainGo.transform.position = new Vector3(9.45f, -1.25f, 0f);
+
+        // Demon King meluncur melengkung turun (glide animasi penuh + shadow trail) menghampiri Elora yang ditarik ke udara!
+        yield return new WaitForSeconds(0.25f);
+        if (dkAnimCo != null) { StopCoroutine(dkAnimCo); dkAnimCo = null; }
+        yield return GlideDemonKingSwoopRoutine(dkGo.transform, dkSr, dkGo.transform.position, new Vector2(12.60f, -0.95f), 1.02f, 0.68f);
+
+        // Tarikan terakhir Elora masuk ke pelukan cengkeraman Demon King + kilatan void burst!
+        if (eloraStruggleCo != null) { StopCoroutine(eloraStruggleCo); eloraStruggleCo = null; }
+        if (eloraTr != null)
+        {
+            StartCoroutine(SpawnExpandingPulseRingRoutine(eloraTr.position, new Color(0.75f, 0.22f, 1f, 0.90f), 1.45f, 0.34f, 175));
+            Vector3 elStart = eloraTr.position;
+            Vector3 elDest  = dkGo.transform.position + new Vector3(0.05f, -0.10f, 0f);
+            Vector3 scStart = eloraTr.localScale;
+            float pt = 0f;
+            while (pt < 0.22f && eloraTr != null)
+            {
+                pt += Time.deltaTime;
+                float u = Mathf.Clamp01(pt / 0.22f);
+                eloraTr.position = Vector3.Lerp(elStart, elDest, Mathf.SmoothStep(0f, 1f, u));
+                eloraTr.localScale = Vector3.Lerp(scStart, scStart * 0.45f, u);
+                yield return null;
+            }
+            eloraTr.gameObject.SetActive(false);
+        }
+
+        if (demonKingKidnapFrames != null && demonKingKidnapFrames.Length > 0)
+        {
+            Sprite kidnapBurstSpr = Resources.Load<Sprite>("Stage1/VFX/vfx_void_burst");
+            if (kidnapBurstSpr != null)
+            {
+                var kb = SpawnClimaxSpriteObj("Climax_KidnapFlash", kidnapBurstSpr, dkGo.transform.position, 0.90f, 0f, 180, climaxObjs, false);
+                kb.GetComponent<SpriteRenderer>().color = new Color(0.62f, 0.24f, 0.92f, 0.78f);
+                Destroy(kb, 0.26f);
+            }
+            dkGo.transform.localScale = new Vector3(0.92f, 0.92f, 1f);
+            dkAnimCo = StartCoroutine(AnimateAnimatedHoverDemonRoutine(dkSr, dkGo.transform, demonKingKidnapFrames, 4.8f, 0.92f, 0.08f));
+        }
+
+        yield return ui.PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Elora", "KAK AETHER!! TOLONGIN AKU!! Aku ditarik ke kegelapan!! Jangan berhenti hidup untukku nanti!!", null, "Ruang Tahta Asteria", ColElora, isFlashbackTint: true, voicePitch: 1.28f),
+            new StoryDialogueUI.DialogueLine("Aether", "ELORAAA!! Tubuhku... tidak bisa berdiri... LEPASKAN ADIKKU!!", null, "Ruang Tahta Asteria", ColAether, isFlashbackTint: true, voicePitch: 1.15f),
+            new StoryDialogueUI.DialogueLine("Kapten Ordo Kerajaan", "Ghhk...! Gravitasi kegelapan ini meremukkan lutut semua orang... Tapi hamba masih bisa berdiri, Yang Mulia!", null, "Ruang Tahta Asteria", new Color(0.84f, 0.88f, 0.98f, 1f), isFlashbackTint: true, voicePitch: 0.90f),
+            new StoryDialogueUI.DialogueLine("Raja Aldric", "Hosh... Kapten! Dengar perintah terakhir Rajamu—GENDONG PANGERAN AETHER DAN LARI DARI ISTANA SEKARANG JUGA!!", null, "Ruang Tahta Asteria", new Color(0.95f, 0.78f, 0.52f, 1f), isFlashbackTint: true, voicePitch: 0.86f)
+        });
+
+        // 6. Kapten menggendong paksa Pangeran Aether lari -> Raja & Ratu rapalkan sihir terakhir & GUGUR tepat di depan mata Aether!
+        if (gRingGo != null) Destroy(gRingGo);
+        if (gVortGo != null) Destroy(gVortGo);
+        if (aetherStruggleCo != null) { StopCoroutine(aetherStruggleCo); aetherStruggleCo = null; }
+
+        yield return MoveObjSmoothRoutine(captainGo.transform, new Vector2(11.10f, -2.05f), 0.30f, 0.04f);
+        if (playerTr != null) playerTr.gameObject.SetActive(false);
+        capSr.sprite = captainCarryAether;
+        captainGo.transform.localScale = new Vector3(0.74f, 0.74f, 1f);
+
+        Coroutine escapeRun = StartCoroutine(MoveObjSmoothRoutine(captainGo.transform, new Vector2(7.65f, -3.95f), 1.05f, 0.06f));
+
+        // Raja & Ratu bangkit menggunakan sisa sihir terakhir!
+        kingQueenStanding = false;
+        kingQueenDefending = true;
+        if (kingNpcTr != null) kingNpcTr.localScale = kingQueenScale;
+        if (queenNpcTr != null) queenNpcTr.localScale = kingQueenScale;
+        if (kingNpcSr != null)  kingNpcSr.sprite  = sprRajaFinalOpt ?? (rajaDefendFrames.Length > 1 ? rajaDefendFrames[1] : rajaDefendFrames[0]);
+        if (queenNpcSr != null) queenNpcSr.sprite = sprRatuFinalOpt ?? (ratuDefendFrames.Length > 1 ? ratuDefendFrames[1] : ratuDefendFrames[0]);
+
+        Vector2 finalMid = new Vector2(12.20f, -0.35f);
+        GameObject finalChargeGo = sprRoyalFinalCharge != null ? SpawnClimaxSpriteObj("Climax_FinalCharge", sprRoyalFinalCharge, finalMid, 1.35f, 0f, 170, climaxObjs, false) : null;
+        yield return escapeRun;
+        cutsceneCamFocus = new Vector3(11.35f, -0.35f, 0f);
+        cutsceneCamOrthoTarget = 4.05f;
+
+        yield return ui.PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Aether", "TURUNKAN AKU KAPTEN!! AYAHANDA!! IBUNDA!! JANGAN TINGGALKAN AKU!!", null, "Ruang Tahta Asteria", ColAether, isFlashbackTint: true, voicePitch: 1.18f),
+            new StoryDialogueUI.DialogueLine("Raja Aldric & Ratu Sylvia", "Hiduplah, putra kami! CAHAYA ASTERIA—TERUSKANLAH HARAPAN INI!!", null, "Ruang Tahta Asteria", new Color(1.0f, 0.86f, 0.62f, 1f), isFlashbackTint: true, voicePitch: 0.96f)
+        });
+
+        if (finalChargeGo != null) Destroy(finalChargeGo);
+        PlayOneShotClip(sfxMagicRift, 1.0f, 1.18f);
+        StartCoroutine(ShakeCameraRoutine(0.38f, 0.65f));
+        GameObject burstGo = sprRoyalFinalBurst != null ? SpawnClimaxSpriteObj("Climax_FinalBurst", sprRoyalFinalBurst, finalMid + new Vector2(0f, 0.35f), 2.15f, 0f, 185, climaxObjs, false) : null;
+        yield return new WaitForSeconds(0.45f);
+        if (burstGo != null) Destroy(burstGo);
+        if (sprRoyalFinalEmbers != null)
+            SpawnClimaxSpriteObj("Climax_FinalEmbers", sprRoyalFinalEmbers, finalMid, 1.65f, 0f, 168, climaxObjs, false);
+
+        kingQueenDefending = false;
+        kingQueenStanding = false;
+        if (sprRoyalPairFallenOpt != null && kingNpcTr != null && queenNpcTr != null)
+        {
+            queenNpcTr.gameObject.SetActive(false);
+            kingNpcSr.sprite = sprRoyalPairFallenOpt;
+            kingNpcTr.position = new Vector3(finalMid.x, finalMid.y, 0f);
+            kingNpcTr.localScale = kingQueenScale;
+            kingNpcTr.localRotation = Quaternion.identity;
+        }
+        else
+        {
+            if (kingNpcSr != null)
+            {
+                if (sprRajaFallenOpt != null) kingNpcSr.sprite = sprRajaFallenOpt;
+                else
+                {
+                    if (rajaActionAllFrames != null && rajaActionAllFrames.Length > 2) kingNpcSr.sprite = rajaActionAllFrames[2];
+                    kingNpcTr.localRotation = Quaternion.Euler(0f, 0f, -86f);
+                }
+            }
+            if (queenNpcSr != null)
+            {
+                if (sprRatuFallenOpt != null) queenNpcSr.sprite = sprRatuFallenOpt;
+                else
+                {
+                    if (ratuActionAllFrames != null && ratuActionAllFrames.Length > 2) queenNpcSr.sprite = ratuActionAllFrames[2];
+                    queenNpcTr.localRotation = Quaternion.Euler(0f, 0f, 86f);
+                }
+            }
+        }
+
+        yield return ui.PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Aether", "TIDAAAK!! AYAHANDAAA!! IBUNDAAA!! ...ELORAAA!!", null, "Ruang Tahta Asteria", ColAether, isFlashbackTint: true, voicePitch: 1.12f)
+        });
+
+        // Kapten berlari keluar membawa Aether, Demon King membiarkan pangeran lolos lalu masuk & menutup Gate!
+        StartCoroutine(MoveObjSmoothRoutine(captainGo.transform, new Vector2(0.0f, -12.5f), 1.35f, 0.06f));
+        yield return new WaitForSeconds(0.55f);
+        cutsceneCamFocus = new Vector3(11.95f, 0.85f, 0f);
+
+        yield return ui.PlayDialogueSequence(new[]
+        {
+            new StoryDialogueUI.DialogueLine("Demon King", "...Biarkan benih kecil itu tetap hidup bersama luka hari ini. Sampai berjumpa sepuluh tahun lagi, pewaris Asteria.", null, "Ruang Tahta Asteria", new Color(0.76f, 0.56f, 0.94f, 1f), isFlashbackTint: true, voicePitch: 0.72f)
+        });
+
+        // Demon King & kedua raksasa mundur perlahan kembali ditelan gerbang gelap lalu Gate menutup rapat!
+        gLeftSr.sprite  = giantHalberdMarch;
+        gRightSr.sprite = giantSwordCharge;
+        StartCoroutine(MoveObjSmoothRoutine(gLeftGo.transform,  riftPos, 0.50f, 0.04f));
+        StartCoroutine(MoveObjSmoothRoutine(gRightGo.transform, riftPos, 0.50f, 0.04f));
+        yield return MoveObjSmoothRoutine(dkGo.transform, riftPos + new Vector2(0f, 0.20f), 0.58f);
+        if (dkAnimCo != null) { StopCoroutine(dkAnimCo); dkAnimCo = null; }
+
+        float vanishT = 0f;
+        Vector3 dkStartSc = dkGo.transform.localScale;
+        Vector3 glStartSc = gLeftGo.transform.localScale;
+        Vector3 grStartSc = gRightGo.transform.localScale;
+        while (vanishT < 0.30f)
+        {
+            vanishT += Time.deltaTime;
+            float u = Mathf.Clamp01(vanishT / 0.30f);
+            Color fadeCol = Color.Lerp(Color.white, new Color(0.05f, 0.02f, 0.12f, 0f), u);
+            dkSr.color = fadeCol; gLeftSr.color = fadeCol; gRightSr.color = fadeCol;
+            dkGo.transform.localScale     = Vector3.Lerp(dkStartSc, dkStartSc * 0.25f, u);
+            gLeftGo.transform.localScale  = Vector3.Lerp(glStartSc, glStartSc * 0.25f, u);
+            gRightGo.transform.localScale = Vector3.Lerp(grStartSc, grStartSc * 0.25f, u);
+            yield return null;
+        }
+
+        if (dkGo != null) dkGo.SetActive(false);
+        if (gLeftGo != null) gLeftGo.SetActive(false);
+        if (gRightGo != null) gRightGo.SetActive(false);
+        if (tearAnimCo != null) { StopCoroutine(tearAnimCo); tearAnimCo = null; }
+        if (gateGo != null)
+        {
+            // Robekan dimensi menyempit tajam seperti luka yang menjahit dirinya kembali lalu hilang
+            float gt = 0f;
+            Vector3 gOrig = gateGo.transform.localScale;
+            while (gt < 0.55f && gateGo != null)
+            {
+                gt += Time.deltaTime;
+                float u = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(gt / 0.55f));
+                gateGo.transform.localScale = new Vector3(Mathf.Lerp(gOrig.x, 0.02f, u), Mathf.Lerp(gOrig.y, 0.35f, u), 1f);
+                if (gateSr != null) gateSr.color = new Color(0.88f, 0.72f, 1f, 1f - u);
+                if (groundGlowGo != null) groundGlowGo.GetComponent<SpriteRenderer>().color = new Color(1f, 1f, 1f, (1f - u) * 0.75f);
+                yield return null;
+            }
+            if (gateGo != null) Destroy(gateGo);
+        }
+        if (groundGlowGo != null) Destroy(groundGlowGo);
+        if (gMistGo != null) Destroy(gMistGo);
+        if (crackSr != null && darkCrack0 != null)
+            crackSr.sprite = darkCrack0;
+
+        yield return new WaitForSeconds(0.50f);
         ClearActorEmotes();
         isCutsceneChoreoMoving = false;
         cutsceneCamFocus = null;
+        cutsceneCamOrthoTarget = null;
 
-        yield return FadeScreenRoutine(0f, 1f, 0.9f);
+        yield return FadeScreenRoutine(0f, 1f, 0.95f);
 
         yield return ui.PlayDialogueSequence(new StoryDialogueUI.DialogueLine[]
         {
@@ -6912,7 +9120,7 @@ public class ChildhoodFlashbackController : MonoBehaviour
                 voicePitch: 0.90f),
             new StoryDialogueUI.DialogueLine(
                 "Aether",
-                "Ruang tahta dan halaman istana tempat kita tertawa dulu kini tinggal reruntuhan dan bayangan. Tapi selama aku masih hidup... aku akan menjemput kembali gema yang tertinggal.",
+                "Ruang tahta dan halaman istana tempat kita tertawa dulu kini tinggal reruntuhan dan bayangan. Tapi selama aku masih hidup... aku akan membalas mereka dan membawa pulang Elora.",
                 "Stage1/aether_pixel_portrait",
                 "Sepuluh Tahun Kemudian",
                 new Color(0.86f, 0.88f, 0.94f, 1f),
@@ -6945,6 +9153,69 @@ public class ChildhoodFlashbackController : MonoBehaviour
         }
 
         LoadNextStage();
+    }
+
+    private IEnumerator FlashThroneCollapseVeilRoutine(float targetAlpha, float duration)
+    {
+        if (throneCollapseVeilSr == null) yield break;
+        float t = 0f;
+        while (t < duration && throneCollapseVeilSr != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / duration);
+            float pulse = t < 0.16f ? Mathf.Sin((t / 0.16f) * Mathf.PI) * 0.25f : 0f;
+            throneCollapseVeilSr.color = new Color(0.11f, 0.02f, 0.20f, Mathf.Clamp01(u * targetAlpha + pulse));
+            yield return null;
+        }
+        if (throneCollapseVeilSr != null)
+            throneCollapseVeilSr.color = new Color(0.11f, 0.02f, 0.20f, targetAlpha);
+    }
+
+    private IEnumerator MoveRoyalDefenderStepRoutine(Transform npcTr, Vector3 targetPos, float dur)
+    {
+        if (npcTr == null) yield break;
+        Vector3 start = npcTr.position;
+        float t = 0f;
+        while (t < dur && npcTr != null)
+        {
+            t += Time.deltaTime;
+            npcTr.position = Vector3.Lerp(start, targetPos, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(t / dur)));
+            yield return null;
+        }
+        if (npcTr != null) npcTr.position = targetPos;
+    }
+
+    private IEnumerator SpawnPurpleVortexParticleRoutine(Vector3 origin)
+    {
+        Sprite spr = (vfxFirePurpleFrames != null && vfxFirePurpleFrames.Length > 0)
+            ? vfxFirePurpleFrames[Random.Range(0, vfxFirePurpleFrames.Length)]
+            : GetRadialGlowSprite();
+        if (spr == null) yield break;
+
+        var go = new GameObject("RiftVortexMote");
+        go.transform.position = origin;
+        float baseSc = (vfxFirePurpleFrames != null && vfxFirePurpleFrames.Length > 0) ? 0.26f : 0.34f;
+        go.transform.localScale = new Vector3(baseSc, baseSc, 1f);
+        var sr = go.AddComponent<SpriteRenderer>();
+        sr.sprite = spr;
+        sr.color = new Color(0.84f, 0.56f, 1f, 0.95f);
+        sr.sortingOrder = 192;
+
+        Vector3 target = new Vector3(Random.Range(-0.45f, 0.45f), 4.65f, 0f);
+        float t = 0f;
+        const float dur = 0.62f;
+        while (t < dur && go != null)
+        {
+            t += Time.deltaTime;
+            float u = Mathf.Clamp01(t / dur);
+            float swirl = Mathf.Sin(u * Mathf.PI * 2.5f) * 0.28f * (1f - u);
+            go.transform.position = Vector3.Lerp(origin, target, u * u) + new Vector3(swirl, 0f, 0f);
+            float sc = baseSc * Mathf.Lerp(1.1f, 0.25f, u);
+            go.transform.localScale = new Vector3(sc, sc, 1f);
+            sr.color = new Color(0.84f, 0.56f, 1f, (1f - u) * 0.95f);
+            yield return null;
+        }
+        if (go != null) Destroy(go);
     }
 
     private void ShowActorEmote(bool isElora, Sprite emoteSpr)
@@ -7047,8 +9318,11 @@ public class ChildhoodFlashbackController : MonoBehaviour
         SpriteRenderer sr = isElora ? eloraSr : playerSr;
         Sprite[][] dirs = isElora ? eloraDirs : aetherDirs;
         float ph = 0f;
-        while (tr != null && Vector2.Distance(tr.position, target) > 0.08f)
+        float elapsed = 0f;
+        float maxDur = Mathf.Max(0.85f, Vector2.Distance(tr.position, target) / Mathf.Max(0.4f, speed) + 0.95f);
+        while (tr != null && Vector2.Distance(tr.position, target) > 0.08f && elapsed < maxDur)
         {
+            elapsed += Time.deltaTime;
             Vector2 cur = tr.position;
             Vector2 delta = target - cur;
             Vector2 next = Vector2.MoveTowards(cur, target, speed * Time.deltaTime);
@@ -7076,11 +9350,17 @@ public class ChildhoodFlashbackController : MonoBehaviour
     private IEnumerator MoveDuoTogetherRoutine(Vector2 aeTarget, Vector2 elTarget, float speed, Vector2 endFacing)
     {
         isCutsceneChoreoMoving = true;
+        bool prevCol = playerCol != null && playerCol.enabled;
+        var prevBody = playerRb != null ? playerRb.bodyType : RigidbodyType2D.Dynamic;
+        if (playerCol != null) playerCol.enabled = false;
+        if (playerRb != null) { playerRb.velocity = Vector2.zero; playerRb.bodyType = RigidbodyType2D.Kinematic; }
         Coroutine elCo = (eloraTr != null && eloraTr.gameObject.activeInHierarchy)
             ? StartCoroutine(MoveActorStepRoutine(eloraTr, elTarget, speed, true, endFacing))
             : null;
         yield return MoveActorStepRoutine(playerTr, aeTarget, speed, false, endFacing);
         if (elCo != null) yield return elCo;
+        if (playerCol != null) playerCol.enabled = prevCol;
+        if (playerRb != null) { playerRb.bodyType = prevBody; playerRb.velocity = Vector2.zero; }
         SetActorFacing(false, endFacing);
         if (eloraTr != null && eloraTr.gameObject.activeInHierarchy) SetActorFacing(true, endFacing);
         isCutsceneChoreoMoving = false;
