@@ -353,8 +353,8 @@ namespace PickMeUp
         {
             if (y < -4.2f || (y < 0.8f && x >= -16f && x <= 14f))
                 return -2500 + Mathf.RoundToInt((-10f - y) * 15f);
-            if (x < -36f && y >= -4.2f && y < 10.5f) return -3950; // Stair_MainToWest
-            if (x >= 6f && x <= 18f && y >= -0.5f && y < 9.5f) return -3950; // Stair_MainToEast
+            if (x < -33.5f && y >= -9.8f && y < 8.8f) return -3720; // Stair_MainToWest (di atas tangga -3760 & parapet -3800)
+            if (x >= 6f && x <= 18f && y >= -2.5f && y < 9.5f) return -3950; // Stair_MainToEast
             if (x >= -10f && x < 5.0f && y >= 25.0f && y < 35.5f) return -7080; // Bridge_JunctionConnector
             if (x >= -2f && y >= 5.0f && y < 46.0f && y < (0.85f * x + 46.5f))
                 return -5700 + Mathf.RoundToInt((23f - y) * 10f); // EastCourtyard
@@ -457,30 +457,39 @@ namespace PickMeUp
             });
 
             // Koridor jalan batu, tangga melingkar podium, tangga antar-benteng, gerbang & jembatan viaduk:
-            // A. MainPlaza -> WestLower via Stair_MainToWest (-42.0, 4.2) -> West Gate (-39.5, 8.2)
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(-45.5f,-12.5f), b = new Vector2(-45.5f, -1.2f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(-45.5f, -1.2f), b = new Vector2(-42.0f,  4.2f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(-42.0f,  4.2f), b = new Vector2(-39.5f,  8.5f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(-39.5f,  8.5f), b = new Vector2(-38.5f, 15.5f), halfWidth = 1.75f });
+            // A. MainPlaza NW -> Stair_MainToWest Grand Switchback (-41.5, 0.2) -> WestLower Gate (-39.6, 11.5) -> (-38.5, 15.5)
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(-37.0f,-10.8f), b = new Vector2(-38.5f, -7.8f), halfWidth = 1.65f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(-38.5f, -7.8f), b = new Vector2(-43.2f,  0.0f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(-43.2f,  0.0f), b = new Vector2(-39.6f,  7.2f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(-39.6f,  7.2f), b = new Vector2(-39.6f, 11.5f), halfWidth = 1.65f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(-39.6f, 11.5f), b = new Vector2(-38.5f, 15.5f), halfWidth = 1.75f });
 
-            // B. MainPlaza Podium Tangga Lengkung Kiri & Kanan -> Stair_MainToEast (11.8, 2.8) -> EastTerrace SW
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(-5.8f, -11.5f), b = new Vector2(-3.8f,  -6.2f), halfWidth = 1.65f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(-3.8f,  -6.2f), b = new Vector2( 0.5f,  -3.2f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2( 0.5f,  -3.2f), b = new Vector2( 5.5f,  -2.8f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(11.0f, -15.0f), b = new Vector2(13.8f,  -9.5f), halfWidth = 1.65f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(13.8f,  -9.5f), b = new Vector2(11.2f,  -4.2f), halfWidth = 1.65f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(11.2f,  -4.2f), b = new Vector2( 5.5f,  -2.8f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2( 5.5f,  -2.8f), b = new Vector2( 9.5f,  -0.2f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2( 9.5f,  -0.2f), b = new Vector2(14.5f,   7.5f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(14.5f,   7.5f), b = new Vector2(18.2f,  13.5f), halfWidth = 1.75f });
+            // B. MainPlaza Podium Tangga Lengkung Kiri & Kanan -> Stair_MainToEast (11.4, 2.1) -> EastTerrace SW
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( -5.8f,-11.5f), b = new Vector2( -8.2f,-10.2f), halfWidth = 1.55f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( -8.2f,-10.2f), b = new Vector2( -7.8f, -7.6f), halfWidth = 1.55f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( -7.8f, -7.6f), b = new Vector2( -6.0f, -4.8f), halfWidth = 1.55f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( -6.0f, -4.8f), b = new Vector2( -2.8f, -2.6f), halfWidth = 1.65f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( -2.8f, -2.6f), b = new Vector2(  5.5f, -2.8f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( 11.0f,-15.0f), b = new Vector2( 13.2f,-13.6f), halfWidth = 1.55f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( 13.2f,-13.6f), b = new Vector2( 14.8f,-11.2f), halfWidth = 1.55f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( 14.8f,-11.2f), b = new Vector2( 15.6f, -8.0f), halfWidth = 1.55f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( 15.6f, -8.0f), b = new Vector2( 14.6f, -4.2f), halfWidth = 1.55f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( 14.6f, -4.2f), b = new Vector2( 12.0f, -2.5f), halfWidth = 1.65f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( 12.0f, -2.5f), b = new Vector2(  5.5f, -2.8f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(  5.5f, -2.8f), b = new Vector2(  8.8f, -1.8f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( 12.0f, -2.5f), b = new Vector2(  8.8f, -1.8f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(  8.8f, -1.8f), b = new Vector2( 14.6f,  7.4f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2( 14.6f,  7.4f), b = new Vector2( 18.2f, 13.5f), halfWidth = 1.75f });
 
             // C. Junction Hub (-9.5, 34.8) menghubungkan WestLower NE Gate, WestUpper SE Gate, & Bridge_WestToSummit (East West Gate tertutup gerbang batu)
             Vector2 junc = new Vector2(-9.5f, 34.8f);
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(-15.5f, 29.5f), b = junc,                      halfWidth = 1.65f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(-17.5f, 38.5f), b = junc,                      halfWidth = 1.65f });
-            walkCorridors.Add(new WalkCorridor { a = junc,                       b = new Vector2( 1.2f, 44.0f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(  1.2f, 44.0f), b = new Vector2( 9.2f, 50.8f), halfWidth = 1.75f });
-            walkCorridors.Add(new WalkCorridor { a = new Vector2(  9.2f, 50.8f), b = new Vector2(11.8f, 57.5f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(-15.5f, 29.5f), b = new Vector2(-13.8f, 33.5f), halfWidth = 1.65f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(-13.8f, 33.5f), b = junc,                       halfWidth = 1.65f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(-17.5f, 38.5f), b = junc,                       halfWidth = 1.65f });
+            walkCorridors.Add(new WalkCorridor { a = junc,                       b = new Vector2(  1.2f, 44.0f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(  1.2f, 44.0f), b = new Vector2(  8.4f, 50.0f), halfWidth = 1.75f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(  8.4f, 50.0f), b = new Vector2(  9.4f, 53.0f), halfWidth = 1.65f });
+            walkCorridors.Add(new WalkCorridor { a = new Vector2(  9.4f, 53.0f), b = new Vector2( 12.2f, 57.5f), halfWidth = 1.75f });
 
             // D. Collider fisik tembok & properti lingkungan (bangunan statis, pohon, pondok, tembok podium, dan parapet)
             wallSegments.Add(new WallSegment { a = new Vector2(-0.8f, -7.8f), b = new Vector2(10.2f, -7.8f), halfThick = 2.05f }); // Main Podium Wall
@@ -552,24 +561,24 @@ namespace PickMeUp
                 new Vector2(-15.5f,  29.5f), // 15: WestLower NE Gate
                 new Vector2(-30.5f,  15.2f), // 16: WestLower Cathedral Front Promenade
                 new Vector2(-38.5f,  15.5f), // 17: WestLower SW Gate Inside
-                new Vector2(-45.5f,  -1.2f), // 18: MainPlaza NW Stair Base
-                new Vector2(-39.5f, -16.5f), // 19: MainPlaza NW Road
+                new Vector2(-38.5f,  -7.8f), // 18: MainPlaza NW Switchback Stair Bottom
+                new Vector2(-36.5f, -15.5f), // 19: MainPlaza NW Road
                 new Vector2(-28.8f, -26.0f), // 20: Main Central W Steps Outside
                 new Vector2(-21.2f, -28.0f), // 21: Main Central W Steps Inside
                 new Vector2(-17.5f,  38.5f), // 22: WestUpper SE Gate
                 new Vector2(-32.0f,  39.0f), // 23: WestUpper Plaza Center
                 new Vector2(-44.5f,  38.0f), // 24: WestUpper West Pad Front
-                new Vector2(  9.2f,  50.8f), // 25: NorthSummit SW Bridge Gate
+                new Vector2(  9.4f,  53.0f), // 25: NorthSummit SW Bridge Gate
                 new Vector2( 15.0f,  58.5f), // 26: NorthSummit Plaza SW
                 new Vector2( 19.5f,  56.8f), // 27: NorthSummit Tower Gate Front West (inside SW plaza, clear of Twin Tower)
                 new Vector2( 22.8f, -26.5f), // 28: MainPlaza East Terrace
                 new Vector2( -4.0f, -43.0f), // 29: MainPlaza South Blvd (north of MainS houses)
-                new Vector2( -3.8f,  -6.2f), // 30: Podium Left Stair Mid
-                new Vector2(  0.5f,  -3.2f), // 31: Podium Left Stair Top
-                new Vector2( 13.8f,  -9.5f), // 32: Podium Right Stair Mid
-                new Vector2( 11.2f,  -4.2f), // 33: Podium Right Stair Top
-                new Vector2( 12.2f,   4.0f), // 34: Stair_MainToEast Mid
-                new Vector2(-42.0f,   4.2f), // 35: Stair_MainToWest Mid
+                new Vector2( -7.8f,  -7.6f), // 30: Podium Left Stair Mid
+                new Vector2( -2.8f,  -2.6f), // 31: Podium Left Stair Top
+                new Vector2( 15.6f,  -8.0f), // 32: Podium Right Stair Mid
+                new Vector2( 12.0f,  -2.5f), // 33: Podium Right Stair Top
+                new Vector2(  8.8f,  -1.8f), // 34: Stair_MainToEast Bottom
+                new Vector2(-43.2f,   0.0f), // 35: Stair_MainToWest Mid Landing Balcony
                 new Vector2(-37.8f, -25.5f), // 36: MainPlaza West Road Mid (clears HallMid & MainW houses)
                 new Vector2(-35.2f, -35.0f), // 37: MainPlaza SW Ave West (clear of HallSW & MainW houses)
                 new Vector2( 13.2f, -40.2f), // 38: MainPlaza SE Blvd (clears HallSE & MainSE Houses)
@@ -586,15 +595,18 @@ namespace PickMeUp
                 new Vector2(-34.2f, -42.0f), // 49: MainPlaza SW Corner Turn (strictly inside WalkPoly & outside HallSW)
                 new Vector2(-35.2f, -39.2f), // 50: MainPlaza SW Pass (between HallSW & Corner houses)
                 new Vector2( 20.5f, -33.0f), // 51: MainPlaza East Central Ring Clear
+                new Vector2(-39.6f,   7.2f), // 52: Stair_MainToWest Top Gate Threshold
+                new Vector2( 14.6f,   7.4f), // 53: Stair_MainToEast Top Step
+                new Vector2(-13.8f,  33.5f), // 54: WestLower NE Gate Arch
             };
             for (int i = 0; i < pts.Length; i++) { navNodes.Add(pts[i]); navAdj.Add(new List<int>()); }
 
             int[] edges =
             {
                 0,42, 42,1, 0,21, 1,2, 2,3, 2,5, 2,44, 44,19, 2,28,
-                3,30, 30,31, 31,4, 5,32, 32,33, 33,4, 4,34, 34,6,
-                6,7, 6,45, 45,12, 7,8, 8,9, 8,41, 41,39, 39,11, 9,41, 9,10, 12,13, 14,15, 14,22, 14,25,
-                15,46, 46,16, 16,17, 17,35, 35,18, 18,19, 19,36, 36,20, 20,21, 36,37, 37,50, 50,49, 49,48, 48,29, 29,38, 38,40, 40,51, 51,28,
+                3,30, 30,31, 31,4, 5,32, 32,33, 33,4, 4,34, 33,34, 34,53, 53,6,
+                6,7, 6,45, 45,12, 7,8, 8,9, 8,41, 41,39, 39,11, 9,41, 9,10, 12,13, 14,54, 54,15, 14,22, 14,25,
+                15,46, 46,16, 16,17, 17,52, 52,35, 35,18, 18,19, 19,36, 36,20, 20,21, 36,37, 37,50, 50,49, 49,48, 48,29, 29,38, 38,40, 40,51, 51,28,
                 22,23, 23,24, 25,26, 26,27, 26,47, 27,47, 47,43
             };
             for (int i = 0; i < edges.Length; i += 2)
@@ -989,7 +1001,8 @@ namespace PickMeUp
                 {
                     data = h, anim = anim, go = go,
                     waitTimer = UnityEngine.Random.Range(0.4f, 1.5f),
-                    animTime = UnityEngine.Random.Range(0f, 4f)
+                    animTime = UnityEngine.Random.Range(0f, 4f),
+                    pairCooldownTimer = UnityEngine.Random.Range(10f, 22f)
                 };
                 AttachHeroLifeVisuals(rh, h, anim, sc, isHubHero);
 
@@ -1000,7 +1013,7 @@ namespace PickMeUp
                 }
                 else
                 {
-                    DecideNextAutonomousActivity(rh, idx, idx + 5);
+                    DecideNextAutonomousActivity(rh, idx, idx * 17 + 5, true);
                 }
                 roamingHeroes.Add(rh);
                 idx++;
@@ -1299,21 +1312,23 @@ namespace PickMeUp
                             if (!aetherInAutonomousMode)
                             {
                                 aetherInAutonomousMode = true;
-                                DecideNextAutonomousActivity(rh, 0, UnityEngine.Random.Range(0, 999));
+                                DecideNextAutonomousActivity(rh, 0, UnityEngine.Random.Range(0, 999), false);
                             }
                             UpdateLivingHeroFrame(rh, 0, dt);
                             goto PostHeroManual;
                         }
-                        aetherSmoothVel = Vector2.Lerp(aetherSmoothVel, Vector2.zero, Mathf.Min(1f, dt * 16.0f));
+                        aetherSmoothVel = Vector2.Lerp(aetherSmoothVel, Vector2.zero, Mathf.Min(1f, dt * 24.0f));
+                        if (aetherSmoothVel.sqrMagnitude < 0.28f) aetherSmoothVel = Vector2.zero;
                     }
 
-                    if (aetherSmoothVel.sqrMagnitude > 0.12f)
+                    if (aetherSmoothVel.sqrMagnitude > 0.25f)
                     {
                         Vector2 curPos = rh.go.transform.position;
                         Vector2 next2D = ClampWalkableMove(curPos, aetherSmoothVel * dt);
+                        float movedDist = Vector2.Distance(next2D, curPos);
                         rh.go.transform.position = new Vector3(next2D.x, next2D.y, 0f);
-                        float spdNow = aetherSmoothVel.magnitude;
-                        rh.animTime += dt * Mathf.Clamp(spdNow / 7.5f, 0.45f, 1.15f);
+                        float actualSpd = dt > 0.0001f ? (movedDist / dt) : aetherSmoothVel.magnitude;
+                        rh.animTime += dt * Mathf.Clamp(actualSpd / 7.5f, 0.35f, 1.15f);
                         int wf = Mathf.FloorToInt(rh.animTime * 8.2f) % 4;
                         Vector2 dirN = aetherSmoothVel.normalized;
 
@@ -1341,15 +1356,13 @@ namespace PickMeUp
                             rh.sr.flipX = false;
                         }
 
-                        float gaitWave = Mathf.Sin(rh.animTime * 12.0f);
-                        float tilt = gaitWave * (2.6f * Mathf.Clamp01(spdNow / 6.5f)) * (aetherFacingDir == 2 ? -1f : 1f);
-                        float hopY = Mathf.Abs(gaitWave) * 0.062f;
-                        ApplyVisualPose(rh, 0f, hopY, 1.02f, 0.985f, tilt, 1f - hopY * 1.2f);
+                        // Langkah kaki bersih tanpa rotasi/goyang cardboard!
+                        ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                         UpdateLivingHeroNeedsAndTimers(rh, dt);
                         UpdateHeroSortingAndLabels(rh);
 
                         aetherStepDustCd -= dt;
-                        if (aetherStepDustCd <= 0f && spdNow > 4.2f)
+                        if (aetherStepDustCd <= 0f && actualSpd > 4.2f)
                         {
                             aetherStepDustCd = 0.24f;
                             SpawnStepDust(next2D);
@@ -1364,8 +1377,7 @@ namespace PickMeUp
                                      : (aetherFacingDir == 1 || aetherFacingDir == 2 ? (rh.anim.rightWalk[0] ?? rh.anim.downWalk[0])
                                      : rh.anim.downWalk[0]);
                         rh.sr.flipX = (aetherFacingDir == 2);
-                        float breathWave = Mathf.Sin(aetherAnimClock * 2.4f);
-                        ApplyVisualPose(rh, 0f, 0f, 1f - breathWave * 0.012f, 1f + breathWave * 0.018f, breathWave * 0.6f, 1f);
+                        ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                         UpdateHeroSortingAndLabels(rh);
                     }
 

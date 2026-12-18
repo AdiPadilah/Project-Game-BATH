@@ -111,9 +111,9 @@ public static class PickMeUpSceneBuilder
         // 4. Inter-District Bridges & Stone Staircases
         var bridgeParent = new GameObject("Townia_Bridges").transform;
         bridgeParent.SetParent(root, false);
-        SpawnSpriteScaled(bridgeParent, "Stair_MainToWest",    "Hub/Env/TowniaV3/townia_v3_staircase_stone", new Vector3(-42.0f,  4.2f, 0f), new Vector3(0.70f, 0.80f, 1f), -4020);
-        SpawnSpriteScaled(bridgeParent, "Stair_MainToEast",    "Hub/Env/TowniaV3/townia_v3_staircase_stone", new Vector3( 11.8f,  2.8f, 0f), new Vector3(0.72f, 0.78f, 1f), -4020);
-        SpawnSpriteScaled(bridgeParent, "Bridge_WestToSummit", "Hub/Env/TowniaV3/townia_v3_bridge_viaduct",  new Vector3(  0.6f, 43.2f, 0f), new Vector3(1.02f, 1.16f, 1f), -7100);
+        SpawnSpriteScaled(bridgeParent, "Stair_MainToWest",    "Hub/Env/TowniaV3/townia_v3_stair_west_grand", new Vector3(-41.5f,  0.2f, 0f), new Vector3(0.68f, 0.80f, 1f), -3760);
+        SpawnSpriteScaled(bridgeParent, "Stair_MainToEast",    "Hub/Env/TowniaV3/townia_v3_staircase_stone",  new Vector3( 11.4f,  2.1f, 0f), new Vector3(0.78f, 0.90f, 1f), -4020);
+        SpawnSpriteScaled(bridgeParent, "Bridge_WestToSummit", "Hub/Env/TowniaV3/townia_v3_bridge_viaduct",   new Vector3(  0.6f, 43.2f, 0f), new Vector3(1.02f, 1.16f, 1f), -7100);
 
         // 5. Modular Facility & Build Slots (10 Interactive Nodes)
         var slotsParent = new GameObject("Townia_Slots").transform;
@@ -202,8 +202,8 @@ public static class PickMeUpSceneBuilder
     {
         if (y < -4.2f || (y < 0.8f && x >= -16f && x <= 14f))
             return -2500 + Mathf.RoundToInt((-10f - y) * 15f);
-        if (x < -36f && y >= -4.2f && y < 10.5f) return -3950; // Stair_MainToWest (over stairs -4020, behind WestLower front -3800)
-        if (x >= 6f && x <= 18f && y >= -0.5f && y < 9.5f) return -3950; // Stair_MainToEast
+        if (x < -33.5f && y >= -9.8f && y < 8.8f) return -3720; // Stair_MainToWest (di atas tangga -3760 & parapet -3800)
+        if (x >= 6f && x <= 18f && y >= -2.5f && y < 9.5f) return -3950; // Stair_MainToEast
         if (x >= -10f && x < 5.0f && y >= 25.0f && y < 35.5f) return -7080; // Bridge_JunctionConnector
         if (x >= -2f && y >= 5.0f && y < 46.0f && y < (0.85f * x + 46.5f))
             return -5700 + Mathf.RoundToInt((23f - y) * 10f); // EastCourtyard

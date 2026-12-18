@@ -19,7 +19,8 @@ namespace PickMeUp
             Chat = 6,
             Argue = 7,
             Duel = 8,
-            HaveFun = 9
+            HaveFun = 9,
+            WalkAndTalk = 10
         }
 
         private class TownPropSpot
@@ -87,6 +88,10 @@ namespace PickMeUp
             public bool duelResolved = false;
             public bool hasStartedAction = false;
             public bool hasBuiltInSleepBed = false;
+            public float pairCooldownTimer = 0f;
+            public float walkTalkSideSign = 1f;
+            public Vector2 walkTalkGoal;
+            public string lastSpokenLine = "";
         }
 
         private readonly List<TownPropSpot> lifePropSpots = new List<TownPropSpot>();
@@ -108,7 +113,7 @@ namespace PickMeUp
         private readonly List<Button> chronicleRosterBtns = new List<Button>();
         private readonly List<TMP_Text> chronicleRosterLbls = new List<TMP_Text>();
         private float inspectorRefreshTimer = 0f;
-        private float lifePairScanTimer = 1.4f;
+        private float lifePairScanTimer = 14.5f;
         private float worldSaveCooldown = 0f;
 
         // Cached pixel effects
@@ -455,8 +460,10 @@ namespace PickMeUp
                     d.energy = Mathf.Clamp(d.energy - 2.15f * dt, 0f, 100f);
                     break;
                 case HeroLifeActivity.Chat:
+                case HeroLifeActivity.WalkAndTalk:
                     d.social = Mathf.Clamp(d.social + 9.5f * dt, 0f, 100f);
-                    d.mood   = Mathf.Clamp(d.mood + 3.2f * dt, 0f, 100f);
+                    d.mood   = Mathf.Clamp(d.mood + 3.4f * dt, 0f, 100f);
+                    d.energy = Mathf.Clamp(d.energy - 0.35f * dt, 0f, 100f);
                     break;
                 case HeroLifeActivity.Argue:
                     d.social = Mathf.Clamp(d.social + 3.0f * dt, 0f, 100f);
@@ -502,11 +509,11 @@ namespace PickMeUp
                     RefreshChroniclePanel();
             }
 
-            // Pindai kesempatan ngobrol / bertengkar / duel spontan antar hero yang bebas
+            // Pindai kesempatan ngobrol sambil jalan / ngobrol santai / bertengkar / duel antar hero yang bebas
             lifePairScanTimer -= dt;
             if (lifePairScanTimer <= 0f)
             {
-                lifePairScanTimer = UnityEngine.Random.Range(4.0f, 6.5f);
+                lifePairScanTimer = UnityEngine.Random.Range(12.0f, 18.0f);
                 TrySpawnAutonomousPairEvent();
             }
 
@@ -522,9 +529,9 @@ namespace PickMeUp
         {
             if (rh == null || rh.go == null || !rh.data.isAlive || rh.isIndoors) return false;
             if (rh == manualAetherHero && !aetherInAutonomousMode) return false;
-            if (rh.partner != null) return false;
-            if (rh.activity == HeroLifeActivity.Sleep || rh.activity == HeroLifeActivity.Duel ||
-                rh.activity == HeroLifeActivity.Argue || rh.activity == HeroLifeActivity.Chat)
+            if (rh.partner != null || rh.pairCooldownTimer > 0f) return false;
+            // Jangan membajak hero yang sedang punya tujuan aktivitas sendiri (Makan/Tidur/Latihan/Forge/Berdoa/Santai)!
+            if (rh.activity != HeroLifeActivity.Patrol || rh.postWalkTransition != HeroLifeActivity.Patrol)
                 return false;
             return true;
         }
@@ -539,18 +546,17 @@ namespace PickMeUp
             RoamingHero a = freeList[UnityEngine.Random.Range(0, freeList.Count)];
             freeList.Remove(a);
 
-            // Cari partner terdekat atau yang paling kuat tensi relasinya (utamakan satu/tetangga distrik dulu biar tidak ketemu di jurang!)
+            // Cari partner dalam radius wajar supaya hero tidak lari menyeberangi separuh pulau hanya demi chat!
             RoamingHero b = null;
             float bestScore = -999f;
             foreach (var cand in freeList)
             {
                 float d = Vector2.Distance(a.go.transform.position, cand.go.transform.position);
-                if (d > 48f && freeList.Count > 1) continue;
+                if (d > 28f) continue;
                 int aff = a.data.GetRelationAffinity(cand.data.uid);
-                float s = (44f - Mathf.Min(44f, d)) * 0.85f + Mathf.Abs(aff) * 0.45f + UnityEngine.Random.Range(0f, 14f);
+                float s = (28f - d) * 0.9f + Mathf.Abs(aff) * 0.4f + UnityEngine.Random.Range(0f, 10f);
                 if (s > bestScore) { bestScore = s; b = cand; }
             }
-            if (b == null && freeList.Count > 0) b = freeList[0];
             if (b == null) return;
 
             int rel = a.data.GetRelationAffinity(b.data.uid);
@@ -558,16 +564,13 @@ namespace PickMeUp
             bool bothFit = a.data.energy >= 42f && b.data.energy >= 42f;
 
             float roll = UnityEngine.Random.value;
-            if (bothFit && ((rel <= -12 && roll < 0.55f) || (fierceInvolved && roll < 0.34f)))
+            if (bothFit && ((rel <= -10 && roll < 0.48f) || (fierceInvolved && roll < 0.24f)))
             {
-                if (UnityEngine.Random.value < 0.52f)
-                    StartPairInteraction(a, b, HeroLifeActivity.Argue);
-                else
-                    StartPairInteraction(a, b, HeroLifeActivity.Duel);
+                StartPairInteraction(a, b, UnityEngine.Random.value < 0.50f ? HeroLifeActivity.Argue : HeroLifeActivity.Duel);
             }
-            else if (bothFit && fierceInvolved && roll < 0.46f)
+            else if (bothFit && UnityEngine.Random.value < 0.56f)
             {
-                StartPairInteraction(a, b, HeroLifeActivity.Duel);
+                StartPairInteraction(a, b, HeroLifeActivity.WalkAndTalk);
             }
             else
             {
@@ -609,7 +612,7 @@ namespace PickMeUp
             BreakPairInteraction(b, null);
 
             Vector2 centerDesired;
-            float halfGap = kind == HeroLifeActivity.Duel ? 1.15f : 0.88f;
+            float halfGap = kind == HeroLifeActivity.Duel ? 0.82f : 0.85f;
             if (kind == HeroLifeActivity.Duel)
             {
                 var trainSlot = PickMeUpSaveManager.Current.slots.Find(s => s.building == BuildingType.TrainingGround);
@@ -661,17 +664,23 @@ namespace PickMeUp
             BuildWaypointPath(a.go.transform.position, posForA, a.pathWaypoints);
             BuildWaypointPath(b.go.transform.position, posForB, b.pathWaypoints);
 
-            string tagA = kind == HeroLifeActivity.Duel ? "Menantang Duel" : (kind == HeroLifeActivity.Argue ? "Kesal!" : "Menghampiri");
+            string tagA = kind == HeroLifeActivity.Duel ? "Menantang Duel"
+                        : (kind == HeroLifeActivity.Argue ? "Kesal!"
+                        : (kind == HeroLifeActivity.WalkAndTalk ? "Ajak Jalan" : "Menghampiri"));
             a.data.currentThought = kind == HeroLifeActivity.Duel
                 ? $"Mengajak {b.data.displayName} berduel mengasah jurus!"
                 : (kind == HeroLifeActivity.Argue
                     ? $"Ada unek-unek yang mau dibahas keras dengan {b.data.displayName}!"
-                    : $"Mau mengobrol sebentar dengan {b.data.displayName}.");
+                    : (kind == HeroLifeActivity.WalkAndTalk
+                        ? $"Mengajak {b.data.displayName} jalan santai keliling pulau sambil berbincang."
+                        : $"Mau mengobrol sebentar dengan {b.data.displayName}."));
             b.data.currentThought = kind == HeroLifeActivity.Duel
                 ? $"Menerima tantangan duel dari {a.data.displayName}!"
                 : (kind == HeroLifeActivity.Argue
                     ? $"Bersiap adu argumen dengan {a.data.displayName}."
-                    : $"Menyambut {a.data.displayName} untuk mengobrol.");
+                    : (kind == HeroLifeActivity.WalkAndTalk
+                        ? $"Berjalan beriringan dan mengobrol santai dengan {a.data.displayName}."
+                        : $"Menyambut {a.data.displayName} untuk mengobrol."));
 
             if (a.statusTxt != null) a.statusTxt.text = $"{a.data.displayName} [{tagA}]";
             if (b.statusTxt != null) b.statusTxt.text = $"{b.data.displayName} [{tagA}]";
@@ -714,6 +723,9 @@ namespace PickMeUp
             var other = rh.partner;
             rh.partner = null;
             other.partner = null;
+            float cd = UnityEngine.Random.Range(24f, 42f);
+            rh.pairCooldownTimer = Mathf.Max(rh.pairCooldownTimer, cd);
+            other.pairCooldownTimer = Mathf.Max(other.pairCooldownTimer, cd);
             rh.postWalkTransition = HeroLifeActivity.Patrol;
             other.postWalkTransition = HeroLifeActivity.Patrol;
             other.activity = HeroLifeActivity.Patrol;
@@ -730,7 +742,7 @@ namespace PickMeUp
             other.data.currentThought = "Kembali berjalan di sekitar Townia.";
         }
 
-        private void DecideNextAutonomousActivity(RoamingHero rh, int heroIdx, int seed)
+        private void DecideNextAutonomousActivity(RoamingHero rh, int heroIdx, int seed, bool isInitialSpawn = false)
         {
             BreakPairInteraction(rh, null);
             ExitIndoors(rh);
@@ -752,39 +764,65 @@ namespace PickMeUp
             if (rh.shadowSr != null) rh.shadowSr.transform.localScale = new Vector3(1.55f, 0.95f, 1f);
 
             var d = rh.data;
-            // 1. Utility Scoring berdasarkan kebutuhan + kepribadian!
-            float sleepScore = (100f - d.energy) * 1.35f + d.fatigue * 0.85f + (d.energy < 28f ? 42f : 0f);
-            float eatScore   = d.hunger * 1.32f + (d.templateId == "town_spear" || d.templateId == "shield_bram" ? 12f : 0f) + (d.hunger > 62f ? 38f : 0f);
-            float funScore   = (95f - d.mood) * 1.15f + (100f - d.social) * 0.45f + (d.templateId == "shield_bram" || d.templateId == "cleric_lyse" ? 14f : 0f);
-            float trainScore = (d.energy > 45f ? 42f : 6f) + (d.templateId == "spear_velkist" ? 28f : (d.templateId == "aether" || d.templateId == "scout_jenna" ? 18f : 4f));
-            float forgeScore = (d.energy > 35f ? 22f : 4f) + (d.templateId == "shield_bram" ? 14f : 0f);
-            float prayScore  = (d.templateId == "cleric_lyse" || d.templateId == "town_scholar" || d.templateId == "aether" ? 26f : 12f);
-            float patrolScore = 26f + UnityEngine.Random.Range(0f, 18f);
 
-            // Noise ringan agar tiap hero tidak mekanis serentak
-            sleepScore  += UnityEngine.Random.Range(0f, 14f);
-            eatScore    += UnityEngine.Random.Range(0f, 14f);
-            funScore    += UnityEngine.Random.Range(0f, 18f);
-            trainScore  += UnityEngine.Random.Range(0f, 18f);
+            // Di awal scene: tiap hero langsung beraktivitas bebas & beragam agar tidak langsung berkumpul ngobrol!
+            if (isInitialSpawn)
+            {
+                HeroLifeActivity[] starterActivities = {
+                    HeroLifeActivity.Patrol,
+                    HeroLifeActivity.Train,
+                    HeroLifeActivity.Eat,
+                    HeroLifeActivity.HaveFun,
+                    HeroLifeActivity.Forge,
+                    HeroLifeActivity.Pray,
+                    HeroLifeActivity.Patrol,
+                    HeroLifeActivity.HaveFun
+                };
+                HeroLifeActivity initPick;
+                if (d.hunger >= 58f) initPick = HeroLifeActivity.Eat;
+                else if (d.energy < 34f) initPick = HeroLifeActivity.Sleep;
+                else if (d.mood < 62f) initPick = HeroLifeActivity.HaveFun;
+                else initPick = starterActivities[Mathf.Abs(heroIdx) % starterActivities.Length];
 
-            // Peluang mengajak hero lain Ngobrol / Duel / Bertengkar secara otonom!
-            if (UnityEngine.Random.value < 0.34f && d.energy >= 40f)
+                AssignSingleActivityDestination(rh, initPick, heroIdx, seed);
+                return;
+            }
+
+            // 1. Utility Scoring bebas berdasarkan kebutuhan + kepribadian + keberagaman!
+            float sleepScore  = (100f - d.energy) * 1.32f + d.fatigue * 0.80f + (d.energy < 28f ? 42f : 0f);
+            float eatScore    = d.hunger * 1.30f + (d.templateId == "town_spear" || d.templateId == "shield_bram" ? 10f : 0f) + (d.hunger > 62f ? 38f : 0f);
+            float funScore    = (95f - d.mood) * 1.15f + (100f - d.social) * 0.45f + (d.templateId == "shield_bram" || d.templateId == "cleric_lyse" || d.templateId == "town_scholar" ? 16f : 4f);
+            float trainScore  = (d.energy > 42f ? 38f : 6f) + (d.templateId == "spear_velkist" ? 26f : (d.templateId == "aether" || d.templateId == "scout_jenna" ? 18f : 8f));
+            float forgeScore  = (d.energy > 35f ? 26f : 4f) + (d.templateId == "shield_bram" || d.templateId == "town_shield" ? 14f : 0f);
+            float prayScore   = (d.templateId == "cleric_lyse" || d.templateId == "town_scholar" || d.templateId == "aether" ? 28f : 14f);
+            float patrolScore = 28f + UnityEngine.Random.Range(0f, 22f);
+
+            sleepScore  += UnityEngine.Random.Range(0f, 16f);
+            eatScore    += UnityEngine.Random.Range(0f, 16f);
+            funScore    += UnityEngine.Random.Range(0f, 20f);
+            trainScore  += UnityEngine.Random.Range(0f, 20f);
+            forgeScore  += UnityEngine.Random.Range(0f, 16f);
+            prayScore   += UnityEngine.Random.Range(0f, 16f);
+
+            // Hanya pertimbangkan interaksi berpasangan kalau cooldown habis dan ada partner yang memang sedang santai patroli
+            if (rh.pairCooldownTimer <= 0f && UnityEngine.Random.value < 0.18f && d.energy >= 40f)
             {
                 var cands = new List<RoamingHero>();
                 foreach (var o in roamingHeroes)
-                    if (o != rh && IsHeroFreeForPair(o)) cands.Add(o);
+                    if (o != rh && IsHeroFreeForPair(o) && Vector2.Distance(rh.go.transform.position, o.go.transform.position) <= 28f)
+                        cands.Add(o);
                 if (cands.Count > 0)
                 {
                     var p = cands[UnityEngine.Random.Range(0, cands.Count)];
                     int rel = d.GetRelationAffinity(p.data.uid);
-                    if ((rel <= -14 || (d.templateId == "spear_velkist" && UnityEngine.Random.value < 0.45f)) && UnityEngine.Random.value < 0.55f)
+                    if ((rel <= -14 || (d.templateId == "spear_velkist" && UnityEngine.Random.value < 0.40f)) && UnityEngine.Random.value < 0.45f)
                     {
                         StartPairInteraction(rh, p, UnityEngine.Random.value < 0.5f ? HeroLifeActivity.Argue : HeroLifeActivity.Duel);
                         return;
                     }
-                    else if (d.social < 72f || UnityEngine.Random.value < 0.5f)
+                    else if (d.social < 76f || UnityEngine.Random.value < 0.5f)
                     {
-                        StartPairInteraction(rh, p, HeroLifeActivity.Chat);
+                        StartPairInteraction(rh, p, UnityEngine.Random.value < 0.58f ? HeroLifeActivity.WalkAndTalk : HeroLifeActivity.Chat);
                         return;
                     }
                 }
@@ -966,17 +1004,16 @@ namespace PickMeUp
             {
                 if (rh.personalPropSr != null) rh.personalPropSr.enabled = false;
 
-                // Brief natural glance pause ketika berpatroli (berdiri santai menoleh, tidak jalan di tempat!)
+                // Brief natural glance pause ketika berpatroli (berhenti mantap, nol geseran!)
                 if (rh.walkPauseTimer > 0f)
                 {
                     rh.walkPauseTimer -= dt;
                     rh.animTime += dt;
-                    rh.smoothVel = Vector2.Lerp(rh.smoothVel, Vector2.zero, Mathf.Min(1f, dt * 10f));
+                    rh.smoothVel = Vector2.zero;
                     rh.sr.sprite = (rh.walkAxisDir == 3 ? rh.anim.upWalk[0]
                                  : (rh.walkAxisDir == 1 || rh.walkAxisDir == 2 ? rh.anim.rightWalk[0] : rh.anim.downWalk[0])) ?? rh.anim.downWalk[0];
                     rh.sr.flipX = (rh.walkAxisDir == 2);
-                    float b = Mathf.Sin(rh.animTime * 2.4f);
-                    ApplyVisualPose(rh, 0f, 0f, 1f - b * 0.012f, 1f + b * 0.016f, b * 0.7f, 1f);
+                    ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                     UpdateHeroSortingAndLabels(rh);
                     return;
                 }
@@ -1019,8 +1056,14 @@ namespace PickMeUp
                     float spd = rh.postWalkTransition == HeroLifeActivity.Duel ? 3.85f
                               : (rh.postWalkTransition != HeroLifeActivity.Patrol ? Mathf.Max(3.25f, rh.walkPace) : rh.walkPace);
                     float distToTarget = Vector2.Distance(cur, rh.targetPos);
-                    float approachBrake = rh.pathWaypoints.Count == 0 && distToTarget < 1.35f ? Mathf.Clamp(distToTarget / 1.35f, 0.42f, 1f) : 1f;
-                    rh.smoothVel = Vector2.Lerp(rh.smoothVel, steerDir * (spd * approachBrake), Mathf.Min(1f, dt * 6.5f));
+                    if (rh.pathWaypoints.Count == 0 && distToTarget <= 0.22f)
+                    {
+                        rh.smoothVel = Vector2.zero;
+                        rh.go.transform.position = new Vector3(rh.targetPos.x, rh.targetPos.y, 0f);
+                        UpdateHeroSortingAndLabels(rh);
+                        return;
+                    }
+                    rh.smoothVel = Vector2.Lerp(rh.smoothVel, steerDir * spd, Mathf.Min(1f, dt * 18.0f));
 
                     Vector2 stepped = ClampWalkableMove(cur, rh.smoothVel * dt);
                     if ((stepped - cur).sqrMagnitude < 0.00004f)
@@ -1034,9 +1077,10 @@ namespace PickMeUp
                     }
                     rh.go.transform.position = new Vector3(stepped.x, stepped.y, 0f);
 
-                    Vector2 faceVec = rh.smoothVel.sqrMagnitude > 0.1f ? rh.smoothVel.normalized : desiredDir;
-                    float curSpd = rh.smoothVel.magnitude;
-                    float animRate = Mathf.Clamp(curSpd * 2.35f, 4.2f, 8.6f);
+                    Vector2 deltaMoved = stepped - cur;
+                    float actualSpd = dt > 0.0001f ? (deltaMoved.magnitude / dt) : spd;
+                    Vector2 faceVec = deltaMoved.sqrMagnitude > 0.0001f ? deltaMoved.normalized : desiredDir;
+                    float animRate = Mathf.Clamp(actualSpd * 2.25f, 3.2f, 8.8f);
                     rh.animTime += dt;
                     int wf = Mathf.FloorToInt(rh.animTime * animRate) % 4;
 
@@ -1060,13 +1104,11 @@ namespace PickMeUp
                         rh.sr.flipX = false;
                     }
 
-                    float gait = Mathf.Sin(rh.animTime * animRate * 1.55f);
-                    float hopY = Mathf.Abs(gait) * 0.062f;
-                    float tiltDeg = gait * 2.4f * (rh.walkAxisDir == 2 ? -1f : 1f);
-                    ApplyVisualPose(rh, 0f, hopY, 1.02f, 0.985f, tiltDeg, 1f - hopY * 1.15f);
+                    // Langkah bersih tanpa rotasi/goyang cardboard!
+                    ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
 
                     rh.stepDustCd -= dt;
-                    if (rh.stepDustCd <= 0f && curSpd > 3.1f)
+                    if (rh.stepDustCd <= 0f && actualSpd > 3.1f)
                     {
                         rh.stepDustCd = 0.34f;
                         SpawnStepDust(stepped);
@@ -1101,8 +1143,7 @@ namespace PickMeUp
                                     : ((rh.anim.rightWalk != null && rh.anim.rightWalk[0] != null) ? rh.anim.rightWalk[0] : rh.anim.downWalk[0]);
                     rh.sr.sprite = waitPose;
                     rh.sr.flipX = (pDx < 0f);
-                    float wBreath = Mathf.Sin(rh.animTime * 2.2f);
-                    ApplyVisualPose(rh, 0f, 0f, 1f - wBreath * 0.012f, 1f + wBreath * 0.016f, wBreath * 0.7f, 1f);
+                    ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                     if (partnerDist > 0.65f && rh.waitTimer < 16f)
                     {
                         UpdateHeroSortingAndLabels(rh);
@@ -1151,18 +1192,20 @@ namespace PickMeUp
                 case HeroLifeActivity.Argue:
                     AnimatePairTalkOrArgue(rh, heroIdx, dt);
                     break;
+                case HeroLifeActivity.WalkAndTalk:
+                    AnimateWalkAndTalk(rh, heroIdx, dt);
+                    break;
                 case HeroLifeActivity.Duel:
                     AnimatePairDuel(rh, heroIdx, dt);
                     break;
                 default:
-                    // Idle berdiri santai menoleh pelan + bernapas (bukan jalan di tempat!)
+                    // Idle berdiri santai alami (frame sprite berganti pelan, nol goyangan!)
                     rh.activityDuration -= dt;
                     rh.sr.sprite = (rh.anim.talkFrames != null && rh.anim.talkFrames[1] != null && Mathf.FloorToInt(rh.animTime * 0.35f) % 3 == 1)
                         ? rh.anim.talkFrames[1]
                         : rh.anim.downWalk[0];
                     rh.sr.flipX = (rh.sr.sprite != rh.anim.downWalk[0]) && ((heroIdx + Mathf.FloorToInt(rh.animTime * 0.35f)) % 2 == 1);
-                    float idleBreath = Mathf.Sin(rh.animTime * 2.2f);
-                    ApplyVisualPose(rh, 0f, 0f, 1f - idleBreath * 0.012f, 1f + idleBreath * 0.018f, idleBreath * 0.6f, 1f);
+                    ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                     if (rh.emoteSr != null) rh.emoteSr.enabled = false;
                     if (rh.statusTxt != null) rh.statusTxt.text = rh.data.displayName;
                     if (rh.activityDuration <= 0f)
@@ -1177,6 +1220,7 @@ namespace PickMeUp
         {
             UpdateHeroNeedsTick(rh, dt);
             rh.emotePhase += dt;
+            if (rh.pairCooldownTimer > 0f) rh.pairCooldownTimer = Mathf.Max(0f, rh.pairCooldownTimer - dt);
 
             if (rh.hitFlashTimer > 0f)
             {
@@ -1261,10 +1305,12 @@ namespace PickMeUp
             else if (rh.activity == HeroLifeActivity.Forge)
             {
                 rh.data.currentThought = "Memeriksa ketajaman senjata dan armor di Forge.";
+                ShowSpeechBubble(rh, PickForgeLine(rh.data), 2.1f);
             }
             else if (rh.activity == HeroLifeActivity.Pray)
             {
-                rh.data.currentThought = "Menenangkan diri di sekitar Altar Kubah.";
+                rh.data.currentThought = "Menenangkan diri dan membaca catatan di sekitar Altar Kubah.";
+                if (UnityEngine.Random.value < 0.7f) ShowSpeechBubble(rh, PickPrayLine(rh.data), 2.2f);
             }
         }
 
@@ -1300,6 +1346,23 @@ namespace PickMeUp
                 a.data.currentThought = $"Asyik ngobrol dengan {b.data.displayName}.";
                 b.data.currentThought = $"Mengobrol akrab dengan {a.data.displayName}.";
             }
+            else if (kind == HeroLifeActivity.WalkAndTalk)
+            {
+                a.activityDuration = UnityEngine.Random.Range(12.5f, 15.5f);
+                b.activityDuration = a.activityDuration;
+                a.walkTalkSideSign = -1f;
+                b.walkTalkSideSign = 1f;
+                Vector2 curA = a.go.transform.position;
+                Vector2 strollGoal = PickWalkAndTalkDestination(curA);
+                a.walkTalkGoal = strollGoal;
+                b.walkTalkGoal = strollGoal;
+                a.targetPos = strollGoal;
+                b.targetPos = strollGoal;
+                BuildWaypointPath(curA, strollGoal, a.pathWaypoints);
+                a.nextConvLineTimer = 0.25f;
+                a.data.currentThought = $"Jalan santai berkeliling pulau sambil ngobrol dengan {b.data.displayName}.";
+                b.data.currentThought = $"Menemani {a.data.displayName} jalan-jalan dan berbincang akrab.";
+            }
             else if (kind == HeroLifeActivity.Argue)
             {
                 a.activityDuration = 6.8f; b.activityDuration = 6.8f;
@@ -1318,6 +1381,32 @@ namespace PickMeUp
             }
         }
 
+        private Vector2 PickWalkAndTalkDestination(Vector2 curPos)
+        {
+            Vector2[] scenicSpots = {
+                new Vector2( -5.2f, -22.2f),
+                new Vector2(-11.5f, -35.8f),
+                new Vector2( 22.0f, -27.5f),
+                new Vector2( 28.5f,  19.2f),
+                new Vector2( 11.5f,  21.5f),
+                new Vector2(-30.5f,  15.2f),
+                new Vector2(-32.0f,  39.0f),
+                new Vector2( 24.0f,  61.5f)
+            };
+            Vector2 best = scenicSpots[0];
+            float bestScore = -999f;
+            for (int i = 0; i < scenicSpots.Length; i++)
+            {
+                Vector2 pt = scenicSpots[i];
+                if (!IsPointWalkable(pt)) continue;
+                float d = Vector2.Distance(curPos, pt);
+                if (d < 14f) continue;
+                float score = (d <= 44f ? 30f : 12f) + UnityEngine.Random.Range(0f, 20f);
+                if (score > bestScore) { bestScore = score; best = pt; }
+            }
+            return best;
+        }
+
         private void AnimateSleeping(RoamingHero rh, int heroIdx, float dt)
         {
             if (rh.isIndoors && rh.targetHouse != null)
@@ -1331,7 +1420,7 @@ namespace PickMeUp
             else
             {
                 var sf = rh.anim.sleepFrames;
-                int idx = Mathf.FloorToInt(rh.animTime * 1.4f) % sf.Length;
+                int idx = Mathf.FloorToInt(rh.animTime * 1.1f) % sf.Length;
                 rh.sr.sprite = sf[idx] ?? rh.anim.downWalk[0];
                 rh.sr.flipX = false;
 
@@ -1341,8 +1430,7 @@ namespace PickMeUp
                     rh.personalPropSr.enabled = needCot;
                     rh.personalPropSr.sortingOrder = GetTowniaSortingOrder(rh.go.transform.position.x, rh.go.transform.position.y) + 4;
                 }
-                float breath = Mathf.Sin(rh.animTime * 1.9f);
-                ApplyVisualPose(rh, 0f, -0.04f, 1f + breath * 0.015f, 1f - breath * 0.022f, breath * 0.5f, 1.12f);
+                ApplyVisualPose(rh, 0f, -0.02f, 1f, 1f, 0f, 1.12f);
                 SetEmoteLoop(rh, fxSleepZ, 2.2f, new Vector3(0.45f, rh.topLocalY + 0.35f + Mathf.Sin(rh.animTime * 2f) * 0.14f, 0f));
                 if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Tidur Zzz]";
             }
@@ -1368,16 +1456,14 @@ namespace PickMeUp
             else
             {
                 var ef = rh.anim.eatFrames;
-                // Ritme mengunyah alami (2 suap lalu jeda santai 0.9s) alih-alih pantul mekanis terus-menerus
+                // Animasi mengunyah alami dari pergantian sprite makan (nol bangku miring/goyang!)
                 float cycle = rh.animTime % 2.4f;
                 bool activeBite = cycle < 1.55f;
-                int idx = activeBite ? (Mathf.FloorToInt(cycle * 2.6f) % ef.Length) : 0;
+                int idx = activeBite ? (Mathf.FloorToInt(cycle * 2.4f) % ef.Length) : 0;
                 rh.sr.sprite = ef[idx] ?? rh.anim.downWalk[0];
                 rh.sr.flipX = rh.targetProp != null && rh.targetProp.pos.x < rh.go.transform.position.x;
 
-                float chew = activeBite ? Mathf.Abs(Mathf.Sin(cycle * 5.8f)) * 0.026f : 0f;
-                float tilt = activeBite ? Mathf.Sin(cycle * 3.8f) * 1.6f : Mathf.Sin(rh.animTime * 1.8f) * 0.6f;
-                ApplyVisualPose(rh, 0f, chew, 1f + chew * 0.55f, 1f - chew * 0.45f, tilt, 1.05f);
+                ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1.04f);
                 SetEmoteLoop(rh, fxFood, 2.4f, new Vector3(0.48f, rh.topLocalY + 0.36f, 0f));
                 if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Makan]";
             }
@@ -1397,29 +1483,27 @@ namespace PickMeUp
             rh.sr.flipX = (dirSign < 0);
             bool isRangedTarget = rh.targetProp != null && rh.targetProp.kind == "target";
 
-            // Ritme kombo natural (windup -> tebasan cepat -> follow-through -> jeda atur napas), bukan ayunan robot tanpa henti
+            // Ritme kombo natural bertumpu kokoh di tanah menggunakan frame serangan asli (nol geser / nol miring cardboard!)
             float cycle = rh.animTime % (isRangedTarget ? 1.85f : 2.15f);
             int af;
-            float lunge = 0f, hopY = 0f, rot = 0f, sx = 1f, sy = 1f;
             if (isRangedTarget)
             {
-                if (cycle < 0.45f)      { af = 0; rot = -4.5f * dirSign; lunge = -0.06f * dirSign; sx = 1.04f; sy = 0.96f; }
-                else if (cycle < 0.85f) { af = 1; rot = 2.5f * dirSign; lunge = 0.05f * dirSign; }
-                else if (cycle < 1.25f) { af = 2; rot = 5.5f * dirSign; lunge = -0.03f * dirSign; hopY = 0.02f; }
-                else                    { af = 3; rot = Mathf.Sin(cycle * 3f) * 1.0f; }
+                if (cycle < 0.45f)      af = 0;
+                else if (cycle < 0.85f) af = 1;
+                else if (cycle < 1.25f) af = 2;
+                else                    af = 3;
             }
             else
             {
-                if (cycle < 0.32f)      { af = 0; rot = -6f * dirSign; lunge = -0.08f * dirSign; sx = 1.05f; sy = 0.94f; }
-                else if (cycle < 0.62f) { af = 1; rot = 8.5f * dirSign; lunge = 0.24f * dirSign; hopY = 0.055f; sx = 1.04f; sy = 0.97f; }
-                else if (cycle < 0.95f) { af = 2; rot = 6.5f * dirSign; lunge = 0.16f * dirSign; }
-                else if (cycle < 1.32f) { af = 3; rot = 9.5f * dirSign; lunge = 0.28f * dirSign; hopY = 0.045f; }
-                else if (cycle < 1.68f) { af = 0; rot = Mathf.Lerp(4f, 0f, (cycle - 1.32f) / 0.36f) * dirSign; }
-                else                    { af = 0; rot = Mathf.Sin(rh.animTime * 2.5f) * 1.2f; }
+                if (cycle < 0.35f)      af = 0;
+                else if (cycle < 0.68f) af = 1;
+                else if (cycle < 1.05f) af = 2;
+                else if (cycle < 1.42f) af = 3;
+                else                    af = 0;
             }
 
             rh.sr.sprite = (rh.anim.atkFrames != null ? rh.anim.atkFrames[af] : null) ?? rh.anim.rightWalk[af % 4] ?? rh.anim.downWalk[0];
-            ApplyVisualPose(rh, lunge, hopY, sx, sy, rot, 1f - hopY * 1.1f);
+            ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
 
             rh.fxTimer -= dt;
             if (rh.fxTimer <= 0f)
@@ -1504,30 +1588,182 @@ namespace PickMeUp
         {
             if (rh.activity == HeroLifeActivity.HaveFun)
             {
-                var hf = rh.anim.happyFrames;
-                float cycle = rh.animTime % 2.8f;
-                bool cheering = cycle < 1.35f;
-                int idx = cheering ? (Mathf.FloorToInt(cycle * 2.4f) % hf.Length) : 0;
-                rh.sr.sprite = hf[idx] ?? rh.anim.downWalk[0];
-                rh.sr.flipX = false;
-                float hop = cheering ? Mathf.Abs(Mathf.Sin(cycle * 4.4f)) * 0.07f : 0f;
-                float sway = cheering ? Mathf.Sin(cycle * 6.5f) * 2.6f : Mathf.Sin(rh.animTime * 2.0f) * 1.1f;
-                ApplyVisualPose(rh, 0f, hop, 1f + hop * 0.25f, 1f - hop * 0.2f, sway, 1f - hop * 1.2f);
-                SetEmoteLoop(rh, fxHappy, 2.8f, new Vector3(0.52f, rh.topLocalY + 0.45f, 0f));
-                if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Bersenang]";
+                bool onBench = rh.targetProp != null && rh.targetProp.kind == "bench";
+                if (onBench && rh.anim.sitFrames != null && rh.anim.sitFrames.Length > 0 && rh.anim.sitFrames[0] != null)
+                {
+                    var stf = rh.anim.sitFrames;
+                    int idx = Mathf.FloorToInt(rh.animTime * 1.15f) % stf.Length;
+                    rh.sr.sprite = stf[idx] ?? stf[0];
+                    rh.sr.flipX = false;
+                    ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
+                    if (rh.data.templateId == "town_scholar" || rh.data.templateId == "cleric_lyse")
+                    {
+                        if (rh.emoteSr != null) rh.emoteSr.enabled = false;
+                        if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Duduk Baca]";
+                    }
+                    else
+                    {
+                        SetEmoteLoop(rh, fxHappy, 2.2f, new Vector3(0.45f, rh.topLocalY + 0.42f, 0f));
+                        if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Duduk Santai]";
+                    }
+                }
+                else
+                {
+                    var hf = rh.anim.happyFrames;
+                    float cycle = rh.animTime % 2.8f;
+                    bool cheering = cycle < 1.55f;
+                    int idx = cheering ? (Mathf.FloorToInt(cycle * 2.2f) % hf.Length) : 0;
+                    rh.sr.sprite = hf[idx] ?? rh.anim.downWalk[0];
+                    rh.sr.flipX = false;
+                    ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
+                    SetEmoteLoop(rh, fxHappy, 2.6f, new Vector3(0.52f, rh.topLocalY + 0.45f, 0f));
+                    if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Bersenang]";
+                }
             }
             else
             {
-                rh.sr.sprite = (rh.anim.sitFrames != null && rh.anim.sitFrames[0] != null) ? rh.anim.sitFrames[0] : rh.anim.downWalk[0];
+                var stf = rh.anim.sitFrames;
+                int idx = (stf != null && stf.Length > 0 && stf[0] != null) ? (Mathf.FloorToInt(rh.animTime * 0.95f) % stf.Length) : 0;
+                rh.sr.sprite = (stf != null && stf[idx] != null) ? stf[idx] : rh.anim.downWalk[0];
                 rh.sr.flipX = false;
-                float b = Mathf.Sin(rh.animTime * 1.8f);
-                ApplyVisualPose(rh, 0f, b * 0.014f, 1f - b * 0.01f, 1f + b * 0.015f, b * 0.6f, 1f);
+                ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                 if (rh.emoteSr != null) rh.emoteSr.enabled = false;
                 if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Berdoa]";
             }
 
             if (rh.stateElapsed >= rh.activityDuration)
                 DecideNextAutonomousActivity(rh, heroIdx, UnityEngine.Random.Range(0, 999));
+        }
+
+        private void AnimateWalkAndTalk(RoamingHero rh, int heroIdx, float dt)
+        {
+            if (rh.partner == null)
+            {
+                DecideNextAutonomousActivity(rh, heroIdx, UnityEngine.Random.Range(0, 999));
+                return;
+            }
+            var other = rh.partner;
+            Vector2 cur = rh.go.transform.position;
+            Vector2 desiredDest;
+
+            if (rh.duelIsInitiator)
+            {
+                while (rh.pathWaypoints.Count > 0 && Vector2.Distance(cur, rh.pathWaypoints.Peek()) < 0.60f)
+                    rh.pathWaypoints.Dequeue();
+                desiredDest = rh.pathWaypoints.Count > 0 ? rh.pathWaypoints.Peek() : rh.walkTalkGoal;
+                if (rh.pathWaypoints.Count == 0 && Vector2.Distance(cur, rh.walkTalkGoal) < 0.8f)
+                {
+                    Vector2 nextSpot = PickWalkAndTalkDestination(cur);
+                    rh.walkTalkGoal = nextSpot;
+                    other.walkTalkGoal = nextSpot;
+                    BuildWaypointPath(cur, nextSpot, rh.pathWaypoints);
+                    desiredDest = rh.pathWaypoints.Count > 0 ? rh.pathWaypoints.Peek() : nextSpot;
+                }
+            }
+            else
+            {
+                Vector2 leaderPos = other.go.transform.position;
+                Vector2 leaderDir = other.smoothVel.sqrMagnitude > 0.08f
+                    ? other.smoothVel.normalized
+                    : ((other.pathWaypoints.Count > 0 ? other.pathWaypoints.Peek() : other.walkTalkGoal) - leaderPos).normalized;
+                if (leaderDir.sqrMagnitude < 0.01f) leaderDir = Vector2.right;
+                Vector2 perp = new Vector2(-leaderDir.y, leaderDir.x);
+                Vector2 sideSlot = leaderPos + perp * 0.68f - leaderDir * 0.14f;
+                Vector2 rearSlot = leaderPos - leaderDir * 0.72f + perp * 0.30f;
+                if (Vector2.Distance(cur, leaderPos) > 4.2f && !IsSegmentWalkable(cur, leaderPos, 0.5f))
+                {
+                    if (rh.pathWaypoints.Count == 0 || Vector2.Distance(rh.targetPos, leaderPos) > 3.5f)
+                    {
+                        rh.targetPos = leaderPos;
+                        BuildWaypointPath(cur, leaderPos, rh.pathWaypoints);
+                    }
+                    while (rh.pathWaypoints.Count > 0 && Vector2.Distance(cur, rh.pathWaypoints.Peek()) < 0.55f)
+                        rh.pathWaypoints.Dequeue();
+                    desiredDest = rh.pathWaypoints.Count > 0 ? rh.pathWaypoints.Peek() : leaderPos;
+                }
+                else
+                {
+                    rh.pathWaypoints.Clear();
+                    desiredDest = IsPointWalkable(sideSlot) ? sideSlot : (IsPointWalkable(rearSlot) ? rearSlot : leaderPos);
+                }
+            }
+
+            Vector2 diff = desiredDest - cur;
+            float dist = diff.magnitude;
+            float moveSpd = rh.duelIsInitiator ? 2.65f : Mathf.Clamp(dist * 2.8f, 2.2f, 3.25f);
+            Vector2 movedVec = Vector2.zero;
+            if (dist > 0.14f)
+            {
+                Vector2 step = ClampWalkableMove(cur, diff.normalized * (moveSpd * dt));
+                movedVec = step - cur;
+                rh.go.transform.position = new Vector3(step.x, step.y, 0f);
+                rh.smoothVel = movedVec / Mathf.Max(0.001f, dt);
+            }
+            else
+            {
+                rh.smoothVel = Vector2.zero;
+            }
+
+            float actualSpd = dt > 0.0001f ? (movedVec.magnitude / dt) : 0f;
+            if (actualSpd > 0.35f)
+            {
+                float animRate = Mathf.Clamp(actualSpd * 2.25f, 3.4f, 7.6f);
+                int wf = Mathf.FloorToInt(rh.animTime * animRate) % 4;
+                Vector2 fVec = movedVec.normalized;
+                if (Mathf.Abs(fVec.x) > Mathf.Abs(fVec.y) * 1.12f && Mathf.Abs(fVec.x) >= 0.22f)
+                {
+                    rh.walkAxisDir = fVec.x >= 0f ? 1 : 2;
+                    rh.sr.sprite = rh.anim.rightWalk[wf] ?? rh.anim.downWalk[0];
+                    rh.sr.flipX = (rh.walkAxisDir == 2);
+                }
+                else if (fVec.y > 0.18f && rh.anim.upWalk != null && rh.anim.upWalk[wf] != null)
+                {
+                    rh.walkAxisDir = 3;
+                    rh.sr.sprite = rh.anim.upWalk[wf];
+                    rh.sr.flipX = false;
+                }
+                else
+                {
+                    rh.walkAxisDir = 0;
+                    rh.sr.sprite = rh.anim.downWalk[wf] ?? rh.anim.downWalk[0];
+                    rh.sr.flipX = false;
+                }
+            }
+            else
+            {
+                float dxPartner = other.go.transform.position.x - rh.go.transform.position.x;
+                rh.sr.sprite = (rh.anim.talkFrames != null && rh.anim.talkFrames[1] != null) ? rh.anim.talkFrames[1] : rh.anim.downWalk[0];
+                rh.sr.flipX = (dxPartner < 0f);
+            }
+            ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
+            SetEmoteLoop(rh, fxChat, 2.4f, new Vector3(0.32f, rh.topLocalY + 0.42f, 0f));
+            if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Ngobrol Sambil Jalan]";
+
+            if (rh.duelIsInitiator)
+            {
+                rh.nextConvLineTimer -= dt;
+                if (rh.nextConvLineTimer <= 0f)
+                {
+                    rh.nextConvLineTimer = 2.4f;
+                    string line = PickWalkTalkLine(rh.data, other.data, rh.convStep);
+                    RoamingHero speaker = (rh.convStep % 2 == 0) ? rh : other;
+                    ShowSpeechBubble(speaker, line, 2.25f);
+                    rh.convStep++;
+                }
+
+                if (rh.stateElapsed >= rh.activityDuration)
+                {
+                    rh.data.AdjustRelation(other.data, 6);
+                    other.data.AdjustRelation(rh.data, 6);
+                    SetEmoteSingle(rh, fxHeart != null ? fxHeart[0] : null);
+                    SetEmoteSingle(other, fxHeart != null ? fxHeart[0] : null);
+                    PickMeUpSaveManager.LogTownEvent($"{rh.data.displayName} & {other.data.displayName} jalan berkeliling Townia sambil mengobrol akrab (+Relasi).");
+                    int oIdx = Mathf.Max(0, roamingHeroes.IndexOf(other));
+                    BreakPairInteraction(rh, null);
+                    DecideNextAutonomousActivity(rh, heroIdx, UnityEngine.Random.Range(0, 999));
+                    DecideNextAutonomousActivity(other, oIdx, UnityEngine.Random.Range(10, 999));
+                }
+            }
         }
 
         private void AnimatePairTalkOrArgue(RoamingHero rh, int heroIdx, float dt)
@@ -1549,20 +1785,17 @@ namespace PickMeUp
             if (isArgue)
             {
                 var af = rh.anim.angryFrames;
-                int idx = Mathf.FloorToInt(rh.animTime * 3.8f) % af.Length;
+                int idx = Mathf.FloorToInt(rh.animTime * 3.2f) % af.Length;
                 Sprite listenCalm = (rh.anim.talkFrames != null && rh.anim.talkFrames[1] != null) ? rh.anim.talkFrames[1] : (af[0] ?? rh.anim.downWalk[0]);
                 rh.sr.sprite = (activeTurn ? (af[idx] ?? af[0]) : listenCalm) ?? rh.anim.downWalk[0];
                 rh.sr.flipX = (rh.facingSign < 0);
-                float shake = activeTurn ? Mathf.Sin(rh.animTime * 22f) * 0.036f : 0f;
-                float hop = activeTurn ? Mathf.Abs(Mathf.Sin(rh.animTime * 5.8f)) * 0.035f : 0f;
-                float lean = activeTurn ? rh.facingSign * 3.2f : -rh.facingSign * 1.2f;
-                ApplyVisualPose(rh, shake + (activeTurn ? rh.facingSign * 0.04f : 0f), hop, 1f, 1f, lean, 1f - hop);
+                ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                 SetEmoteLoop(rh, fxAnger, 5.2f, new Vector3(0.42f * rh.facingSign, rh.topLocalY + 0.42f, 0f));
                 if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Bertengkar!]";
             }
             else
             {
-                // Ngobrol BERHADAPAN natural: pembicara bergestur terbuka (`talkFrames[0]`), pendengar santai bersenjata turun (`talkFrames[1]`)!
+                // Ngobrol BERHADAPAN natural: pergantian talkFrames[0..1] jernih tanpa goyangan cardboard!
                 var tk = rh.anim.talkFrames;
                 Sprite talkSpr = (tk != null && tk.Length > 0 && tk[0] != null) ? tk[0] : (rh.anim.rightWalk[0] ?? rh.anim.downWalk[0]);
                 Sprite listenSpr = (tk != null && tk.Length > 1 && tk[1] != null) ? tk[1] : talkSpr;
@@ -1570,10 +1803,7 @@ namespace PickMeUp
                 rh.sr.sprite = activeTurn ? (gestureSwap ? listenSpr : talkSpr) : listenSpr;
                 rh.sr.flipX = (rh.facingSign < 0);
 
-                float sway = activeTurn ? Mathf.Sin(rh.animTime * 3.6f) * 1.8f : Mathf.Sin(rh.animTime * 1.9f) * 0.8f;
-                float lean = activeTurn ? rh.facingSign * 2.1f : -rh.facingSign * 0.6f;
-                float b = Mathf.Sin(rh.animTime * (activeTurn ? 4.2f : 2.1f));
-                ApplyVisualPose(rh, activeTurn ? rh.facingSign * 0.03f : 0f, Mathf.Abs(b) * (activeTurn ? 0.024f : 0.009f), 1f, 1f + b * 0.012f, lean + sway, 1f);
+                ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                 SetEmoteLoop(rh, fxChat, 2.8f, new Vector3(0.36f * rh.facingSign, rh.topLocalY + 0.40f, 0f));
                 if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Ngobrol]";
             }
@@ -1647,78 +1877,39 @@ namespace PickMeUp
 
             if (t < 1.2f)
             {
-                // Phase 1: Stance siap duel dengan tegangan bernapas
-                float b = Mathf.Sin(rh.animTime * 4.5f);
+                // Phase 1: Stance siap duel mantap di posisi (nol goyang cardboard!)
                 rh.sr.sprite = rh.anim.atkFrames[0] ?? rh.anim.rightWalk[0] ?? rh.anim.downWalk[0];
                 rh.sr.flipX = (sign < 0f);
                 SetEmoteLoop(rh, fxDuel, 4.0f, new Vector3(0f, rh.topLocalY + 0.45f, 0f));
-                ApplyVisualPose(rh, 0f, 0f, 1.03f - b * 0.015f, 0.96f + b * 0.018f, sign * 2.2f, 1.06f);
+                ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                 if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Siap Duel!]";
             }
             else if (t < 5.6f)
             {
-                // Phase 2: 3 Ronde berpola Windup -> Ease-Out Dash Attack -> Impact Recoil -> Guard Recovery!
+                // Phase 2: 3 Ronde pertarungan berframe animasi tebasan tajam tanpa efek geser-geser meluncur!
                 float fightT = t - 1.2f;
                 int roundIdx = Mathf.FloorToInt(fightT / 1.45f);
                 float inRound = (fightT % 1.45f) / 1.45f; // 0..1
 
                 bool attacker = (roundIdx % 2 == 0) == rh.duelIsInitiator;
-                int af = 0;
-                float lungeAmt = 0f, hopY = 0f, leanDeg = 0f, sx = 1f, sy = 1f;
+                int af;
+                float lungeOffset = 0f;
 
                 if (attacker)
                 {
-                    if (inRound < 0.28f)
-                    {
-                        float p = inRound / 0.28f;
-                        af = 0; lungeAmt = -0.18f * p; leanDeg = -7.5f * sign * p; sx = 1.06f; sy = 0.92f;
-                    }
-                    else if (inRound < 0.54f)
-                    {
-                        float p = (inRound - 0.28f) / 0.26f;
-                        float ease = 1f - (1f - p) * (1f - p);
-                        af = p < 0.45f ? 1 : 2;
-                        lungeAmt = Mathf.Lerp(-0.14f, 0.82f, ease);
-                        hopY = Mathf.Sin(p * Mathf.PI) * 0.09f;
-                        leanDeg = 11.5f * sign * ease;
-                        sx = 1.07f; sy = 0.95f;
-                    }
-                    else if (inRound < 0.78f)
-                    {
-                        float p = (inRound - 0.54f) / 0.24f;
-                        af = 3; lungeAmt = Mathf.Lerp(0.82f, 0.48f, p); leanDeg = Mathf.Lerp(9f, 2f, p) * sign;
-                    }
-                    else
-                    {
-                        float p = (inRound - 0.78f) / 0.22f;
-                        af = 0; lungeAmt = Mathf.Lerp(0.48f, 0f, p); leanDeg = Mathf.Lerp(2f, 0f, p) * sign;
-                    }
+                    if (inRound < 0.25f)      af = 0;
+                    else if (inRound < 0.50f) { af = 1; lungeOffset = 0.14f; }
+                    else if (inRound < 0.78f) { af = 2; lungeOffset = 0.18f; }
+                    else                      af = 3;
                 }
                 else
                 {
-                    if (inRound < 0.36f)
-                    {
-                        af = 0; lungeAmt = 0f; leanDeg = 1.5f * sign; sx = 1.02f; sy = 0.97f;
-                    }
-                    else if (inRound < 0.72f)
-                    {
-                        float p = (inRound - 0.36f) / 0.36f;
-                        af = 0; lungeAmt = -Mathf.Sin(p * Mathf.PI) * 0.36f; leanDeg = -8.5f * sign * Mathf.Sin(p * Mathf.PI); sx = 1.06f; sy = 0.93f;
-                    }
-                    else
-                    {
-                        float p = (inRound - 0.72f) / 0.28f;
-                        af = 1; lungeAmt = Mathf.Lerp(-0.10f, 0f, p); leanDeg = 2.0f * sign;
-                    }
+                    af = (inRound > 0.42f && inRound < 0.72f) ? 3 : 0;
                 }
-
-                Vector2 posNow = rh.duelBasePos + new Vector2(sign * lungeAmt, 0f);
-                if (IsPointWalkable(posNow))
-                    rh.go.transform.position = new Vector3(posNow.x, posNow.y, 0f);
 
                 rh.sr.sprite = (rh.anim.atkFrames != null ? rh.anim.atkFrames[af] : null) ?? rh.anim.rightWalk[af % 4] ?? rh.anim.downWalk[0];
                 rh.sr.flipX = (sign < 0f);
-                ApplyVisualPose(rh, 0f, hopY, sx, sy, leanDeg, 1f - hopY * 1.15f);
+                ApplyVisualPose(rh, sign * lungeOffset, 0f, 1f, 1f, 0f, 1f);
                 SetEmoteLoop(rh, fxDuel, 6.0f, new Vector3(0f, rh.topLocalY + 0.45f, 0f));
                 if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [DUEL!]";
 
@@ -1770,17 +1961,17 @@ namespace PickMeUp
                 if (rh.duelIsWinner)
                 {
                     var hf = rh.anim.happyFrames;
-                    rh.sr.sprite = hf[Mathf.FloorToInt(rh.animTime * 3.2f) % hf.Length] ?? rh.anim.downWalk[0];
+                    rh.sr.sprite = hf[Mathf.FloorToInt(rh.animTime * 2.4f) % hf.Length] ?? rh.anim.downWalk[0];
                     rh.sr.flipX = false;
-                    ApplyVisualOffsetAndSquash(rh, 0f, Mathf.Abs(Mathf.Sin(rh.animTime * 5f)) * 0.08f, 1f, 1f);
-                    SetEmoteLoop(rh, fxHappy, 3.5f, new Vector3(0.45f, rh.topLocalY + 0.45f, 0f));
+                    ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
+                    SetEmoteLoop(rh, fxHappy, 3.2f, new Vector3(0.45f, rh.topLocalY + 0.45f, 0f));
                     if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Pemenang!]";
                 }
                 else
                 {
-                    rh.sr.sprite = rh.anim.downWalk[0];
+                    rh.sr.sprite = (rh.anim.sitFrames != null && rh.anim.sitFrames[0] != null) ? rh.anim.sitFrames[0] : rh.anim.downWalk[0];
                     rh.sr.flipX = false;
-                    ApplyVisualOffsetAndSquash(rh, 0f, -0.04f, 1.03f, 0.96f);
+                    ApplyVisualPose(rh, 0f, 0f, 1f, 1f, 0f, 1f);
                     SetEmoteSingle(rh, fxSweat);
                     if (rh.statusTxt != null) rh.statusTxt.text = $"{rh.data.displayName} [Napas...]";
                 }
@@ -1962,31 +2153,76 @@ namespace PickMeUp
             if (go != null) Destroy(go);
         }
 
-        // --- Bank Kalimat Khas Kepribadian Pick Me Up ---
+        // --- Bank Kalimat Beragam & Bebas Khas Kepribadian Pick Me Up ---
+        private static string PickVaried(params string[] pool)
+        {
+            return (pool == null || pool.Length == 0) ? "..." : pool[UnityEngine.Random.Range(0, pool.Length)];
+        }
+
         private string PickFoodLine(HeroInstanceData h)
         {
-            if (h.templateId == "shield_bram")   return "Daging panggang ini mantap betul!";
-            if (h.templateId == "spear_velkist") return "Makan cepat, lalu kembali latihan!";
-            if (h.templateId == "town_spear")    return "Sup hangat ini penyelamat hidup!";
-            if (h.templateId == "cleric_lyse")   return "Teh hangat ini menenangkan hati...";
-            if (h.templateId == "scout_jenna")   return "Rotinya lumayan juga buat isi tenaga.";
-            return "Roti hangat untuk isi tenaga tim!";
+            if (h.templateId == "shield_bram")   return PickVaried("Daging panggang ini mantap betul!", "Setelah jaga perisai, sup buntut adalah surga!", "Porsi besar lagi dong, Koki!");
+            if (h.templateId == "spear_velkist") return PickVaried("Makan cepat, lalu kembali latihan!", "Protein tinggi biar tusukan tombak makin tajam.", "Tidak butuh basa-basi saat makan, habiskan!");
+            if (h.templateId == "town_spear")    return PickVaried("Sup hangat ini penyelamat hidup!", "Roti gandum Townia makin enak tiap naik level!", "Wah, aromanya sampai ke lapangan timur!");
+            if (h.templateId == "town_shield")   return PickVaried("Makan dulu biar kuat menahan hantaman Goblin!", "Roti panggang hangat, pas sekali dengan selai madu.", "Hmm... perut kenyang, semangat pun penuh!");
+            if (h.templateId == "town_scholar")  return PickVaried("Apel segar bantu otak fokus mencatat strategi.", "Makan teratur menjaga ketajaman analisis!", "Untung sempat istirahat menyantap roti hangat.");
+            if (h.templateId == "cleric_lyse")   return PickVaried("Teh herbal ini sungguh menenangkan hati...", "Mari bersyukur atas rezeki hangat hari ini.", "Sup lembutnya memulihkan tenaga dengan baik.");
+            if (h.templateId == "scout_jenna")   return PickVaried("Rotinya lumayan empuk buat isi tenaga cepat.", "Ringan tapi bergizi, cocok buat pengintai.", "Jangan makan kebanyakan nanti geraku melambat!");
+            return PickVaried("Roti hangat untuk isi tenaga tim!", "Kita harus makan cukup sebelum masuk ke Menara lagi.", "Masakan Tavern selalu jadi penyemangat di pulau ini.");
         }
 
         private string PickTrainLine(HeroInstanceData h)
         {
-            if (h.templateId == "spear_velkist") return "Seribu tusukan belum cukup!";
-            if (h.templateId == "scout_jenna")   return "Kecepatan adalah nyawaku di menara.";
-            if (h.templateId == "town_spear")    return "Huff... aku tidak mau ketinggalan!";
-            return "Fokus! Jangan sampai lengah di lantai nanti!";
+            if (h.templateId == "spear_velkist") return PickVaried("Seribu tusukan belum cukup!", "Satu celah kecil di Menara berarti kematian. Fokus!", "Target berikutnya: lantai lebih tinggi!");
+            if (h.templateId == "scout_jenna")   return PickVaried("Kecepatan adalah nyawaku di menara.", "Bidikan lurus, langkah senyap, tebas bersih!", "Jangan sampai anak panah meleset satu inci pun.");
+            if (h.templateId == "town_spear")    return PickVaried("Huff... aku tidak mau ketinggalan dari para senior!", "Jaga jarak tombak, tahan kuda-kuda!", "Master pasti melihat latihanku hari ini!");
+            if (h.templateId == "shield_bram")   return PickVaried("Benturan keras sekalipun takkan tembus perisai ini!", "Latih bahu dan kuda-kuda agar garis depan aman!");
+            if (h.templateId == "town_shield")   return PickVaried("Perisai di depan, mata awas ke segala arah!", "Satu langkah pun takkan kuberi jalan bagi monster!");
+            return PickVaried("Fokus! Jangan sampai lengah di lantai nanti!", "Asah refleks selagi kita masih aman di Townia!", "Setiap ayunan latihan menyelamatkan nyawa di Menara.");
         }
 
         private string PickFunLine(HeroInstanceData h)
         {
-            if (h.templateId == "shield_bram")   return "Hahaha! Angkat gelasmu, Kawan!";
-            if (h.templateId == "cleric_lyse")   return "Indah sekali angin sore Townia ini~";
-            if (h.templateId == "scout_jenna")   return "Sekali-kali santai gak masalah kan.";
-            return "Suasana pulau terasa damai sejenak.";
+            if (h.templateId == "shield_bram")   return PickVaried("Hahaha! Angkat gelasmu, Kawan!", "Duduk di bangku begini nikmat juga sesekali!", "Minuman dingin setelah latihan keras, mantap!");
+            if (h.templateId == "cleric_lyse")   return PickVaried("Indah sekali angin sore Townia ini~", "Membaca kitab tua di bangku taman terasa damai.", "Semoga ketenangan ini bisa kita jaga selamanya.");
+            if (h.templateId == "town_scholar")  return PickVaried("Bab ketiga catatan sejarah Menara menarik sekali...", "Ketenangan bangku halaman membuatku cepat menghafal.", "Hmm... struktur batu Townia memang menakjubkan.");
+            if (h.templateId == "scout_jenna")   return PickVaried("Sekali-kali bersantai dan mengasah belati tak masalah.", "Pemandangan awan dari benteng ini lumayan juga.", "Nyaman juga duduk di bangku batu sore-sore.");
+            if (h.templateId == "town_spear")    return PickVaried("Haha! Senangnya melihat pulau makin berkembang!", "Istirahat di bangku sebelum jaga malam asyik juga.");
+            return PickVaried("Suasana pulau terasa damai sejenak.", "Menikmati hembusan angin di langit Townia.", "Senang rasanya punya waktu santai di luar Menara.");
+        }
+
+        private string PickForgeLine(HeroInstanceData h)
+        {
+            return PickVaried(
+                "Bilas minyak baja dan cek ketajaman sisi bilah.",
+                "Pandai besi Townia bekerja sangat rapi hari ini!",
+                "Kalau senjata diperkuat lagi di Forge, lantai nanti makin enteng.",
+                "Armor yang terawat baik adalah pembeda hidup dan mati."
+            );
+        }
+
+        private string PickPrayLine(HeroInstanceData h)
+        {
+            if (h.templateId == "cleric_lyse")
+                return PickVaried("Semoga cahaya suci melindungi langkah seluruh party...", "Doa tulus untuk rekan yang gugur dan yang masih berjuang.", "Menenangkan jiwa di hadapan Altar Summon...");
+            if (h.templateId == "town_scholar")
+                return PickVaried("Mencatat getaran mana kristal Altar Summon Townia.", "Pola batu Altar ini menyerupai arsip kuno Niflheimr...", "Sangat menarik... energi portalnya stabil hari ini.");
+            return PickVaried("Hening sejenak menata tekad sebelum ekspedisi berikutnya.", "Semoga tidak ada satu pun rekan yang tumbang.", "Langit heksagonal di atas Townia terasa megah sekaligus misterius.");
+        }
+
+        private string PickWalkTalkLine(HeroInstanceData a, HeroInstanceData b, int step)
+        {
+            string speakerName = (step % 2 == 0) ? a.displayName : b.displayName;
+            string listenerName = (step % 2 == 0) ? b.displayName : a.displayName;
+            string[][] topics =
+            {
+                new[] { $"Jalan-jalan memutari plaza bikin pikiran segar ya, {listenerName}.", "Benar! Angin di dekat jembatan batu atas juga sejuk.", "Tangga batu barat baru dibangun rapi banget sekarang!", "Haha iya, enak lewat sana daripada memanjat tebing!" },
+                new[] { $"Menurutmu Master sedang memantau kita dari mana, {listenerName}?", "Pasti dari puncak kubah utama... perasaanku sih begitu!", "Berarti kita tidak boleh terlihat bermalas-malasan dong.", "Santai, jalan patroli berdua kan juga menjaga pulau!" },
+                new[] { "Kalau ada kayu & besi lebih, sebaiknya upgrade Forge atau Barak dulu ya?", "Forge penting untuk senjata, tapi Barak bikin tidur makin pulih.", "Tavern juga enak kalau menunya ditambah daging panggang!", "Haha, pikiranmu soal makanan cepat sekali larinya!" },
+                new[] { $"Di lantai menara berikutnya kita jaga formasi rapat ya, {listenerName}.", "Tentu! Jangan sampai terpisah lagi seperti waktu itu.", "Selama kita kompak saling jaga punggung, pasti tembus!", "Sip! Habis jalan ini kita cek perlengkapan lagi." }
+            };
+            int topicIdx = Mathf.Abs(a.uid.GetHashCode() + b.uid.GetHashCode() + (step / 4) * 7) % topics.Length;
+            return topics[topicIdx][step % 4];
         }
 
         private string PickPairLine(HeroInstanceData a, HeroInstanceData b, bool isArgue, int step)
@@ -1997,39 +2233,43 @@ namespace PickMeUp
                     (b.templateId == "spear_velkist" && a.templateId == "scout_jenna"))
                 {
                     string[] kvS = {
-                        "Kau hampir memotong langkahku lagi tadi!",
-                        "Jangan salahkan aku kalau gerakanmu lambat!",
-                        "Berisik, si sombong pembawa tombak!",
-                        "Bicara saja terus, coba tanding sini!"
+                        "Kau hampir memotong langkahku lagi di koridor!",
+                        "Jangan salahkan aku kalau ayunan tombakmu lambat!",
+                        "Berisik, si angkuh pembawa tombak!",
+                        "Bicara saja terus, buktikan saja di Arena Latihan!"
                     };
                     return kvS[step % kvS.Length];
                 }
-                string[] arg = {
-                    $"Hei {b.displayName}, cara kerjamu terlalu berisiko!",
-                    $"Bicara yang jelas, {a.displayName}!",
-                    "Jangan mengatur-ngatur aku di luar Menara!",
-                    "Awas saja nanti di arena latihan!"
+                string[][] argTopics =
+                {
+                    new[] { $"Hei {b.displayName}, cara kerjamu terlalu ceroboh!", $"Bicara yang jelas, {a.displayName}!", "Jangan mengatur-ngatur aku di luar Menara!", "Awas saja nanti di arena latihan!" },
+                    new[] { $"Kenapa kau menggeser formasi barusan, {b.displayName}?!", "Karena posisimu terbuka dari sisi kanan!", "Itu malah merusak ritme seranganku!", "Coba buktikan kalau strategimu lebih hebat!" },
+                    new[] { "Siapa yang menghabiskan jatah roti panggang pagi tadi?!", "Bukan aku! Tanya saja ke tukang jaga gerbang!", "Alasanmu selalu mencurigakan!", "Sudahlah, jangan memperpanjang hal sepele!" }
                 };
-                return arg[step % arg.Length];
+                int aTopic = Mathf.Abs(a.uid.GetHashCode() ^ b.uid.GetHashCode() ^ (step / 4)) % argTopics.Length;
+                return argTopics[aTopic][step % 4];
             }
 
-            if ((a.templateId == "aether" || b.templateId == "aether") && step % 2 == 0)
+            if (a.templateId == "aether" || b.templateId == "aether")
             {
-                string[] aLines = {
-                    "Bagaimana kondisimu hari ini? Jangan dipaksakan.",
-                    "Tenang saja, selama Master memantau kita pasti aman!",
-                    "Habis makan nanti kita rapikan formasi lagi ya."
+                string[][] aTopics =
+                {
+                    new[] { "Bagaimana kondisimu hari ini? Jangan memaksakan diri.", "Masih bugar kok! Senjata juga sudah kubersihkan tadi.", "Bagus. Habis ini kita pantau rekan lain di Plaza Timur.", "Siap! Selama Master memantau, pulau ini terasa aman." },
+                    new[] { "Suasana benteng terasa jauh lebih hidup sejak banyak fasilitas dibangun.", "Iya, semua jadi punya kesibukan sendiri tanpa kaku.", "Kalau lelah, jangan ragu istirahat di bangku atau dipan.", "Terima kasih perhatiannya, Aether!" }
                 };
-                return aLines[(step / 2) % aLines.Length];
+                int tIdx = Mathf.Abs(a.uid.GetHashCode() + b.uid.GetHashCode()) % aTopics.Length;
+                return aTopics[tIdx][step % 4];
             }
 
-            string[] chats = {
-                $"Hei {b.displayName}, lantai berikutnya makin berat ya?",
-                "Selama senjata di Forge diperkuat, kita bisa!",
-                "Nanti kita makan bareng di Tavern yuk!",
-                "Setuju! Awas kalau kau kalah duluan dariku!"
+            string[][] chats =
+            {
+                new[] { $"Hei {b.displayName}, menurutmu lantai Menara berikutnya seperti apa?", "Kudengar jebakan batunya makin rapat, jadi harus waspada.", "Untung tim kita rutin latihan di Arena Timur!", "Setuju! Tidak bakal kubiarkan siapa pun tumbang di dalam." },
+                new[] { "Sup buatan Tavern tadi hangat banget ya rasanya!", "Parah, bikin pengin nambah dua mangkuk lagi!", "Hati-hati kekenyangan sebelum jam latihan sore!", "Haha, justru makin bertenaga buat mengayun senjata!" },
+                new[] { $"Pemandangan dari pelataran atas lumayan menenangkan ya, {b.displayName}.", "Benar... walau di luar benteng ini hanya kehampaan heksagon.", "Di sinilah rumah kita selama berada di Townia.", "Mari jaga tempat ini dan semua penghuninya bersama-sama." },
+                new[] { "Buku catatan taktik yang dibawa Mirel tebal sekali kemarin.", "Dia mencatat setiap pola monster yang kita temui di Menara!", "Wah, bermanfaat sekali untuk meminimalkan korban.", "Betul, nanti kita minta ringkasannya di dekat Altar." }
             };
-            return chats[step % chats.Length];
+            int cIdx = Mathf.Abs(a.uid.GetHashCode() * 3 + b.uid.GetHashCode()) % chats.Length;
+            return chats[cIdx][step % 4];
         }
 
         // --- Live HUD: Roster Bar + Non-blocking Hero Mind Inspector + Kronik ---
@@ -2191,9 +2431,11 @@ namespace PickMeUp
                 imgInspPortrait.sprite = Resources.Load<Sprite>(tpl.portraitRes);
                 txtInspTitle.color = tpl.nameColor;
             }
-            string stAct = inspectedHero.activity == HeroLifeActivity.Patrol && inspectedHero.postWalkTransition != HeroLifeActivity.Patrol
-                ? $"Menuju {inspectedHero.postWalkTransition}"
-                : inspectedHero.activity.ToString();
+            string stAct = inspectedHero.activity == HeroLifeActivity.WalkAndTalk
+                ? "Ngobrol Sambil Jalan"
+                : (inspectedHero.activity == HeroLifeActivity.Patrol && inspectedHero.postWalkTransition != HeroLifeActivity.Patrol
+                    ? $"Menuju {inspectedHero.postWalkTransition}"
+                    : inspectedHero.activity.ToString());
             txtInspTitle.text = $"{h.displayName} (Lv.{h.level} | {h.rarity}*)\n{h.role}\nSifat: {h.personalityTrait}\nAksi: {stAct}";
             txtInspThought.text = $"Pikiran: \"{h.currentThought}\"";
 
@@ -2299,9 +2541,11 @@ namespace PickMeUp
                     chronicleRosterBtns[i].gameObject.SetActive(true);
                     string act = rh == manualAetherHero && !aetherInAutonomousMode
                         ? "Kendali Master"
-                        : (rh.activity == HeroLifeActivity.Patrol && rh.postWalkTransition != HeroLifeActivity.Patrol
-                            ? $"Menuju {rh.postWalkTransition}"
-                            : rh.activity.ToString());
+                        : (rh.activity == HeroLifeActivity.WalkAndTalk
+                            ? "Ngobrol Jalan"
+                            : (rh.activity == HeroLifeActivity.Patrol && rh.postWalkTransition != HeroLifeActivity.Patrol
+                                ? $"Menuju {rh.postWalkTransition}"
+                                : rh.activity.ToString()));
                     if (chronicleRosterLbls[i] != null)
                         chronicleRosterLbls[i].text = $"  {rh.data.displayName} (Lv.{rh.data.level}) - [{act}]";
                     var img = chronicleRosterBtns[i].GetComponent<Image>();

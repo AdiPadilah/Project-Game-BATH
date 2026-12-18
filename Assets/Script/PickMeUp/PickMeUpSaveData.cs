@@ -482,26 +482,26 @@ namespace PickMeUp
 
             var sera = InstantiateHero("scout_jenna", "Sera");
             sera.inParty = true;
-            sera.hunger = 32f; sera.energy = 82f; sera.mood = 68f; sera.social = 46f;
-            sera.currentThought = "Kael selalu berisik... sebaiknya aku cek Plaza atau Tavern.";
+            sera.hunger = 26f; sera.energy = 86f; sera.mood = 76f; sera.social = 72f;
+            sera.currentThought = "Menyusuri tembok dan menara pengawas Townia.";
             s.heroes.Add(sera);
 
             var kael = InstantiateHero("spear_velkist", "Kael");
             kael.inParty = true;
-            kael.hunger = 24f; kael.energy = 90f; kael.mood = 72f; kael.social = 52f;
-            kael.currentThought = "Butuh lawan sparring yang sepadan di Arena Latihan!";
+            kael.hunger = 18f; kael.energy = 94f; kael.mood = 74f; kael.social = 74f;
+            kael.currentThought = "Waktunya berlatih tusukan tombak di Arena Timur!";
             s.heroes.Add(kael);
 
             var garin = InstantiateHero("town_spear", "Garin");
             garin.inParty = true;
-            garin.hunger = 54f; garin.energy = 64f; garin.mood = 64f; garin.social = 75f;
-            garin.currentThought = "Perut mulai keroncongan... aroma roti Tavern menggoda sekali.";
+            garin.hunger = 68f; garin.energy = 68f; garin.mood = 68f; garin.social = 76f;
+            garin.currentThought = "Perut keroncongan... aroma masakan Tavern memanggil.";
             s.heroes.Add(garin);
 
             var mirel = InstantiateHero("town_scholar", "Mirel");
             mirel.inParty = false;
-            mirel.hunger = 20f; mirel.energy = 42f; mirel.mood = 80f; mirel.social = 55f;
-            mirel.currentThought = "Sedang mencatat pola kristal Altar Summon Townia.";
+            mirel.hunger = 18f; mirel.energy = 58f; mirel.mood = 54f; mirel.social = 68f;
+            mirel.currentThought = "Ingin duduk membaca catatan Menara di bangku halaman.";
             s.heroes.Add(mirel);
 
             // Seed tensi awal ringan Kael vs Sera & keakraban Aether-Garin
