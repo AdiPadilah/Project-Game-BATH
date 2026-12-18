@@ -9,7 +9,15 @@ namespace PickMeUp
     {
         public Sprite[] downWalk;
         public Sprite[] rightWalk;
+        public Sprite[] upWalk;
         public Sprite[] atkFrames;
+        public Sprite skillFrame;
+        public Sprite[] sleepFrames;
+        public Sprite[] eatFrames;
+        public Sprite[] happyFrames;
+        public Sprite[] angryFrames;
+        public Sprite[] sitFrames;
+        public Sprite[] talkFrames;
     }
 
     public static class PickMeUpUIHelper
@@ -66,9 +74,16 @@ namespace PickMeUp
 
             var f = new HeroAnimFrames
             {
-                downWalk  = new Sprite[4],
-                rightWalk = new Sprite[4],
-                atkFrames = new Sprite[4]
+                downWalk    = new Sprite[4],
+                rightWalk   = new Sprite[4],
+                upWalk      = new Sprite[4],
+                atkFrames   = new Sprite[4],
+                sleepFrames = new Sprite[2],
+                eatFrames   = new Sprite[2],
+                happyFrames = new Sprite[2],
+                angryFrames = new Sprite[2],
+                sitFrames   = new Sprite[2],
+                talkFrames  = new Sprite[2]
             };
 
             if (!PickMeUpCatalog.Templates.TryGetValue(templateId, out HeroTemplateInfo tpl))
@@ -82,15 +97,15 @@ namespace PickMeUp
                     f.rightWalk[i] = Resources.Load<Sprite>(tpl.spritePrefix + "_right_" + i);
                     f.atkFrames[i] = Resources.Load<Sprite>(tpl.spritePrefix + "_atk_"   + i);
                 }
-            }
-            else if (templateId == "aether")
-            {
-                for (int i = 0; i < 4; i++)
-                {
-                    f.downWalk[i]  = Resources.Load<Sprite>("Stage1/aether_idle_" + i) ?? Resources.Load<Sprite>("Stage1/aether_idle");
-                    f.rightWalk[i] = Resources.Load<Sprite>("Stage1/aether_walk_" + i) ?? Resources.Load<Sprite>("Stage1/aether_run");
-                    f.atkFrames[i] = Resources.Load<Sprite>("Stage1/aether_atk_" + Mathf.Min(i, 2)) ?? Resources.Load<Sprite>("Stage1/aether_attack");
-                }
+                Sprite up0 = Resources.Load<Sprite>(tpl.spritePrefix + "_up_0");
+                Sprite up1 = Resources.Load<Sprite>(tpl.spritePrefix + "_up_1");
+                Sprite up2 = Resources.Load<Sprite>(tpl.spritePrefix + "_up_2");
+                Sprite up3 = Resources.Load<Sprite>(tpl.spritePrefix + "_up_3");
+                f.upWalk[0] = up0 ?? f.downWalk[0];
+                f.upWalk[1] = up1 ?? up0 ?? f.downWalk[1];
+                f.upWalk[2] = up2 ?? up0 ?? f.downWalk[2];
+                f.upWalk[3] = up3 ?? up1 ?? up0 ?? f.downWalk[3];
+                f.skillFrame = Resources.Load<Sprite>(tpl.spritePrefix + "_skill_0") ?? f.atkFrames[1];
             }
             else if (!string.IsNullOrEmpty(tpl.townPrefix))
             {
@@ -98,9 +113,72 @@ namespace PickMeUp
                 {
                     f.downWalk[i]  = Resources.Load<Sprite>(tpl.townPrefix + "_down_"  + i) ?? Resources.Load<Sprite>(tpl.townPrefix + "_down_0");
                     f.rightWalk[i] = Resources.Load<Sprite>(tpl.townPrefix + "_right_" + i) ?? f.downWalk[0];
-                    f.atkFrames[i] = Resources.Load<Sprite>(tpl.townPrefix + "_work_" + (i % 2))
-                                  ?? Resources.Load<Sprite>(tpl.townPrefix + "_action_" + i)
+                    f.upWalk[i]    = Resources.Load<Sprite>(tpl.townPrefix + "_up_"    + i) ?? f.downWalk[0];
+                    f.atkFrames[i] = Resources.Load<Sprite>(tpl.townPrefix + "_action_" + i)
+                                  ?? Resources.Load<Sprite>(tpl.townPrefix + "_work_" + (i % 2))
                                   ?? f.rightWalk[0];
+                }
+            }
+
+            string lifeKey = templateId switch
+            {
+                "aether"        => "Hub/Heroes/Life/hero_aether",
+                "scout_jenna"   => "Hub/Heroes/Life/hero_scout",
+                "spear_velkist" => "Hub/Heroes/Life/hero_spear",
+                "shield_bram"   => "Hub/Heroes/Life/hero_shield",
+                "cleric_lyse"   => "Hub/Heroes/Life/hero_cleric",
+                "town_spear"    => "Hub/Heroes/Life/town_spear",
+                "town_scholar"  => "Hub/Heroes/Life/town_scholar",
+                "town_shield"   => "Hub/Heroes/Life/town_shield",
+                _               => ""
+            };
+
+            Sprite saluteFallback = !string.IsNullOrEmpty(tpl.townPrefix)
+                ? (Resources.Load<Sprite>(tpl.townPrefix + "_work_0") ?? f.downWalk[0])
+                : null;
+
+            if (!string.IsNullOrEmpty(lifeKey))
+            {
+                Sprite s0 = Resources.Load<Sprite>(lifeKey + "_sleep_0");
+                Sprite s1 = Resources.Load<Sprite>(lifeKey + "_sleep_1") ?? s0;
+                f.sleepFrames[0] = s0 ?? f.downWalk[0];
+                f.sleepFrames[1] = s1 ?? f.sleepFrames[0];
+
+                Sprite e0 = Resources.Load<Sprite>(lifeKey + "_eat_0");
+                Sprite e1 = Resources.Load<Sprite>(lifeKey + "_eat_1") ?? e0;
+                f.eatFrames[0] = e0 ?? f.downWalk[0];
+                f.eatFrames[1] = e1 ?? f.eatFrames[0];
+
+                Sprite h0 = Resources.Load<Sprite>(lifeKey + "_happy_0") ?? saluteFallback;
+                Sprite h1 = Resources.Load<Sprite>(lifeKey + "_happy_1") ?? h0 ?? f.downWalk[1];
+                f.happyFrames[0] = h0 ?? f.downWalk[0];
+                f.happyFrames[1] = h1 ?? f.happyFrames[0];
+
+                Sprite a0 = Resources.Load<Sprite>(lifeKey + "_angry_0") ?? f.atkFrames[0];
+                Sprite a1 = Resources.Load<Sprite>(lifeKey + "_angry_1") ?? a0 ?? f.atkFrames[1];
+                f.angryFrames[0] = a0 ?? f.downWalk[0];
+                f.angryFrames[1] = a1 ?? f.angryFrames[0];
+
+                Sprite st0 = Resources.Load<Sprite>(lifeKey + "_sit_0") ?? f.eatFrames[0];
+                Sprite st1 = Resources.Load<Sprite>(lifeKey + "_sit_1") ?? st0;
+                f.sitFrames[0] = st0 ?? f.downWalk[0];
+                f.sitFrames[1] = st1 ?? f.sitFrames[0];
+
+                Sprite tk0 = Resources.Load<Sprite>(lifeKey + "_talk_0");
+                Sprite tk1 = Resources.Load<Sprite>(lifeKey + "_talk_1");
+                f.talkFrames[0] = tk0 ?? tk1 ?? f.rightWalk[0] ?? f.downWalk[0];
+                f.talkFrames[1] = tk1 ?? tk0 ?? f.rightWalk[0] ?? f.downWalk[0];
+            }
+            else
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    f.sleepFrames[i] = f.downWalk[0];
+                    f.eatFrames[i]   = f.downWalk[i];
+                    f.happyFrames[i] = saluteFallback ?? f.downWalk[i];
+                    f.angryFrames[i] = f.atkFrames[i] ?? f.downWalk[0];
+                    f.sitFrames[i]   = f.downWalk[0];
+                    f.talkFrames[i]  = f.rightWalk[i % 4] ?? f.downWalk[0];
                 }
             }
 

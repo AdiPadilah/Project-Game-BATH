@@ -172,7 +172,8 @@ namespace PickMeUp
 
         private void BuildDungeonMap()
         {
-            var root = new GameObject("TowerDungeon_Map").transform;
+            var existingMap = GameObject.Find("TowerDungeon_Map");
+            Transform root = existingMap != null ? existingMap.transform : new GameObject("TowerDungeon_Map").transform;
 
             Sprite slateClean   = Resources.Load<Sprite>("Tower/Tiles/tile_slate_clean");
             Sprite slateCrack   = Resources.Load<Sprite>("Tower/Tiles/tile_slate_cracked");
@@ -191,72 +192,109 @@ namespace PickMeUp
             Sprite spikeOpen    = Resources.Load<Sprite>("Tower/Tiles/trap_spikes_open");
             Sprite spikeGrate   = Resources.Load<Sprite>("Tower/Tiles/trap_spikes_grate");
 
-            // 18 x 11 grid (tiles berukuran 1x1 unit karena ppu = 256!)
-            for (int gx = -9; gx <= 8; gx++)
+            Transform tilesGroup = root.Find("Dungeon_FloorTiles");
+            if (tilesGroup != null && tilesGroup.childCount > 0)
             {
-                for (int gy = -5; gy <= 5; gy++)
+                // Hormati tile yang sudah dibangun di Hierarchy Scene View; sesuaikan tema lantai aktif
+                foreach (Transform ch in tilesGroup)
                 {
-                    bool isNorthWall = (gy == 5);
-                    bool isSouthWall = (gy == -5);
-                    bool isSideWall  = (gx == -9 || gx == 8);
-
-                    var tg = new GameObject($"Tile_{gx}_{gy}");
-                    tg.transform.SetParent(root, false);
-                    tg.transform.position = new Vector3(gx + 0.5f, gy + 0.5f, 0f);
-                    var sr = tg.AddComponent<SpriteRenderer>();
-
-                    if (isNorthWall || isSouthWall || isSideWall)
+                    var sr = ch.GetComponent<SpriteRenderer>();
+                    if (sr == null) continue;
+                    string[] parts = ch.name.Split('_');
+                    if (parts.Length == 3 && int.TryParse(parts[1], out int gx) && int.TryParse(parts[2], out int gy))
                     {
-                        sr.sprite = (isSideWall && (isNorthWall || isSouthWall)) ? wallCorner : wallH;
-                        sr.sortingOrder = -350;
-                        if (isSouthWall) sr.sortingOrder = 120;
+                        bool isWall = (gy == 5 || gy == -5 || gx == -9 || gx == 8);
+                        if (!isWall)
+                            sr.sprite = PickThemeTileSprite(gx, gy, slateClean, slateCrack, slateRubble, slateGrate, ruinCarved, ruinMoss1, ruinMoss2, ruinMedal, runeCrack, runeCircle, runeCross, runeSigils);
                     }
-                    else
+                }
+            }
+            else
+            {
+                tilesGroup = new GameObject("Dungeon_FloorTiles").transform;
+                tilesGroup.SetParent(root, false);
+                for (int gx = -9; gx <= 8; gx++)
+                {
+                    for (int gy = -5; gy <= 5; gy++)
                     {
-                        sr.sortingOrder = -420;
-                        bool centerArea = Mathf.Abs(gx + 0.5f) < 2.2f && Mathf.Abs(gy + 0.5f) < 2.2f;
-                        int h = Mathf.Abs(gx * 73856093 ^ gy * 19349663) % 100;
+                        bool isNorthWall = (gy == 5);
+                        bool isSouthWall = (gy == -5);
+                        bool isSideWall  = (gx == -9 || gx == 8);
 
-                        if (floor.tileTheme == "slate")
+                        var tg = new GameObject($"Tile_{gx}_{gy}");
+                        tg.transform.SetParent(tilesGroup, false);
+                        tg.transform.position = new Vector3(gx + 0.5f, gy + 0.5f, 0f);
+                        var sr = tg.AddComponent<SpriteRenderer>();
+
+                        if (isNorthWall || isSouthWall || isSideWall)
                         {
-                            sr.sprite = (h < 50) ? slateClean : (h < 80 ? slateCrack : (h < 93 ? slateRubble : slateGrate));
-                        }
-                        else if (floor.tileTheme == "ruin")
-                        {
-                            if (centerArea && Mathf.Abs(gx) <= 0 && gy == 0) sr.sprite = ruinMedal;
-                            else sr.sprite = (h < 35) ? ruinCarved : (h < 68 ? ruinMoss1 : (h < 90 ? ruinMoss2 : slateCrack));
+                            sr.sprite = (isSideWall && (isNorthWall || isSouthWall)) ? wallCorner : wallH;
+                            sr.sortingOrder = isSouthWall ? 120 : -350;
                         }
                         else
                         {
-                            if (gx == 0 && gy == 0) sr.sprite = runeCircle;
-                            else if ((gx == 0 || gy == 0) && Mathf.Abs(gx) <= 2 && Mathf.Abs(gy) <= 2) sr.sprite = runeCross;
-                            else sr.sprite = (h < 28) ? runeCrack : (h < 45 ? runeSigils : (h < 75 ? slateClean : slateCrack));
+                            sr.sortingOrder = -420;
+                            sr.sprite = PickThemeTileSprite(gx, gy, slateClean, slateCrack, slateRubble, slateGrate, ruinCarved, ruinMoss1, ruinMoss2, ruinMedal, runeCrack, runeCircle, runeCross, runeSigils);
                         }
                     }
                 }
             }
 
-            // Sebar Jebakan Duri (Spikes Trap) di titik acak tengah arena (aman dari area spawn kiri)
-            for (int ti = 0; ti < floor.spikeTrapCount; ti++)
+            // Bind jebakan duri dari Scene Hierarchy (jika ada) dan tambah bila lantai tinggi butuh lebih banyak
+            Transform trapsGroup = root.Find("Dungeon_Traps");
+            if (trapsGroup == null)
+            {
+                trapsGroup = new GameObject("Dungeon_Traps").transform;
+                trapsGroup.SetParent(root, false);
+            }
+
+            int idxTrap = 0;
+            foreach (Transform ch in trapsGroup)
+            {
+                var tsr = ch.GetComponent<SpriteRenderer>() ?? ch.gameObject.AddComponent<SpriteRenderer>();
+                tsr.sprite = spikeGrate;
+                tsr.sortingOrder = -390;
+                traps.Add(new TrapCell
+                {
+                    pos = ch.position, sr = tsr, openSpr = spikeOpen, grateSpr = spikeGrate, phaseOffset = idxTrap * 1.15f
+                });
+                idxTrap++;
+            }
+
+            for (int ti = idxTrap; ti < floor.spikeTrapCount; ti++)
             {
                 float tx = UnityEngine.Random.Range(-1.5f, 5.5f);
                 float ty = UnityEngine.Random.Range(-3.2f, 2.8f);
                 var trGo = new GameObject("SpikeTrap_" + ti);
-                trGo.transform.SetParent(root, false);
+                trGo.transform.SetParent(trapsGroup, false);
                 trGo.transform.position = new Vector3(Mathf.Floor(tx) + 0.5f, Mathf.Floor(ty) + 0.5f, 0f);
                 var tsr = trGo.AddComponent<SpriteRenderer>();
                 tsr.sprite = spikeGrate;
                 tsr.sortingOrder = -390;
-
                 traps.Add(new TrapCell
                 {
-                    pos = trGo.transform.position,
-                    sr = tsr,
-                    openSpr = spikeOpen,
-                    grateSpr = spikeGrate,
-                    phaseOffset = ti * 1.15f
+                    pos = trGo.transform.position, sr = tsr, openSpr = spikeOpen, grateSpr = spikeGrate, phaseOffset = ti * 1.15f
                 });
             }
+        }
+
+        private Sprite PickThemeTileSprite(int gx, int gy,
+            Sprite slateClean, Sprite slateCrack, Sprite slateRubble, Sprite slateGrate,
+            Sprite ruinCarved, Sprite ruinMoss1, Sprite ruinMoss2, Sprite ruinMedal,
+            Sprite runeCrack, Sprite runeCircle, Sprite runeCross, Sprite runeSigils)
+        {
+            bool centerArea = Mathf.Abs(gx + 0.5f) < 2.2f && Mathf.Abs(gy + 0.5f) < 2.2f;
+            int h = Mathf.Abs(gx * 73856093 ^ gy * 19349663) % 100;
+            if (floor.tileTheme == "slate")
+                return (h < 50) ? slateClean : (h < 80 ? slateCrack : (h < 93 ? slateRubble : slateGrate));
+            if (floor.tileTheme == "ruin")
+            {
+                if (centerArea && gx == 0 && gy == 0) return ruinMedal;
+                return (h < 35) ? ruinCarved : (h < 68 ? ruinMoss1 : (h < 90 ? ruinMoss2 : slateCrack));
+            }
+            if (gx == 0 && gy == 0) return runeCircle;
+            if ((gx == 0 || gy == 0) && Mathf.Abs(gx) <= 2 && Mathf.Abs(gy) <= 2) return runeCross;
+            return (h < 28) ? runeCrack : (h < 45 ? runeSigils : (h < 75 ? slateClean : slateCrack));
         }
 
         private void SpawnParty()
@@ -264,6 +302,20 @@ namespace PickMeUp
             var root = new GameObject("TowerParty").transform;
             var partyData = PickMeUpSaveManager.GetPartyHeroes();
             Vector2[] offsets = { new Vector2(-5.5f, 0f), new Vector2(-6.5f, 1.3f), new Vector2(-6.5f, -1.3f), new Vector2(-4.4f, 0.9f) };
+
+            Transform spawnGroup = GameObject.Find("TowerDungeon_Map")?.transform.Find("Party_SpawnPoints");
+            if (spawnGroup != null)
+            {
+                for (int si = 0; si < 4; si++)
+                {
+                    Transform sp = spawnGroup.Find("Spawn_Party_" + si);
+                    if (sp != null)
+                    {
+                        offsets[si] = sp.position;
+                        sp.gameObject.SetActive(false); // sembunyikan marker preview Editor saat Play!
+                    }
+                }
+            }
 
             for (int i = 0; i < partyData.Count && i < 4; i++)
             {
@@ -274,17 +326,28 @@ namespace PickMeUp
                 go.transform.position = offsets[i];
 
                 var tpl = PickMeUpCatalog.Templates[hd.templateId];
-                float sc = hd.isAether ? 1.15f : (tpl.usesHubSheet ? 0.45f : 1.12f);
+                float sc = tpl.usesHubSheet ? 0.45f : 1.15f;
                 go.transform.localScale = new Vector3(sc, sc, 1f);
 
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = anim.rightWalk[0] ?? anim.downWalk[0];
 
+                int friendBonusAtk = 0, friendBonusDef = 0;
+                foreach (var other in partyData)
+                {
+                    if (other != hd && hd.GetRelationAffinity(other.uid) >= 40)
+                    {
+                        friendBonusAtk += 4;
+                        friendBonusDef += 2;
+                        break;
+                    }
+                }
+
                 var actor = new AllyActor
                 {
                     data = hd, anim = anim, go = go, sr = sr,
                     maxHp = hd.EffectiveMaxHp, hp = hd.EffectiveMaxHp,
-                    atk = hd.EffectiveAtk, def = hd.EffectiveDef
+                    atk = hd.EffectiveAtk + friendBonusAtk, def = hd.EffectiveDef + friendBonusDef
                 };
                 allies.Add(actor);
                 if (hd.isAether || leaderAether == null) leaderAether = actor;
@@ -317,9 +380,13 @@ namespace PickMeUp
             Sprite hobHurt = Resources.Load<Sprite>("Tower/Monsters/hobgoblin_hurt");
             Sprite hobDie  = Resources.Load<Sprite>("Tower/Monsters/hobgoblin_die");
 
+            Transform enemySpawnGroup = GameObject.Find("TowerDungeon_Map")?.transform.Find("Enemy_SpawnPoints");
+            if (enemySpawnGroup != null) enemySpawnGroup.gameObject.SetActive(false);
+
             for (int i = 0; i < floor.goblinCount; i++)
             {
-                Vector2 p = new Vector2(UnityEngine.Random.Range(1.0f, 6.8f), UnityEngine.Random.Range(-3.4f, 3.0f));
+                Transform sp = enemySpawnGroup != null ? enemySpawnGroup.Find("Spawn_Goblin_" + i) : null;
+                Vector2 p = sp != null ? (Vector2)sp.position : new Vector2(UnityEngine.Random.Range(1.0f, 6.8f), UnityEngine.Random.Range(-3.4f, 3.0f));
                 var go = new GameObject("Goblin_" + i);
                 go.transform.SetParent(root, false);
                 go.transform.position = p;
@@ -338,7 +405,8 @@ namespace PickMeUp
 
             for (int i = 0; i < floor.hobgoblinCount; i++)
             {
-                Vector2 p = new Vector2(UnityEngine.Random.Range(2.4f, 6.8f), UnityEngine.Random.Range(-3.0f, 2.8f));
+                Transform sp = enemySpawnGroup != null ? enemySpawnGroup.Find("Spawn_Hobgoblin_" + i) : null;
+                Vector2 p = sp != null ? (Vector2)sp.position : new Vector2(UnityEngine.Random.Range(2.4f, 6.8f), UnityEngine.Random.Range(-3.0f, 2.8f));
                 var go = new GameObject("Hobgoblin_" + i);
                 go.transform.SetParent(root, false);
                 go.transform.position = p;
@@ -362,9 +430,10 @@ namespace PickMeUp
                 Sprite bmWind = Resources.Load<Sprite>("Tower/Monsters/boss_golem_windup");
                 Sprite bmSlam = Resources.Load<Sprite>("Tower/Monsters/boss_golem_slam");
 
+                Transform bsp = enemySpawnGroup != null ? enemySpawnGroup.Find("Spawn_Boss_Golem") : null;
                 var bGo = new GameObject("BOSS_StoneGolem");
                 bGo.transform.SetParent(root, false);
-                bGo.transform.position = new Vector2(5.4f, 0.2f);
+                bGo.transform.position = bsp != null ? (Vector2)bsp.position : new Vector2(5.4f, 0.2f);
                 bGo.transform.localScale = new Vector3(0.66f, 0.66f, 1f);
                 var bSr = bGo.AddComponent<SpriteRenderer>();
                 bSr.sprite = bmIdle;
@@ -564,8 +633,16 @@ namespace PickMeUp
                 leaderAether.go.transform.position = ClampArena(p);
                 leaderAether.animT += dt;
                 int f = Mathf.FloorToInt(leaderAether.animT * 8f) % 4;
-                leaderAether.sr.sprite = leaderAether.anim.rightWalk[f] ?? leaderAether.anim.downWalk[0];
-                if (Mathf.Abs(move.x) > 0.05f) leaderAether.sr.flipX = move.x < 0f;
+                if (Mathf.Abs(move.y) > Mathf.Abs(move.x) && move.y > 0f && leaderAether.anim.upWalk != null && leaderAether.anim.upWalk[f] != null)
+                {
+                    leaderAether.sr.sprite = leaderAether.anim.upWalk[f];
+                    leaderAether.sr.flipX = false;
+                }
+                else
+                {
+                    leaderAether.sr.sprite = leaderAether.anim.rightWalk[f] ?? leaderAether.anim.downWalk[0];
+                    if (Mathf.Abs(move.x) > 0.05f) leaderAether.sr.flipX = move.x < 0f;
+                }
             }
             else if (leaderAether.atkLock <= 0f)
             {
@@ -583,7 +660,7 @@ namespace PickMeUp
             {
                 leaderAether.skillCd = 4.0f;
                 leaderAether.atkLock = 0.30f;
-                leaderAether.sr.sprite = Resources.Load<Sprite>("Stage1/aether_skill_0") ?? leaderAether.anim.atkFrames[0];
+                leaderAether.sr.sprite = leaderAether.anim.skillFrame ?? leaderAether.anim.atkFrames[1] ?? leaderAether.anim.atkFrames[0];
                 PlaySfx(sfxSwing, 0.85f, 1.25f);
                 SpawnSlashEffect(leaderAether.go.transform.position, new Color(0.65f, 0.42f, 1f, 0.9f), 2.8f);
                 foreach (var m in monsters)
@@ -947,8 +1024,36 @@ namespace PickMeUp
                         al.data.exp -= al.data.level * 100;
                         al.data.level++;
                     }
+                    al.data.hunger = Mathf.Clamp(al.data.hunger + (victory ? 20f : 26f), 0f, 100f);
+                    al.data.energy = Mathf.Clamp(al.data.energy - (victory ? 24f : 34f), 0f, 100f);
+                    al.data.fatigue = Mathf.Clamp(al.data.fatigue + (victory ? 16 : 26), 0, 100);
+                    al.data.mood = Mathf.Clamp(al.data.mood + (victory ? 10f : -16f), 0f, 100f);
+                    al.data.currentThought = victory
+                        ? $"Berhasil selamat dari Lantai {floor.floorNumber}! Waktunya makan & istirahat."
+                        : $"Lantai {floor.floorNumber} berat sekali... perlu latihan & istirahat.";
                 }
             }
+
+            // Kehilangan rekan mengguncang moral semua anggota party & perkuat ikatan penyintas
+            var survivors = new List<AllyActor>();
+            foreach (var al in allies) if (al.alive) survivors.Add(al);
+            for (int i = 0; i < survivors.Count; i++)
+            {
+                for (int j = i + 1; j < survivors.Count; j++)
+                {
+                    int dAff = victory ? 5 : 2;
+                    survivors[i].data.AdjustRelation(survivors[j].data, dAff);
+                    survivors[j].data.AdjustRelation(survivors[i].data, dAff);
+                }
+                if (st.pendingDeadHeroNames.Count > 0)
+                {
+                    survivors[i].data.mood = Mathf.Clamp(survivors[i].data.mood - 22f, 0f, 100f);
+                    survivors[i].data.currentThought = "Masih terpukul kehilangan rekan di Menara...";
+                }
+            }
+            PickMeUpSaveManager.LogTownEvent(victory
+                ? $"Ekspedisi Lantai {floor.floorNumber} menang! Tim pulang ke Townia."
+                : $"Ekspedisi Lantai {floor.floorNumber} mundur ke Townia.");
 
             int gateLvl = Mathf.Max(1, PickMeUpSaveManager.GetBuildingLevel(BuildingType.TowerGate));
             float bonusMult = 1f + (gateLvl - 1) * 0.15f;
@@ -990,7 +1095,7 @@ namespace PickMeUp
             bTxt.GetComponent<RectTransform>().offsetMin = new Vector2(30f, 95f);
             bTxt.GetComponent<RectTransform>().offsetMax = new Vector2(-30f, -80f);
 
-            PickMeUpUIHelper.CreateButton(win.transform, "BtnReturnHub", "Kembali ke Pulau Master",
+            PickMeUpUIHelper.CreateButton(win.transform, "BtnReturnHub", "Kembali ke Townia",
                 new Vector2(0f, -120f), new Vector2(280f, 44f), new Color(0.32f, 0.56f, 0.84f, 1f),
                 () => SceneManager.LoadScene("Hub_Island"), 16f);
         }

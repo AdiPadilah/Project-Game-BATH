@@ -310,10 +310,10 @@ public class MainMenu : MonoBehaviour
             ("Quit Button",      "QUIT",    -105f)
         };
 
-        // Tombol khusus masuk Pulau Master (Pick Me Up: Menara Asteria)
+        // Tombol masuk benteng Townia (Mode Pick Me Up)
         if (transform.Find("BtnMenaraMaster") == null && me != null)
         {
-            Button towerBtn = MakeFancyButton(me, "BtnMenaraMaster", "MENARA MASTER", 260f, 48f, 0f, 178f);
+            Button towerBtn = MakeFancyButton(me, "BtnMenaraMaster", "TOWNIA (TOWER)", 260f, 48f, 0f, 178f);
             if (towerBtn != null)
             {
                 towerBtn.GetComponent<Image>().color = new Color(0.88f, 0.72f, 1.0f, 1f);

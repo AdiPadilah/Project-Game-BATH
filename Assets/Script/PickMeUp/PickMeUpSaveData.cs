@@ -37,6 +37,14 @@ namespace PickMeUp
     }
 
     [Serializable]
+    public class HeroRelationEntry
+    {
+        public string targetUid;
+        public string targetName;
+        public int affinity; // -100 .. +100
+    }
+
+    [Serializable]
     public class HeroInstanceData
     {
         public string uid;
@@ -58,9 +66,80 @@ namespace PickMeUp
         public int kills = 0;
         public int fatigue = 0; // 0..100
 
+        // Keseharian & "Pikiran Sendiri" di Pulau Townia
+        public float hunger = 18f;   // 0 (kenyang) .. 100 (kelaparan)
+        public float energy = 88f;   // 0 (ngantuk berat) .. 100 (bugar)
+        public float mood = 76f;     // 0 (stres/murung) .. 100 (ceria)
+        public float social = 70f;   // 0 (kesepian) .. 100 (terpenuhi)
+        public string personalityTrait = "";
+        public string currentThought = "Mengamati Pulau Townia.";
+        public int duelsWon = 0;
+        public int duelsFought = 0;
+        public List<HeroRelationEntry> relations = new List<HeroRelationEntry>();
+
         public int EffectiveMaxHp => baseMaxHp + (level - 1) * 18 + armorTier * 22 + rarity * 12;
-        public int EffectiveAtk   => baseAtk   + (level - 1) * 4  + weaponTier * 6 + rarity * 3;
+        public int EffectiveAtk   => baseAtk   + (level - 1) * 4  + weaponTier * 6 + rarity * 3 + GetConditionAtkBonus();
         public int EffectiveDef   => baseDef   + (level - 1) * 2  + armorTier * 4;
+
+        public int GetConditionAtkBonus()
+        {
+            if (mood >= 78f && fatigue <= 20 && hunger <= 45f) return Mathf.Max(2, baseAtk / 12);
+            if (energy <= 15f || hunger >= 85f || fatigue >= 80) return -Mathf.Max(1, baseAtk / 15);
+            return 0;
+        }
+
+        public string GetConditionSummary()
+        {
+            if (fatigue >= 75 || energy <= 20f) return "Lelah";
+            if (hunger >= 75f) return "Lapar";
+            if (mood >= 78f && energy >= 60f) return "Prima (+ATK)";
+            if (mood <= 30f) return "Suntuk";
+            return "Stabil";
+        }
+
+        public int GetRelationAffinity(string otherUid)
+        {
+            if (relations == null || string.IsNullOrEmpty(otherUid)) return 0;
+            for (int i = 0; i < relations.Count; i++)
+                if (relations[i].targetUid == otherUid) return relations[i].affinity;
+            return 0;
+        }
+
+        public void AdjustRelation(HeroInstanceData other, int delta)
+        {
+            if (other == null || other == this || string.IsNullOrEmpty(other.uid)) return;
+            if (relations == null) relations = new List<HeroRelationEntry>();
+            var entry = relations.Find(r => r.targetUid == other.uid);
+            if (entry == null)
+            {
+                entry = new HeroRelationEntry { targetUid = other.uid, targetName = other.displayName, affinity = 0 };
+                relations.Add(entry);
+            }
+            entry.targetName = other.displayName;
+            entry.affinity = Mathf.Clamp(entry.affinity + delta, -100, 100);
+        }
+
+        public static string GetRelationTag(int aff)
+        {
+            if (aff >= 40) return "Sahabat";
+            if (aff >= 15) return "Akrab";
+            if (aff <= -35) return "Rival Berat";
+            if (aff <= -15) return "Rival";
+            return "Rekan";
+        }
+
+        public bool GrantTownExp(int amount)
+        {
+            exp += Mathf.Max(0, amount);
+            bool leveledUp = false;
+            while (exp >= level * 60 && level < 30)
+            {
+                exp -= level * 60;
+                level++;
+                leveledUp = true;
+            }
+            return leveledUp;
+        }
     }
 
     [Serializable]
@@ -94,6 +173,7 @@ namespace PickMeUp
         public int lastRunFloor = 0;
         public bool lastRunVictory = false;
         public List<string> pendingDeadHeroNames = new List<string>();
+        public List<string> townEventsLog = new List<string>();
     }
 
     public class HeroTemplateInfo
@@ -110,6 +190,7 @@ namespace PickMeUp
         public bool usesHubSheet; // true: Hub/Heroes/<prefix>_{down,right,atk}_{0..3}, false: Story/Town or Stage1 Aether
         public string townPrefix;   // fallback for 1-2 star town recruits
         public string introQuote;
+        public string defaultTrait;
         public Color nameColor;
     }
 
@@ -137,8 +218,9 @@ namespace PickMeUp
             {
                 id = "aether", defaultName = "Aether", role = "Komandan / Pedang", rarity = 3,
                 baseHp = 185, baseAtk = 26, baseDef = 9,
-                portraitRes = "Stage1/aether_pixel_portrait", spritePrefix = "Stage1/aether", usesHubSheet = false,
-                introQuote = "Sampai Elora kembali ke sisiku, menara ini bukan apa-apa bagiku.",
+                portraitRes = "Stage1/aether_pixel_portrait", spritePrefix = "Hub/Heroes/hero_aether", usesHubSheet = true,
+                introQuote = "Selama Master mengarahkan kami dengan tepat, aku akan menembus menara ini dan membawa pulang Elora.",
+                defaultTrait = "Taktis & Pengayom",
                 nameColor = new Color(0.78f, 0.85f, 1.0f, 1f)
             },
             ["scout_jenna"] = new HeroTemplateInfo
@@ -147,6 +229,7 @@ namespace PickMeUp
                 baseHp = 135, baseAtk = 32, baseDef = 6,
                 portraitRes = "Hub/Heroes/hero_scout_portrait", spritePrefix = "Hub/Heroes/hero_scout", usesHubSheet = true,
                 introQuote = "Jadi kau Master barunya? Selama bayarannya sepadan dan tidak membuang nyawaku sia-sia, aku ikut.",
+                defaultTrait = "Sinis & Mandiri",
                 nameColor = new Color(0.68f, 0.96f, 0.82f, 1f)
             },
             ["spear_velkist"] = new HeroTemplateInfo
@@ -155,6 +238,7 @@ namespace PickMeUp
                 baseHp = 165, baseAtk = 30, baseDef = 8,
                 portraitRes = "Hub/Heroes/hero_spear_portrait", spritePrefix = "Hub/Heroes/hero_spear", usesHubSheet = true,
                 introQuote = "Jangan menghalangi ujung tombakku. Aku hanya peduli cara menembus lantai berikutnya.",
+                defaultTrait = "Keras & Gila Duel",
                 nameColor = new Color(1.0f, 0.65f, 0.62f, 1f)
             },
             ["shield_bram"] = new HeroTemplateInfo
@@ -163,6 +247,7 @@ namespace PickMeUp
                 baseHp = 245, baseAtk = 20, baseDef = 15,
                 portraitRes = "Hub/Heroes/hero_shield_portrait", spritePrefix = "Hub/Heroes/hero_shield", usesHubSheet = true,
                 introQuote = "Berdirilah di belakang perisaiku, Nak. Selama aku masih berdiri, tak ada Goblin yang lewat.",
+                defaultTrait = "Hangat & Pelindung",
                 nameColor = new Color(0.98f, 0.84f, 0.54f, 1f)
             },
             ["cleric_lyse"] = new HeroTemplateInfo
@@ -171,6 +256,7 @@ namespace PickMeUp
                 baseHp = 145, baseAtk = 21, baseDef = 7,
                 portraitRes = "Hub/Heroes/hero_cleric_portrait", spritePrefix = "Hub/Heroes/hero_cleric", usesHubSheet = true,
                 introQuote = "Cahaya di menara ini terasa dingin... namun doaku masih sanggup menutup luka kalian.",
+                defaultTrait = "Lembut & Penenang",
                 nameColor = new Color(0.86f, 0.74f, 1.0f, 1f)
             },
             ["town_spear"] = new HeroTemplateInfo
@@ -179,6 +265,7 @@ namespace PickMeUp
                 baseHp = 115, baseAtk = 16, baseDef = 5,
                 portraitRes = "Story/Childhood/Town/npc_guard_spear_down_0", townPrefix = "Story/Childhood/Town/npc_guard_spear", usesHubSheet = false,
                 introQuote = "Aku cuma penjaga gerbang... tolong jangan lempar aku ke barisan paling depan!",
+                defaultTrait = "Cemas & Suka Makan",
                 nameColor = new Color(0.82f, 0.84f, 0.88f, 1f)
             },
             ["town_shield"] = new HeroTemplateInfo
@@ -187,6 +274,7 @@ namespace PickMeUp
                 baseHp = 135, baseAtk = 14, baseDef = 8,
                 portraitRes = "Story/Childhood/Town/npc_guard_shield_down_0", townPrefix = "Story/Childhood/Town/npc_guard_shield", usesHubSheet = false,
                 introQuote = "Tangan gemetar, tapi perisai kayu ini masih kuat menahan satu-dua pukulan.",
+                defaultTrait = "Tabah & Pendiam",
                 nameColor = new Color(0.82f, 0.84f, 0.88f, 1f)
             },
             ["town_scholar"] = new HeroTemplateInfo
@@ -195,6 +283,7 @@ namespace PickMeUp
                 baseHp = 120, baseAtk = 22, baseDef = 5,
                 portraitRes = "Story/Childhood/Town/npc_scholar_down_0", townPrefix = "Story/Childhood/Town/npc_scholar", usesHubSheet = false,
                 introQuote = "Catatan akademiku bilang menara ini menyerap jiwa... aku harus mencatat semuanya!",
+                defaultTrait = "Kutu Buku & Penasaran",
                 nameColor = new Color(0.72f, 0.90f, 1.0f, 1f)
             }
         };
@@ -261,13 +350,13 @@ namespace PickMeUp
                 case BuildingType.SummonShrine:
                     return $"Panggil hero baru dari celah dimensi (100 Soul Stone). Peluang 3*-4* meningkat (+8%/Lv). [Lv.{lvl}]";
                 case BuildingType.Barracks:
-                    return $"Kapasitas hero maksimal: {3 + lvl * 2} hero, regen pemulihan antar lantai meningkat. [Lv.{lvl}]";
+                    return $"Kapasitas hero maksimal: {6 + lvl * 2} hero, regen pemulihan & kualitas tidur di Townia meningkat. [Lv.{lvl}]";
                 case BuildingType.Forge:
                     return $"Tempa senjata & armor party memakai Iron Ore + Gold (Batas Tier: Lv.{lvl}).";
                 case BuildingType.TrainingGround:
                     return $"Latih EXP & stat hero secara aman di pulau tanpa risiko mati di menara. Diskon biaya & bonus EXP +{lvl * 15}%.";
                 case BuildingType.Tavern:
-                    return $"Buka obrolan & ikatan cerita hero di pulau, plus pulihkan kelelahan tim. [Lv.{lvl}]";
+                    return $"Buka obrolan & ikatan cerita hero di Townia, plus pulihkan kelelahan tim. [Lv.{lvl}]";
                 default:
                     return "Master bisa membangun fasilitas baru di sini atau memindahkan bangunan lain ke slot ini.";
             }
@@ -277,16 +366,13 @@ namespace PickMeUp
         {
             switch (t)
             {
-                case BuildingType.TowerGate:      return "Hub/Env/hub_tower_gate";
-                case BuildingType.SummonShrine:   return "Hub/Env/hub_summon_shrine";
-                case BuildingType.Barracks:       return lvl >= 2 ? "Hub/Env/hub_barracks_lv2" : "Hub/Env/hub_barracks_lv1";
-                case BuildingType.Forge:          return "Hub/Env/hub_forge";
-                case BuildingType.TrainingGround: return "Hub/Env/hub_training_ground";
-                case BuildingType.Tavern:         return "Hub/Env/hub_tavern";
-                default:
-                    if (plotLvl >= 3) return "Hub/Env/hub_plot_lv3";
-                    if (plotLvl == 2) return "Hub/Env/hub_plot_lv2";
-                    return "Hub/Env/hub_plot_lv1";
+                case BuildingType.TowerGate:      return "Hub/Env/TowniaKit/kit_summit_twin_tower";
+                case BuildingType.SummonShrine:   return "Hub/Env/TowniaKit/kit_main_dome";
+                case BuildingType.Barracks:       return "Hub/Env/TowniaKit/kit_westlow_cathedral";
+                case BuildingType.Forge:          return "Hub/Env/TowniaKit/kit_east_stone_hall";
+                case BuildingType.TrainingGround: return "Hub/Env/TowniaKit/kit_east_dome";
+                case BuildingType.Tavern:         return "Hub/Env/TowniaKit/kit_east_tavern_cross";
+                default:                          return "Hub/Env/TowniaV3/townia_v3_plot_pad";
             }
         }
 
@@ -333,6 +419,8 @@ namespace PickMeUp
                     var loaded = JsonUtility.FromJson<PickMeUpSaveState>(json);
                     if (loaded != null && loaded.slots != null && loaded.slots.Count >= 6 && loaded.heroes != null && loaded.heroes.Count > 0)
                     {
+                        EnsureAllTowniaSlots(loaded);
+                        EnsureLivingTowniaCast(loaded);
                         _cached = loaded;
                         return _cached;
                     }
@@ -370,30 +458,123 @@ namespace PickMeUp
         public static PickMeUpSaveState CreateDefaultState()
         {
             var s = new PickMeUpSaveState();
-            // 8 slot presisi mengikuti kontur pulau terapung Townia (hub_island_base scaled 1.55x)
+            // 10 slot luas di seluruh 5 Kompleks Benteng Townia V3 (skala besar Pick Me Up)
             s.slots = new List<IslandSlotData>
             {
-                new IslandSlotData { slotId = 0, label = "Gerbang Utara",    posX =  0.00f, posY =  2.64f, building = BuildingType.TowerGate,      level = 1, plotLevel = 3, isCoreLocked = true },
-                new IslandSlotData { slotId = 1, label = "Pelataran Tengah", posX =  0.00f, posY = -0.47f, building = BuildingType.SummonShrine,   level = 1, plotLevel = 3, isCoreLocked = false },
-                new IslandSlotData { slotId = 2, label = "Sayap Barat Atas", posX = -3.75f, posY =  0.59f, building = BuildingType.Tavern,         level = 1, plotLevel = 2, isCoreLocked = false },
-                new IslandSlotData { slotId = 3, label = "Sayap Timur Atas", posX =  3.78f, posY =  0.59f, building = BuildingType.Forge,          level = 1, plotLevel = 2, isCoreLocked = false },
-                new IslandSlotData { slotId = 4, label = "Sayap Barat Bawah",posX = -4.14f, posY = -1.50f, building = BuildingType.Barracks,       level = 1, plotLevel = 1, isCoreLocked = false },
-                new IslandSlotData { slotId = 5, label = "Sayap Timur Bawah",posX =  4.00f, posY = -1.58f, building = BuildingType.TrainingGround, level = 1, plotLevel = 1, isCoreLocked = false },
-                new IslandSlotData { slotId = 6, label = "Plot Selatan Kiri",posX = -2.20f, posY = -2.74f, building = BuildingType.None,           level = 1, plotLevel = 1, isCoreLocked = false },
-                new IslandSlotData { slotId = 7, label = "Plot Selatan Kanan",posX=  2.17f, posY = -2.74f, building = BuildingType.None,           level = 1, plotLevel = 1, isCoreLocked = false }
+                new IslandSlotData { slotId = 0, label = "Menara Puncak Timur",     posX =  24.00f, posY =  55.60f, building = BuildingType.TowerGate,      level = 1, plotLevel = 3, isCoreLocked = true },
+                new IslandSlotData { slotId = 1, label = "Altar Kubah Kristal",     posX = -11.45f, posY = -33.50f, building = BuildingType.SummonShrine,   level = 1, plotLevel = 3, isCoreLocked = false },
+                new IslandSlotData { slotId = 2, label = "Tavern Pelataran Timur",  posX =  43.80f, posY =  17.50f, building = BuildingType.Tavern,         level = 1, plotLevel = 2, isCoreLocked = false },
+                new IslandSlotData { slotId = 3, label = "Pandai Besi Timur",       posX =  17.20f, posY =  15.80f, building = BuildingType.Forge,          level = 1, plotLevel = 2, isCoreLocked = false },
+                new IslandSlotData { slotId = 4, label = "Katedral Barak Barat",    posX = -30.50f, posY =  20.50f, building = BuildingType.Barracks,       level = 1, plotLevel = 1, isCoreLocked = false },
+                new IslandSlotData { slotId = 5, label = "Kubah Latihan Timur",      posX =  28.50f, posY =  21.50f, building = BuildingType.TrainingGround, level = 1, plotLevel = 1, isCoreLocked = false },
+                new IslandSlotData { slotId = 6, label = "Plot Plaza Timur",        posX =  22.80f, posY = -30.50f, building = BuildingType.None,           level = 1, plotLevel = 1, isCoreLocked = false },
+                new IslandSlotData { slotId = 7, label = "Plot Plaza Barat Laut",   posX = -21.20f, posY = -15.50f, building = BuildingType.None,           level = 1, plotLevel = 1, isCoreLocked = false },
+                new IslandSlotData { slotId = 8, label = "Plot Kompas Timur",       posX =  11.00f, posY =  27.50f, building = BuildingType.None,           level = 1, plotLevel = 1, isCoreLocked = false },
+                new IslandSlotData { slotId = 9, label = "Plot Benteng Barat Atas", posX = -46.20f, posY =  37.80f, building = BuildingType.None,           level = 1, plotLevel = 1, isCoreLocked = false }
             };
 
-            // Aether sebagai komandan pulau + 1 rekrutan awal (Garin 1* agar langsung terasa survival Pick Me Up & pemain bisa summon lagi!)
+            // Squad awal hidup di Townia (5 penghuni aktif agar keseharian pulau langsung ramai + masih ada slot untuk Gacha!)
             var aether = InstantiateHero("aether", "Aether");
             aether.isAether = true;
             aether.inParty = true;
+            aether.currentThought = "Memantau kesiapan semua rekan di Townia.";
             s.heroes.Add(aether);
 
-            var starterGarin = InstantiateHero("town_spear", "Garin");
-            starterGarin.inParty = true;
-            s.heroes.Add(starterGarin);
+            var sera = InstantiateHero("scout_jenna", "Sera");
+            sera.inParty = true;
+            sera.hunger = 32f; sera.energy = 82f; sera.mood = 68f; sera.social = 46f;
+            sera.currentThought = "Kael selalu berisik... sebaiknya aku cek Plaza atau Tavern.";
+            s.heroes.Add(sera);
+
+            var kael = InstantiateHero("spear_velkist", "Kael");
+            kael.inParty = true;
+            kael.hunger = 24f; kael.energy = 90f; kael.mood = 72f; kael.social = 52f;
+            kael.currentThought = "Butuh lawan sparring yang sepadan di Arena Latihan!";
+            s.heroes.Add(kael);
+
+            var garin = InstantiateHero("town_spear", "Garin");
+            garin.inParty = true;
+            garin.hunger = 54f; garin.energy = 64f; garin.mood = 64f; garin.social = 75f;
+            garin.currentThought = "Perut mulai keroncongan... aroma roti Tavern menggoda sekali.";
+            s.heroes.Add(garin);
+
+            var mirel = InstantiateHero("town_scholar", "Mirel");
+            mirel.inParty = false;
+            mirel.hunger = 20f; mirel.energy = 42f; mirel.mood = 80f; mirel.social = 55f;
+            mirel.currentThought = "Sedang mencatat pola kristal Altar Summon Townia.";
+            s.heroes.Add(mirel);
+
+            // Seed tensi awal ringan Kael vs Sera & keakraban Aether-Garin
+            kael.AdjustRelation(sera, -18);
+            sera.AdjustRelation(kael, -18);
+            aether.AdjustRelation(garin, 16);
+            garin.AdjustRelation(aether, 16);
+            s.triggeredStoryIds.Add("living_townia_cast_v1");
 
             return s;
+        }
+
+        private static void EnsureAllTowniaSlots(PickMeUpSaveState s)
+        {
+            var defaults = CreateDefaultState().slots;
+            foreach (var def in defaults)
+            {
+                if (!s.slots.Exists(x => x.slotId == def.slotId))
+                    s.slots.Add(def);
+            }
+        }
+
+        private static void EnsureLivingTowniaCast(PickMeUpSaveState s)
+        {
+            if (s.triggeredStoryIds == null) s.triggeredStoryIds = new List<string>();
+            if (s.townEventsLog == null) s.townEventsLog = new List<string>();
+
+            if (!s.triggeredStoryIds.Contains("living_townia_cast_v1"))
+            {
+                s.triggeredStoryIds.Add("living_townia_cast_v1");
+                string[] starterIds = { "scout_jenna", "spear_velkist", "town_scholar" };
+                int aliveNow = 0;
+                foreach (var h in s.heroes) if (h.isAlive) aliveNow++;
+                int partyNow = 0;
+                foreach (var h in s.heroes) if (h.isAlive && h.inParty) partyNow++;
+
+                foreach (var tid in starterIds)
+                {
+                    if (aliveNow >= 5) break;
+                    if (!s.heroes.Exists(h => h.templateId == tid))
+                    {
+                        var nh = InstantiateHero(tid);
+                        if (partyNow < 4 && tid != "town_scholar")
+                        {
+                            nh.inParty = true;
+                            partyNow++;
+                        }
+                        s.heroes.Add(nh);
+                        aliveNow++;
+                    }
+                }
+            }
+
+            foreach (var h in s.heroes)
+            {
+                if (string.IsNullOrEmpty(h.personalityTrait) && PickMeUpCatalog.Templates.TryGetValue(h.templateId, out HeroTemplateInfo tpl))
+                    h.personalityTrait = tpl.defaultTrait;
+                if (string.IsNullOrEmpty(h.currentThought))
+                    h.currentThought = "Menjalani hari di Benteng Townia.";
+                if (h.energy <= 0.01f && h.hunger <= 0.01f && h.mood <= 0.01f && h.social <= 0.01f)
+                {
+                    h.hunger = 22f; h.energy = 85f; h.mood = 74f; h.social = 68f;
+                }
+                if (h.relations == null) h.relations = new List<HeroRelationEntry>();
+            }
+        }
+
+        public static void LogTownEvent(string message)
+        {
+            var st = Current;
+            if (st.townEventsLog == null) st.townEventsLog = new List<string>();
+            st.townEventsLog.Add(message);
+            while (st.townEventsLog.Count > 24) st.townEventsLog.RemoveAt(0);
         }
 
         public static HeroInstanceData InstantiateHero(string templateId, string customName = null)
@@ -418,7 +599,14 @@ namespace PickMeUp
                 isAlive = true,
                 isAether = tpl.id == "aether",
                 inParty = false,
-                kills = 0
+                kills = 0,
+                hunger = UnityEngine.Random.Range(14f, 34f),
+                energy = UnityEngine.Random.Range(74f, 95f),
+                mood = UnityEngine.Random.Range(66f, 84f),
+                social = UnityEngine.Random.Range(58f, 78f),
+                personalityTrait = tpl.defaultTrait,
+                currentThought = "Baru menjejakkan kaki di Pulau Townia.",
+                relations = new List<HeroRelationEntry>()
             };
         }
 
@@ -433,7 +621,7 @@ namespace PickMeUp
         public static int GetBarracksCapacity()
         {
             int bLvl = GetBuildingLevel(BuildingType.Barracks);
-            return bLvl <= 0 ? 4 : 4 + bLvl * 2;
+            return bLvl <= 0 ? 6 : 6 + bLvl * 2;
         }
 
         public static int AliveHeroCount()
